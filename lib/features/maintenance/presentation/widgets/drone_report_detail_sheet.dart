@@ -245,6 +245,7 @@ class _DroneReportDetailSheetState extends State<DroneReportDetailSheet> {
     final resolved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1113,7 +1114,7 @@ class _DroneResolveSheetState extends State<_DroneResolveSheet> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      top: false,
+      top: true,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           18,

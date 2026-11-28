@@ -179,10 +179,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
     final dt = parseServerDateTime(value);
     if (dt == null) return '';
     String two(int n) => n.toString().padLeft(2, '0');
-    final h = dt.hour;
-    final ampm = h >= 12 ? 'PM' : 'AM';
-    final displayH = h % 12 == 0 ? 12 : h % 12;
-    return '${two(displayH)}:${two(dt.minute)} $ampm (${two(dt.hour)}:${two(dt.minute)})';
+    return '${two(dt.hour)}:${two(dt.minute)}';
   }
 
   String _withItemEmoji(String label) {
@@ -389,7 +386,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                                 fontWeight: FontWeight.bold,
                                 color: opsDark,
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -407,7 +404,9 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                             ),
                             child: Text(
                               isDrone
-                                  ? context.l10n.techUiDroneRoutine
+                                  ? ((_asInt(s['intervalDays']) ?? 0) <= 0
+                                      ? context.l10n.techUiDroneOneTime
+                                      : context.l10n.techUiDroneRoutine)
                                   : context.l10n.techUiKioskRoutine,
                               style: const TextStyle(
                                 fontSize: 11,
@@ -469,7 +468,9 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                             children: [
                               Text(
                                 isDrone
-                                    ? context.l10n.techUiDroneMaintenancePlan
+                                    ? ((_asInt(s['intervalDays']) ?? 0) <= 0
+                                        ? context.l10n.techUiDroneOneTimePlan
+                                        : context.l10n.techUiDroneMaintenancePlan)
                                     : context.l10n.techUiKioskInspectionPlan,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -480,7 +481,9 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                               const SizedBox(height: 2),
                               Text(
                                 isDrone
-                                    ? context.l10n.techUiDronePlanNote
+                                    ? ((_asInt(s['intervalDays']) ?? 0) <= 0
+                                        ? context.l10n.techUiDroneOneTimeNote
+                                        : context.l10n.techUiDronePlanNote)
                                     : context.l10n.techUiKioskPlanNote,
                                 style: const TextStyle(
                                   fontSize: 11.5,
@@ -564,8 +567,8 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                       children: [
                         Row(
                           children: [
-                            const Icon(
-                              Icons.inventory_2_outlined,
+                            Icon(
+                              isDrone ? Icons.flight_outlined : Icons.inventory_2_outlined,
                               size: 16,
                               color: opsPrimary,
                             ),

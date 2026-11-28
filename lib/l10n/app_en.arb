@@ -5425,5 +5425,12 @@
   "roleDescDroneTech": "Dispatch and maintain drones, handle drone tickets.",
   "roleDescAdmin": "Manage the system on the web console.",
   "roleSwitched": "Switched to {role}",
-  "bankAutofill": "Fills in account, amount and memo"
+  "bankAutofill": "Fills in account, amount and memo",
+  "techHomeRoleBadge": "Locker Tech",
+  "dtRoleBadge": "Drone Tech",
+  "techHomeCellTypeXl": "XL",
+  "techHomeMaintenanceNote": "Maintenance inspection note:",
+  "techUiDroneOneTime": "One-time Drone",
+  "techUiDroneOneTimePlan": "One-time drone maintenance",
+  "techUiDroneOneTimeNote": "One-time drone maintenance task; inspection results are saved to the operations record."
 }

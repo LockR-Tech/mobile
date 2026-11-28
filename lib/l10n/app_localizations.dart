@@ -20614,7 +20614,7 @@ abstract class AppLocalizations {
   /// No description provided for @dtMyWorkBanner.
   ///
   /// In vi, this message translates to:
-  /// **'Công việc được giao gồm phiếu sự cố và lịch bảo trì Drone. Mọi thay đổi chỉ được ghi nhận sau khi Backend xác nhận.'**
+  /// **'Công việc được giao gồm phiếu sự cố và lịch bảo trì Drone. Mọi thay đổi chỉ được ghi nhận sau khi hệ thống xác nhận.'**
   String get dtMyWorkBanner;
 
   /// No description provided for @dtMetricPending.
@@ -21016,7 +21016,7 @@ abstract class AppLocalizations {
   /// No description provided for @dtInspectionFailedSnack.
   ///
   /// In vi, this message translates to:
-  /// **'Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố được mở theo phản hồi Backend.'**
+  /// **'Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố đã được hệ thống mở.'**
   String get dtInspectionFailedSnack;
 
   /// No description provided for @dtInspectionPassedSnack.
@@ -25836,6 +25836,48 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tự điền số tài khoản, số tiền, nội dung'**
   String get bankAutofill;
+
+  /// No description provided for @techHomeRoleBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV Tủ'**
+  String get techHomeRoleBadge;
+
+  /// No description provided for @dtRoleBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV Drone'**
+  String get dtRoleBadge;
+
+  /// No description provided for @techHomeCellTypeXl.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô lớn'**
+  String get techHomeCellTypeXl;
+
+  /// No description provided for @techHomeMaintenanceNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung ghi nhận bảo trì:'**
+  String get techHomeMaintenanceNote;
+
+  /// No description provided for @techUiDroneOneTime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảo trì 1 lần'**
+  String get techUiDroneOneTime;
+
+  /// No description provided for @techUiDroneOneTimePlan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiếu bảo trì Drone (1 lần)'**
+  String get techUiDroneOneTimePlan;
+
+  /// No description provided for @techUiDroneOneTimeNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành.'**
+  String get techUiDroneOneTimeNote;
 }
 
 class _AppLocalizationsDelegate

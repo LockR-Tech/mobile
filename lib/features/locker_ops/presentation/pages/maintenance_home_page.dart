@@ -220,11 +220,17 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             .catchError((_) {}));
       } catch (_) {}
     });
+    _tabs.addListener(_onTabChanged);
     _load();
     // Watchdog định kỳ 20 giây (thay vì 3s làm nháy màn hình), kèm EventBus tức thời
     _deliveryRefreshTimer = Timer.periodic(
       const Duration(seconds: 20),
-      (_) => _refreshDeliveries(),
+      (_) {
+        _refreshDeliveries();
+        if (_tabs.index == 4 || _tabs.index == 3) {
+          unawaited(_loadSchedules());
+        }
+      },
     );
     _eventSubscription = AppEventBus.instance.events.listen((event) {
       if (!mounted) return;
@@ -232,6 +238,25 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       if (event is ReportUpdatedEvent) _load();
       if (event is MaintenanceChangedEvent) _onMaintenanceChanged(event);
     });
+  }
+
+  void _onTabChanged() {
+    if (_tabs.indexIsChanging || !mounted) return;
+    switch (_tabs.index) {
+      case 1:
+        unawaited(_loadDrones());
+        break;
+      case 2:
+        unawaited(_loadDroneReports());
+        break;
+      case 3:
+        unawaited(_loadDroneReports());
+        unawaited(_loadSchedules());
+        break;
+      case 4:
+        unawaited(_loadSchedules());
+        break;
+    }
   }
 
   /// Việc của đội bay đổi do KTV khác, admin, khách hay hệ thống: chỉ tải lại
@@ -280,6 +305,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
 
   @override
   void dispose() {
+    _tabs.removeListener(_onTabChanged);
     _tabs.dispose();
     _deliveryRefreshTimer?.cancel();
     _sectionDebounce?.cancel();
@@ -1332,58 +1358,102 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
           child: Column(
             children: [
+              // Hàng 1: Nhãn vai trò + Hướng dẫn ở trái, các nút thao tác ở phải (để tên & lời chào không bị cắt trên 360dp)
+              Row(
+                children: [
+                  _droneRoleBadge(),
+                  const SizedBox(width: 6),
+                  const TourGuideMiniButton(),
+                  const Spacer(),
+                  if (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)
+                    _droneHeaderAction(
+                      Icons.arrow_back_rounded,
+                      context.l10n.commonBack,
+                      () => Navigator.of(context).maybePop(),
+                    )
+                  else
+                    // Neo hướng dẫn (F3-G13): Row co theo nội dung, bố cục không đổi.
+                    TourAnchor('drone-home-actions', child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AssistantEntryGate(
+                          builder: (context) => Padding(
+                            padding: const EdgeInsets.only(right: 5),
+                            child: _droneHeaderAction(
+                              Icons.support_agent_rounded,
+                              context.l10n.dtAssistant,
+                              () => context.push(AppRouter.assistant),
+                            ),
+                          ),
+                        ),
+                        _droneHeaderAction(
+                          Icons.person_outline_rounded,
+                          context.l10n.dtProfileAndEdit,
+                          () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const TechnicianProfilePage(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        _droneHeaderAction(
+                          Icons.logout_rounded,
+                          context.l10n.commonLogout,
+                          _logout,
+                        ),
+                      ],
+                    )),
+                ],
+              ),
+              const SizedBox(height: 5),
+              // Hàng 2: Avatar + Lời chào + Tên + SLA đủ chiều rộng
               Row(
                 children: [
                   TourAnchor('drone-home-avatar', child: GestureDetector(
                     onTap: () => _showDroneTechnicianProfile(displayName),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFF38BDF8),
-                                Color(0xFF0284C7),
-                                Color(0xFF10B981),
-                              ],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(
-                                  0xFF38BDF8,
-                                ).withValues(alpha: 0.35),
-                                blurRadius: 10,
-                              ),
-                            ],
-                          ),
-                          padding: const EdgeInsets.all(2.5),
-                          child: Container(
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Color(0xFF0A2342),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: avatarUrl != null && avatarUrl.isNotEmpty
-                                ? Image.network(
-                                    avatarUrl,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) =>
-                                        _avatarFallback(displayName),
-                                  )
-                                : _avatarFallback(displayName),
-                          ),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFF38BDF8),
+                            Color(0xFF0284C7),
+                            Color(0xFF10B981),
+                          ],
                         ),
-                      ],
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFF38BDF8,
+                            ).withValues(alpha: 0.35),
+                            blurRadius: 6,
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.all(2),
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0xFF0A2342),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: avatarUrl != null && avatarUrl.isNotEmpty
+                            ? Image.network(
+                                avatarUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) =>
+                                    _avatarFallback(displayName),
+                              )
+                            : _avatarFallback(displayName),
+                      ),
                     ),
                   )),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: TourAnchor('drone-home-identity', child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1392,42 +1462,41 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                           children: [
                             Flexible(
                               child: Text(
-                                _greeting(),
+                                displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.15,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 6),
-                            _droneRoleBadge(),
-                            // Hướng dẫn trên màn hình (F3-G13) — cạnh nhãn vai trò, không lấy chỗ của tên
-                            const SizedBox(width: 6),
-                            const TourGuideMiniButton(),
+                            Flexible(
+                              child: Text(
+                                _greeting(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.15,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
                         Row(
                           children: [
                             Icon(
                               headerPenalty == null
                                   ? Icons.engineering_outlined
                                   : Icons.verified_rounded,
-                              size: 14,
+                              size: 13,
                               color: slaTextColor,
                             ),
                             const SizedBox(width: 4),
@@ -1444,8 +1513,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: slaTextColor,
-                                  fontSize: 11.5,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w600,
+                                  height: 1.15,
                                 ),
                               ),
                             ),
@@ -1454,50 +1524,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       ],
                     )),
                   ),
-                  // Chỉ khi chính trang này được mở chồng lên trang khác. context.canPop()
-                  // tính cả sheet / hộp thoại đang mở (vd. sheet quyền vị trí lúc mở app)
-                  // nên từng hiện "Quay lại" bấm không tác dụng và mất nút Đăng xuất.
-                  if (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)
-                    _droneHeaderAction(
-                      Icons.arrow_back_rounded,
-                      context.l10n.commonBack,
-                      () => Navigator.of(context).maybePop(),
-                    )
-                  else
-                    // Neo hướng dẫn (F3-G13): Row co theo nội dung, bố cục không đổi.
-                    TourAnchor('drone-home-actions', child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                    AssistantEntryGate(
-                      builder: (context) => Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: _droneHeaderAction(
-                          Icons.support_agent_rounded,
-                          context.l10n.dtAssistant,
-                          () => context.push(AppRouter.assistant),
-                        ),
-                      ),
-                    ),
-                    _droneHeaderAction(
-                      Icons.person_outline_rounded,
-                      context.l10n.dtProfileAndEdit,
-                      () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const TechnicianProfilePage(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    _droneHeaderAction(
-                      Icons.logout_rounded,
-                      context.l10n.commonLogout,
-                      _logout,
-                    ),
-                      ],
-                    )),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 6),
               TourAnchor('drone-home-hud', child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
@@ -1562,7 +1591,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   ),
                 ),
               ],
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               TourAnchor('drone-home-shift', child: TechnicianShiftCard(
                 service: _service,
                 isDrone: true,
@@ -1597,13 +1626,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       borderRadius: BorderRadius.circular(6),
       border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.5)),
     ),
-    child: const Text(
-      'DRONE',
-      style: TextStyle(
-        fontSize: 9.5,
+    child: Text(
+      context.l10n.dtRoleBadge,
+      style: const TextStyle(
+        fontSize: 10,
         fontWeight: FontWeight.w800,
         color: Color(0xFFBAE6FD),
-        letterSpacing: 0.5,
+        letterSpacing: 0.3,
       ),
     ),
   );
@@ -1615,17 +1644,17 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          width: 38,
-          height: 38,
+          width: 32,
+          height: 32,
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
           ),
           alignment: Alignment.center,
           child: Icon(
             icon,
-            size: 19,
+            size: 17,
             color: Colors.white.withValues(alpha: 0.95),
           ),
         ),
@@ -1647,7 +1676,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         onTap: onTap,
         borderRadius: BorderRadius.circular(13),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
           decoration: BoxDecoration(
             color: isAlert
                 ? const Color(0xFFDC2626).withValues(alpha: 0.22)
@@ -2714,36 +2743,34 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             ),
           )),
           const SizedBox(height: 6),
-          TourAnchor('drone-mywork-status', child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final option in [
-                  ('ACTIVE', context.l10n.dtStatusActive),
-                  ('DONE', context.l10n.dtStatusDone),
-                  ('ALL', context.l10n.commonAll),
-                ]) ...[
-                  _droneFilterChip(
-                    label: option.$2,
-                    selected: _myWorkStatusFilter == option.$1,
-                    icon: option.$1 == 'DONE'
-                        ? Icons.check_circle_outline
-                        : Icons.pending_actions_outlined,
-                    activeColor: option.$1 == 'DONE'
-                        ? const Color(0xFF16A34A)
-                        : const Color(0xFF7C3AED),
-                    onTap: () =>
-                        setState(() => _myWorkStatusFilter = option.$1),
-                  ),
-                  const SizedBox(width: 7),
-                ],
-                _sortMenu(
-                  value: _myWorkSort,
-                  values: {'DUE': context.l10n.dtSortDue, 'NEWEST': context.l10n.dtSortNewest},
-                  onSelected: (value) => setState(() => _myWorkSort = value),
+          TourAnchor('drone-mywork-status', child: Wrap(
+            spacing: 7,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final option in [
+                ('ACTIVE', context.l10n.dtStatusActive),
+                ('DONE', context.l10n.dtStatusDone),
+                ('ALL', context.l10n.commonAll),
+              ])
+                _droneFilterChip(
+                  label: option.$2,
+                  selected: _myWorkStatusFilter == option.$1,
+                  icon: option.$1 == 'DONE'
+                      ? Icons.check_circle_outline
+                      : Icons.pending_actions_outlined,
+                  activeColor: option.$1 == 'DONE'
+                      ? const Color(0xFF16A34A)
+                      : const Color(0xFF7C3AED),
+                  onTap: () =>
+                      setState(() => _myWorkStatusFilter = option.$1),
                 ),
-              ],
-            ),
+              _sortMenu(
+                value: _myWorkSort,
+                values: {'DUE': context.l10n.dtSortDue, 'NEWEST': context.l10n.dtSortNewest},
+                onSelected: (value) => setState(() => _myWorkSort = value),
+              ),
+            ],
           )),
           const SizedBox(height: 12),
           if (filtered.isEmpty)
@@ -3535,6 +3562,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -3554,6 +3582,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -5372,6 +5401,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final reasonCtrl = TextEditingController();
     final currentStatus = drone['status'] as String? ?? 'IDLE';
     String selected = currentStatus;
+    String? reasonError;
     final openReports = _openReportsForDrone(droneId);
 
     final result = await showDialog<String>(
@@ -5402,7 +5432,10 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                                 _operationalDroneStatuses.contains(s) &&
                                 s != currentStatus
                             ? null
-                            : (_) => setLocal(() => selected = s),
+                            : (_) => setLocal(() {
+                                selected = s;
+                                reasonError = null;
+                              }),
                       ),
                   ],
                 ),
@@ -5434,6 +5467,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   const SizedBox(height: 10),
                   TextField(
                     controller: reasonCtrl,
+                    onChanged: (_) {
+                      if (reasonError != null) {
+                        setLocal(() => reasonError = null);
+                      }
+                    },
                     decoration: InputDecoration(
                       labelText: selected == 'MAINTENANCE'
                           ? context.l10n.dtMaintenanceReasonOptional
@@ -5441,6 +5479,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       hintText: selected == 'MAINTENANCE'
                           ? context.l10n.dtMaintenanceReasonHint
                           : null,
+                      errorText: reasonError,
+                      errorMaxLines: 2,
                       isDense: true,
                     ),
                   ),
@@ -5460,7 +5500,15 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                onPressed: () => Navigator.pop(ctx, selected),
+                onPressed: () {
+                  if (selected == 'FAULT' && reasonCtrl.text.trim().isEmpty) {
+                    setLocal(
+                      () => reasonError = context.l10n.dtFaultReasonRequired,
+                    );
+                    return;
+                  }
+                  Navigator.pop(ctx, selected);
+                },
                 child: Text(context.l10n.commonConfirm),
               ),
             ],

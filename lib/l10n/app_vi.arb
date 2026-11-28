@@ -6614,7 +6614,7 @@
       "count": {}
     }
   },
-  "dtMyWorkBanner": "Công việc được giao gồm phiếu sự cố và lịch bảo trì Drone. Mọi thay đổi chỉ được ghi nhận sau khi Backend xác nhận.",
+  "dtMyWorkBanner": "Công việc được giao gồm phiếu sự cố và lịch bảo trì Drone. Mọi thay đổi chỉ được ghi nhận sau khi hệ thống xác nhận.",
   "dtMetricPending": "Chưa làm",
   "dtMetricWorking": "Đang làm",
   "dtMetricDone": "Hoàn tất",
@@ -6732,7 +6732,7 @@
   "dtInspect": "Kiểm tra",
   "dtPriorityHigh": "Ưu tiên cao",
   "dtPriorityLow": "Ưu tiên thấp",
-  "dtInspectionFailedSnack": "Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố được mở theo phản hồi Backend.",
+  "dtInspectionFailedSnack": "Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố đã được hệ thống mở.",
   "dtInspectionPassedSnack": "Đã ghi nhận bảo trì ĐẠT và cập nhật chu kỳ tiếp theo.",
   "dtScheduleNoAddress": "Lịch này chưa có địa chỉ trạm Drone.",
   "dtCannotOpenMaps": "Không thể mở ứng dụng bản đồ.",
@@ -8367,5 +8367,12 @@
   "roleDescAdmin": "Quản trị hệ thống trên web admin.",
   "roleSwitched": "Đã chuyển sang vai trò {role}",
   "@roleSwitched": {"placeholders": {"role": {"type": "String"}}},
-  "bankAutofill": "Tự điền số tài khoản, số tiền, nội dung"
+  "bankAutofill": "Tự điền số tài khoản, số tiền, nội dung",
+  "techHomeRoleBadge": "KTV Tủ",
+  "dtRoleBadge": "KTV Drone",
+  "techHomeCellTypeXl": "Ô lớn",
+  "techHomeMaintenanceNote": "Nội dung ghi nhận bảo trì:",
+  "techUiDroneOneTime": "Bảo trì 1 lần",
+  "techUiDroneOneTimePlan": "Phiếu bảo trì Drone (1 lần)",
+  "techUiDroneOneTimeNote": "Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành."
 }

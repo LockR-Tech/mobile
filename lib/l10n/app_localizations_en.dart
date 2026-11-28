@@ -15548,4 +15548,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankAutofill => 'Fills in account, amount and memo';
+
+  @override
+  String get techHomeRoleBadge => 'Locker Tech';
+
+  @override
+  String get dtRoleBadge => 'Drone Tech';
+
+  @override
+  String get techHomeCellTypeXl => 'XL';
+
+  @override
+  String get techHomeMaintenanceNote => 'Maintenance inspection note:';
+
+  @override
+  String get techUiDroneOneTime => 'One-time Drone';
+
+  @override
+  String get techUiDroneOneTimePlan => 'One-time drone maintenance';
+
+  @override
+  String get techUiDroneOneTimeNote =>
+      'One-time drone maintenance task; inspection results are saved to the operations record.';
 }

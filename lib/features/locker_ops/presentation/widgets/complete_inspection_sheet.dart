@@ -249,7 +249,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: SafeArea(
-        top: false,
+        top: true,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(

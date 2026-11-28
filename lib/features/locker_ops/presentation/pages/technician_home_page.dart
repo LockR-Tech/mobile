@@ -1453,166 +1453,48 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Top identity row
+                    // Hàng 1: Nhãn vai trò + Hướng dẫn ở trái, 5 nút thao tác ở phải (không chèn ép tên/lời chào trên 360dp)
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Avatar with glowing ring & online dot
-                        TourAnchor('tech-home-avatar', child: GestureDetector(
-                          onTap: () => _showKtvProfileSheet(displayName),
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFF38BDF8),
-                                      Color(0xFF0284C7),
-                                      Color(0xFF10B981),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF38BDF8).withValues(alpha: 0.35),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                padding: const EdgeInsets.all(2.5),
-                                child: Container(
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Color(0xFF0A2342),
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: (avatarUrl != null && avatarUrl.isNotEmpty)
-                                      ? Image.network(
-                                          avatarUrl,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) =>
-                                              _avatarFallback(displayName),
-                                        )
-                                      : _avatarFallback(displayName),
-                                ),
-                              ),
-                            ],
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
                           ),
-                        )),
-                        const SizedBox(width: 12),
-                        // Technician Name, Greeting & Status
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      _greeting(),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.white.withValues(alpha: 0.8),
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 1.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF0284C7)
-                                          .withValues(alpha: 0.35),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: const Color(0xFF38BDF8)
-                                            .withValues(alpha: 0.5),
-                                        width: 0.8,
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'KIOSK',
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFFBAE6FD),
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
-                                  ),
-                                  // Hướng dẫn trên màn hình (F3-G13) — cạnh nhãn vai trò, không lấy chỗ của tên
-                                  const SizedBox(width: 6),
-                                  const TourGuideMiniButton(),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                displayName,
-                                style: const TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white,
-                                  letterSpacing: -0.3,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 2),
-                              TourAnchor('tech-home-sla', child: InkWell(
-                                onTap: () => _tabs.animateTo(2),
-                                borderRadius: BorderRadius.circular(6),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      slaIcon,
-                                      size: 13,
-                                      color: slaColor,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        slaText,
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: overdueCount > 0
-                                              ? FontWeight.w700
-                                              : FontWeight.w600,
-                                          color: slaTextColor,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              )),
-                            ],
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0284C7)
+                                .withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: const Color(0xFF38BDF8)
+                                  .withValues(alpha: 0.5),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            context.l10n.techHomeRoleBadge,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFBAE6FD),
+                              letterSpacing: 0.3,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        // Action buttons (Assistant, Profile & Logout)
+                        const SizedBox(width: 6),
+                        const TourGuideMiniButton(),
+                        const Spacer(),
+                        // Action buttons (Installations, Assistant, Notifications, Profile & Logout)
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             // Lắp đặt tủ (F3-G12): hồ sơ admin giao, checklist nghiệm thu.
                             Padding(
-                              padding: const EdgeInsets.only(right: 6),
+                              padding: const EdgeInsets.only(right: 5),
                               child: TourAnchor('tech-home-installations', child: _headerActionButton(
                                 icon: Icons.construction_outlined,
                                 tooltip: context.l10n.instHomeButton,
@@ -1624,7 +1506,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                             // Trợ lý hỏi đáp — chỉ hiện khi trợ lý đang bật.
                             AssistantEntryGate(
                               builder: (context) => Padding(
-                                padding: const EdgeInsets.only(right: 6),
+                                padding: const EdgeInsets.only(right: 5),
                                 child: TourAnchor('tech-home-assistant', child: _headerActionButton(
                                   icon: Icons.support_agent_rounded,
                                   tooltip: context.l10n.aiTitle,
@@ -1684,7 +1566,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                                 ));
                               },
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 5),
                             TourAnchor('tech-home-profile', child: _headerActionButton(
                               icon: Icons.person_outline_rounded,
                               tooltip: context.l10n.techHomeProfileAndEdit,
@@ -1696,7 +1578,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                                 );
                               },
                             )),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 5),
                             TourAnchor('tech-home-logout', child: _headerActionButton(
                               icon: Icons.logout_rounded,
                               tooltip: context.l10n.commonLogout,
@@ -1706,7 +1588,115 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
+                    // Hàng 2: Avatar + Lời chào + Tên + SLA đủ chiều rộng
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        TourAnchor('tech-home-avatar', child: GestureDetector(
+                          onTap: () => _showKtvProfileSheet(displayName),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFF38BDF8),
+                                  Color(0xFF0284C7),
+                                  Color(0xFF10B981),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF38BDF8).withValues(alpha: 0.35),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            padding: const EdgeInsets.all(2),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(0xFF0A2342),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: (avatarUrl != null && avatarUrl.isNotEmpty)
+                                  ? Image.network(
+                                      avatarUrl,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          _avatarFallback(displayName),
+                                    )
+                                  : _avatarFallback(displayName),
+                            ),
+                          ),
+                        )),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _greeting(),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.82),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                displayName,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: -0.2,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 1),
+                              TourAnchor('tech-home-sla', child: InkWell(
+                                onTap: () => _tabs.animateTo(2),
+                                borderRadius: BorderRadius.circular(6),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      slaIcon,
+                                      size: 13,
+                                      color: slaColor,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        slaText,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: overdueCount > 0
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                          color: slaTextColor,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     // Quick Cockpit HUD Bar
                     TourAnchor('tech-home-hud', child: Container(
                       padding: const EdgeInsets.all(4),
@@ -1821,6 +1811,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               padding: const EdgeInsets.symmetric(horizontal: 4),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 10),
               indicatorColor: const Color(0xFF0077B6),
               indicatorWeight: 3,
               labelColor: const Color(0xFF0F172A),
@@ -2522,7 +2513,17 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${locker['name'] ?? context.l10n.commonLocker} · ${locker['code'] ?? 'N/A'}',
+                      () {
+                        final lName =
+                            '${locker['name'] ?? context.l10n.commonLocker}'
+                                .trim();
+                        final lCode = '${locker['code'] ?? ''}'.trim();
+                        if (lCode.isEmpty ||
+                            lCode.toLowerCase() == lName.toLowerCase()) {
+                          return lName;
+                        }
+                        return '$lName · $lCode';
+                      }(),
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 15.5,
@@ -2586,11 +2587,12 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
               _MiniPill(
                 icon: Icons.grid_view_outlined,
                 text:
-                    'STANDARD ${_countCells(cells, 'STANDARD', field: 'cellType')}',
+                    '${context.l10n.groupStandard} ${_countCells(cells, 'STANDARD', field: 'cellType')}',
               ),
               _MiniPill(
                 icon: Icons.luggage_outlined,
-                text: 'XL ${_countCells(cells, 'XL', field: 'cellType')}',
+                text:
+                    '${context.l10n.techHomeCellTypeXl} ${_countCells(cells, 'XL', field: 'cellType')}',
               ),
               if (_myLockerIds.contains(_asInt(locker['id'])))
                 _MiniPill(
@@ -4821,6 +4823,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -4853,6 +4856,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -6230,7 +6234,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       // Description & Ảnh người báo gửi
                       if (cleanedDesc.isNotEmpty || userReportPhotos.isNotEmpty) ...[
                         TourAnchor('tech-report-sheet-complaint', child: Text(
-                          context.l10n.techHomeCustomerComplaint,
+                          r['scheduleId'] != null
+                              ? context.l10n.techHomeMaintenanceNote
+                              : context.l10n.techHomeCustomerComplaint,
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: opsDark),
                         )),
                         const SizedBox(height: 6),
@@ -6599,6 +6605,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -8040,7 +8047,7 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
       padding:
           EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
-        top: false,
+        top: true,
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(

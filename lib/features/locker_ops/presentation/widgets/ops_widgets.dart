@@ -58,6 +58,8 @@ Color statusColor(String? status) => switch (status) {
 };
 
 String statusLabel(String? status) => switch (status) {
+  'ACTIVE' => L10n.current.commonStatusActive,
+  'MAINTENANCE' => L10n.current.lockerStatusMaintenance,
   'AVAILABLE' => L10n.current.cellAvailable,
   'RESERVED' => L10n.current.cellReservedHeld,
   'OCCUPIED' => L10n.current.cellOccupied,

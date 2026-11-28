@@ -12078,7 +12078,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dtMyWorkBanner =>
-      'Công việc được giao gồm phiếu sự cố và lịch bảo trì Drone. Mọi thay đổi chỉ được ghi nhận sau khi Backend xác nhận.';
+      'Công việc được giao gồm phiếu sự cố và lịch bảo trì Drone. Mọi thay đổi chỉ được ghi nhận sau khi hệ thống xác nhận.';
 
   @override
   String get dtMetricPending => 'Chưa làm';
@@ -12308,7 +12308,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dtInspectionFailedSnack =>
-      'Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố được mở theo phản hồi Backend.';
+      'Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố đã được hệ thống mở.';
 
   @override
   String get dtInspectionPassedSnack =>
@@ -15186,4 +15186,26 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get bankAutofill => 'Tự điền số tài khoản, số tiền, nội dung';
+
+  @override
+  String get techHomeRoleBadge => 'KTV Tủ';
+
+  @override
+  String get dtRoleBadge => 'KTV Drone';
+
+  @override
+  String get techHomeCellTypeXl => 'Ô lớn';
+
+  @override
+  String get techHomeMaintenanceNote => 'Nội dung ghi nhận bảo trì:';
+
+  @override
+  String get techUiDroneOneTime => 'Bảo trì 1 lần';
+
+  @override
+  String get techUiDroneOneTimePlan => 'Phiếu bảo trì Drone (1 lần)';
+
+  @override
+  String get techUiDroneOneTimeNote =>
+      'Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành.';
 }
