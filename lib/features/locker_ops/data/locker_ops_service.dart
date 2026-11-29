@@ -992,10 +992,12 @@ class LockerOpsService {
   Future<List<Map<String, dynamic>>> maintenanceSchedules({
     bool mine = false,
     String? target,
+    String? status,
   }) {
     final query = <String, dynamic>{
       if (mine) 'mine': true,
       if (target != null) 'target': target,
+      if (status != null && status.isNotEmpty) 'status': status,
     };
     return _list(
       '/api/maintenance/schedules',
