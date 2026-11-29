@@ -4432,7 +4432,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           )),
           const SizedBox(height: 8),
 
-          // Bộ lọc theo trạng thái lịch: Tất cả / Đang diễn ra / Sắp diễn ra / Đã kết thúc
+          // Bộ lọc theo trạng thái hiệu lực lịch: Tất cả / Đang hiệu lực / Chưa bắt đầu / Đã kết thúc
           TourAnchor('tech-routine-due-filter', child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -4444,15 +4444,15 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                 ),
                 const SizedBox(width: 8),
                 _buildScheduleChip(
-                  label: 'Đang diễn ra (${ongoingList.length})',
+                  label: 'Đang hiệu lực (${ongoingList.length})',
                   selected: _scheduleFilter == 'ONGOING',
-                  icon: Icons.play_circle_outline,
-                  activeColor: const Color(0xFFD97706),
+                  icon: Icons.verified_outlined,
+                  activeColor: const Color(0xFF059669),
                   onTap: () => setState(() => _scheduleFilter = 'ONGOING'),
                 ),
                 const SizedBox(width: 8),
                 _buildScheduleChip(
-                  label: 'Sắp diễn ra (${upcomingList.length})',
+                  label: 'Chưa bắt đầu (${upcomingList.length})',
                   selected: _scheduleFilter == 'UPCOMING',
                   icon: Icons.schedule_outlined,
                   activeColor: const Color(0xFF2563EB),
@@ -4475,9 +4475,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             OpsEmptyState(
               icon: Icons.event_available_outlined,
               title: _scheduleFilter == 'ONGOING'
-                  ? 'Không có lịch nào đang diễn ra'
+                  ? 'Không có lịch nào đang hiệu lực'
                   : _scheduleFilter == 'UPCOMING'
-                      ? 'Không có lịch nào sắp diễn ra'
+                      ? 'Không có lịch nào chưa bắt đầu'
                       : _scheduleFilter == 'ENDED'
                           ? 'Chưa có lịch nào đã kết thúc'
                           : context.l10n.techHomeNoAssignedSchedules,
@@ -4599,9 +4599,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         !hasOpenPending &&
         (assignedId == null || assignedToMe);
     final (lifecycleLabel, lifecycleBg, lifecycleFg, lifecycleBorder) = switch (lifecycle) {
-      'ONGOING' => ('Đang diễn ra', const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D)),
+      'ONGOING' => ('Đang hiệu lực', const Color(0xFFECFDF5), const Color(0xFF047857), const Color(0xFFA7F3D0)),
       'ENDED' => ('Đã kết thúc', const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
-      _ => ('Sắp diễn ra', const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
+      _ => ('Chưa bắt đầu', const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
     };
 
     return Padding(
