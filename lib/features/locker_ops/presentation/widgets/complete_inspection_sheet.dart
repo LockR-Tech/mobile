@@ -75,7 +75,12 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
   late final List<TextEditingController> _itemNotes = [
     for (var i = 0; i < _items.length; i++) TextEditingController(),
   ];
+  late final List<PhotoPickerController> _itemPhotos = [
+    for (var i = 0; i < _items.length; i++)
+      PhotoPickerController(maxPhotos: 4),
+  ];
   final Set<int> _openNotes = {};
+  final Set<int> _openItemPhotos = {};
 
   // Lịch chưa có checklist: kết quả chung (chỉ Đạt / Không đạt).
   InspectionResult? _overall;
@@ -113,6 +118,9 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
   void dispose() {
     for (final c in _itemNotes) {
       c.dispose();
+    }
+    for (final p in _itemPhotos) {
+      p.dispose();
     }
     _noteCtrl.dispose();
     _faultReasonCtrl.dispose();
@@ -191,7 +199,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
       _error = null;
     });
     try {
-      // Ảnh minh chứng (tuỳ chọn) — upload trước, lỗi mạng thì lịch chưa đổi gì.
+      // Ảnh minh chứng chung (tuỳ chọn)
       var photoUrls = const <String>[];
       if (_photos.isNotEmpty) {
         await _photos.uploadAll(caption: 'Ảnh kiểm tra định kỳ');
@@ -199,6 +207,19 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
             .map((p) => p.upload?.secureUrl)
             .whereType<String>()
             .toList();
+      }
+
+      // Ảnh minh chứng từng tiêu chí (tuỳ chọn)
+      final perItemPhotoUrls = <int, List<String>>{};
+      for (var i = 0; i < _items.length; i++) {
+        if (_itemPhotos[i].isNotEmpty) {
+          await _itemPhotos[i].uploadAll(caption: _items[i]);
+          final urls = _itemPhotos[i].photos
+              .map((p) => p.upload?.secureUrl)
+              .whereType<String>()
+              .toList();
+          if (urls.isNotEmpty) perItemPhotoUrls[i] = urls;
+        }
       }
 
       final result = await widget.service.completeInspection(
@@ -210,6 +231,8 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
               'result': _results[i]!.code,
               if (_itemNotes[i].text.trim().isNotEmpty)
                 'note': _itemNotes[i].text.trim(),
+              if (perItemPhotoUrls[i] != null)
+                'photoUrls': perItemPhotoUrls[i],
             },
         ],
         status: _hasChecklist ? null : (failed ? 'FAILED' : 'PASSED'),
@@ -632,24 +655,77 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
                 ),
               ),
             ),
-          ] else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _submitting
-                    ? null
-                    : () => setState(() => _openNotes.add(index)),
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                ),
-                icon: const Icon(Icons.edit_note, size: 16),
-                label: Text(
-                  context.l10n.commonNote,
-                  style: const TextStyle(fontSize: 11.5),
-                ),
-              ),
-            ),
+          ],
+          ListenableBuilder(
+            listenable: _itemPhotos[index],
+            builder: (context, _) {
+              final hasItemPhotos = _itemPhotos[index].isNotEmpty;
+              final showPicker = _openItemPhotos.contains(index) || hasItemPhotos;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (!_openNotes.contains(index))
+                        TextButton.icon(
+                          onPressed: _submitting
+                              ? null
+                              : () => setState(() => _openNotes.add(index)),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                          ),
+                          icon: const Icon(Icons.edit_note, size: 16),
+                          label: Text(
+                            context.l10n.commonNote,
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        ),
+                      TextButton.icon(
+                        onPressed: _submitting
+                            ? null
+                            : () => setState(() {
+                                  if (_openItemPhotos.contains(index)) {
+                                    _openItemPhotos.remove(index);
+                                  } else {
+                                    _openItemPhotos.add(index);
+                                  }
+                                }),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          foregroundColor: hasItemPhotos
+                              ? _accent
+                              : const Color(0xFF475569),
+                        ),
+                        icon: const Icon(Icons.add_a_photo_outlined, size: 15),
+                        label: Text(
+                          hasItemPhotos
+                              ? 'Ảnh mục (${_itemPhotos[index].photos.length})'
+                              : 'Thêm ảnh (tuỳ chọn)',
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (showPicker) ...[
+                    const SizedBox(height: 6),
+                    PhotoPickerField(
+                      controller: _itemPhotos[index],
+                      enabled: !_submitting,
+                      thumbSize: 60,
+                      accentColor: _accent,
+                      addLabel: context.l10n.rfTakePhoto,
+                      helperText: 'Tối đa 4 ảnh cho tiêu chí này (tuỳ chọn)',
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
