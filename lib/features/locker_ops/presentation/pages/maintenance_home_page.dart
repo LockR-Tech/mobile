@@ -34,6 +34,7 @@ import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/d
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_journey_camera_panel.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_parcel_incident_card.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
+import 'package:smart_laundry_locker/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/shared/widgets/controller_disposer.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
@@ -211,6 +212,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       try {
         final profileProvider = context.read<ProfileProvider>();
         if (profileProvider.profile == null) profileProvider.loadProfile();
+      } catch (_) {}
+      try {
+        context.read<NotificationProvider>().loadUnreadCount();
       } catch (_) {}
       // Đăng ký máy nhận thông báo đẩy mỗi lần mở trang KTV drone (như trang KTV tủ) — trước đây
       // chỉ đăng ký lúc đăng nhập nên mở lại app / token xoay vòng là KTV drone mất thông báo đẩy.
@@ -1364,10 +1368,16 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               // Hàng 1: Nhãn vai trò + Hướng dẫn ở trái, các nút thao tác ở phải (để tên & lời chào không bị cắt trên 360dp)
               Row(
                 children: [
-                  _droneRoleBadge(),
-                  const SizedBox(width: 6),
-                  const TourGuideMiniButton(),
-                  const Spacer(),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(child: _droneRoleBadge()),
+                        const SizedBox(width: 5),
+                        const TourGuideMiniButton(),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   if (ModalRoute.of(context)?.impliesAppBarDismissal ?? false)
                     _droneHeaderAction(
                       Icons.arrow_back_rounded,
@@ -1388,6 +1398,61 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                               () => context.push(AppRouter.assistant),
                             ),
                           ),
+                        ),
+                        // Nút thông báo với badge số lượng chưa đọc (đồng bộ với KTV Kiosk)
+                        Builder(
+                          builder: (context) {
+                            int unread = 0;
+                            try {
+                              unread = context.watch<NotificationProvider>().unreadCount;
+                            } catch (_) {}
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 5),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  _droneHeaderAction(
+                                    Icons.notifications_none_rounded,
+                                    context.l10n.commonNotifications,
+                                    () => context.push(AppRouter.notifications),
+                                  ),
+                                  if (unread > 0)
+                                    Positioned(
+                                      top: -3,
+                                      right: -3,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.5,
+                                          vertical: 1.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEF4444),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: Colors.white,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 17,
+                                          minHeight: 17,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          unread > 99 ? '99+' : '$unread',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w800,
+                                            height: 1,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
                         ),
                         _droneHeaderAction(
                           Icons.person_outline_rounded,
@@ -1620,7 +1685,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   }
 
   Widget _droneRoleBadge() => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(
       color: const Color(0xFF0284C7).withValues(alpha: 0.35),
       borderRadius: BorderRadius.circular(6),
@@ -1628,6 +1693,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     ),
     child: Text(
       context.l10n.dtRoleBadge,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: const TextStyle(
         fontSize: 10,
         fontWeight: FontWeight.w800,
@@ -3231,14 +3298,40 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   }
 
   // ---- Tab lịch bảo trì ----
+  String _droneScheduleLifecycle(Map<String, dynamic> s) {
+    final explicit = s['lifecycleStatus']?.toString().toUpperCase();
+    if (explicit == 'ONGOING' || explicit == 'UPCOMING' || explicit == 'ENDED') {
+      return explicit!;
+    }
+    if (s['active'] == false) return 'ENDED';
+    return s['due'] == true ? 'ONGOING' : 'UPCOMING';
+  }
+
+  int _compareDroneSchedulesNearestFirst(Map<String, dynamic> a, Map<String, dynamic> b) {
+    int rank(Map<String, dynamic> s) => switch (_droneScheduleLifecycle(s)) {
+          'ONGOING' => 0,
+          'UPCOMING' => 1,
+          _ => 2,
+        };
+    final r = rank(a).compareTo(rank(b));
+    if (r != 0) return r;
+    return _compareNullableDate(a['nextDueAt'], b['nextDueAt']);
+  }
+
   Widget _buildMaintenanceSchedules() {
     final query = _scheduleSearchController.text.trim().toLowerCase();
-    final dueCount = _schedules.where((s) => s['due'] == true).length;
-    final upcomingCount = _schedules.length - dueCount;
+    final ongoingCount =
+        _schedules.where((s) => _droneScheduleLifecycle(s) == 'ONGOING').length;
+    final upcomingCount =
+        _schedules.where((s) => _droneScheduleLifecycle(s) == 'UPCOMING').length;
+    final endedCount =
+        _schedules.where((s) => _droneScheduleLifecycle(s) == 'ENDED').length;
     final schedules = _schedules.where((schedule) {
+      final lifecycle = _droneScheduleLifecycle(schedule);
       final dueMatches = switch (_scheduleDueFilter) {
-        'DUE' => schedule['due'] == true,
-        'UPCOMING' => schedule['due'] != true,
+        'ONGOING' || 'DUE' => lifecycle == 'ONGOING',
+        'UPCOMING' => lifecycle == 'UPCOMING',
+        'ENDED' => lifecycle == 'ENDED',
         _ => true,
       };
       final priority = '${schedule['priority'] ?? 'NORMAL'}'.toUpperCase();
@@ -3264,7 +3357,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         'PRIORITY' => _schedulePriorityRank(
           a,
         ).compareTo(_schedulePriorityRank(b)),
-        _ => _compareNullableDate(a['nextDueAt'], b['nextDueAt']),
+        _ => _compareDroneSchedulesNearestFirst(a, b),
       },
     );
 
@@ -3301,23 +3394,34 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 for (final option in [
                   (
                     'ALL',
-                    context.l10n.dtAllWithCount(_schedules.length),
+                    'Tất cả (${_schedules.length})',
                     Icons.event_note_outlined,
+                    const Color(0xFF0284C7),
                   ),
-                  ('DUE', context.l10n.dtDueWithCount(dueCount), Icons.warning_amber_rounded),
+                  (
+                    'ONGOING',
+                    'Đang diễn ra ($ongoingCount)',
+                    Icons.play_circle_outline,
+                    const Color(0xFFD97706),
+                  ),
                   (
                     'UPCOMING',
-                    context.l10n.dtUpcomingWithCount(upcomingCount),
+                    'Sắp diễn ra ($upcomingCount)',
                     Icons.schedule_outlined,
+                    const Color(0xFF2563EB),
+                  ),
+                  (
+                    'ENDED',
+                    'Đã kết thúc ($endedCount)',
+                    Icons.check_circle_outline,
+                    const Color(0xFF64748B),
                   ),
                 ]) ...[
                   _droneFilterChip(
                     label: option.$2,
                     selected: _scheduleDueFilter == option.$1,
                     icon: option.$3,
-                    activeColor: option.$1 == 'DUE'
-                        ? const Color(0xFFDC2626)
-                        : const Color(0xFF0284C7),
+                    activeColor: option.$4,
                     onTap: () => setState(() => _scheduleDueFilter = option.$1),
                   ),
                   const SizedBox(width: 7),
@@ -3409,15 +3513,32 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   Widget _droneScheduleCard(Map<String, dynamic> s, {required bool due}) {
     final droneLabel = 'Drone ${s['droneCode'] ?? s['droneUnitId']}';
     final nextDue = _fmtDate(s['nextDueAt']);
+    final endDate = _fmtDate(s['endDate']);
     final lastDone = _fmtDate(s['lastDoneAt']);
     final id = _asInt(s['id']);
     final assignedToMe = _isScheduleMine(s);
     final assignedId = s['assignedTechnicianId'];
+    final lifecycle = _droneScheduleLifecycle(s);
+    final awaitingAdminReview = s['awaitingAdminReview'] == true;
     final pendingReportId = _asInt(s['pendingReportId']);
+    final pendingStatus = s['pendingReportStatus']?.toString().toUpperCase();
+    final pendingClosed = pendingStatus == 'RESOLVED' ||
+        pendingStatus == 'REJECTED' ||
+        pendingStatus == 'CLOSED';
+    final hasOpenPending = pendingReportId != null && !pendingClosed;
     final priority = '${s['priority'] ?? 'NORMAL'}'.toUpperCase();
     final priorityInfo = _priorityInfo(priority);
-    final blocked =
-        pendingReportId != null || (assignedId != null && !assignedToMe);
+    final canInspect = id != null &&
+        due &&
+        lifecycle == 'ONGOING' &&
+        !awaitingAdminReview &&
+        !hasOpenPending &&
+        (assignedId == null || assignedToMe);
+    final (lifecycleLabel, lifecycleColor) = switch (lifecycle) {
+      'ONGOING' => ('Đang diễn ra', const Color(0xFFD97706)),
+      'ENDED' => ('Đã kết thúc', const Color(0xFF64748B)),
+      _ => ('Sắp diễn ra', const Color(0xFF2563EB)),
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: OpsCard(
@@ -3425,25 +3546,30 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Text(
+              '${s['title'] ?? ''}',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: opsDark,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
               children: [
-                Expanded(
-                  child: Text(
-                    '${s['title'] ?? ''}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: opsDark,
-                    ),
-                  ),
+                _MiniPill(
+                  icon: lifecycle == 'ENDED'
+                      ? Icons.check_circle_outline
+                      : lifecycle == 'ONGOING'
+                          ? Icons.play_circle_outline
+                          : Icons.schedule_outlined,
+                  text: lifecycleLabel,
+                  color: lifecycleColor,
                 ),
-                if (due)
-                  _MiniPill(
-                    icon: Icons.warning_amber_rounded,
-                    text: context.l10n.dtDueBadge,
-                    color: Color(0xFFDC2626),
-                  ),
-                const SizedBox(width: 6),
                 _MiniPill(
                   icon: Icons.flag_outlined,
                   text: priorityInfo.$1,
@@ -3464,20 +3590,28 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       : context.l10n.dtEveryDays('${s['intervalDays']}'),
                 ),
                 if (nextDue != null)
-                  _MiniPill(icon: Icons.event, text: context.l10n.dtDueAt(nextDue)),
-                if (lastDone != null)
-                  _MiniPill(icon: Icons.history, text: context.l10n.dtLastDone(lastDone)),
-                if (s['assignedTechnicianName'] != null)
                   _MiniPill(
-                    icon: Icons.engineering_outlined,
-                    text: '${s['assignedTechnicianName']}',
-                    color: assignedToMe
-                        ? const Color(0xFF7C3AED)
-                        : const Color(0xFF64748B),
+                    icon: Icons.event,
+                    text: context.l10n.dtDueAt(nextDue),
+                    color: due ? const Color(0xFFDC2626) : const Color(0xFF0284C7),
+                  ),
+                if (endDate != null)
+                  _MiniPill(
+                    icon: Icons.event_busy_outlined,
+                    text: 'Kết thúc: $endDate',
+                    color: const Color(0xFF64748B),
+                  ),
+                if (lastDone != null)
+                  _MiniPill(icon: Icons.history, text: 'Lần gần nhất: $lastDone'),
+                if (awaitingAdminReview)
+                  const _MiniPill(
+                    icon: Icons.verified_user_outlined,
+                    text: 'Chờ QTV xác nhận',
+                    color: Color(0xFF059669),
                   ),
               ],
             ),
-            if (pendingReportId != null) ...[
+            if (hasOpenPending) ...[
               const SizedBox(height: 8),
               OpsBanner(
                 tone: OpsBannerTone.warning,
@@ -3498,20 +3632,45 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   icon: const Icon(Icons.info_outline, size: 16),
                   label: Text(context.l10n.commonDetails),
                 ),
-                ElevatedButton.icon(
-                  onPressed: id == null || blocked
-                      ? null
-                      : () => _showDroneInspectionSheet(s),
-                  icon: const Icon(Icons.fact_check_outlined, size: 16),
-                  label: Text(due ? context.l10n.dtInspectNow : context.l10n.dtInspect),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                if (canInspect)
+                  ElevatedButton.icon(
+                    onPressed: () => _showDroneInspectionSheet(s),
+                    icon: const Icon(Icons.fact_check_outlined, size: 16),
+                    label: Text(context.l10n.dtInspectNow),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF16A34A),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  )
+                else if (hasOpenPending)
+                  ElevatedButton.icon(
+                    onPressed: () => _openDroneReportById(pendingReportId),
+                    icon: const Icon(Icons.assignment_turned_in_outlined, size: 16),
+                    label: Text('Xử lý phiếu RPT-$pendingReportId'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFEA580C),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    awaitingAdminReview
+                        ? 'Chờ QTV ghi nhận'
+                        : lifecycle == 'ENDED'
+                            ? 'Đã kết thúc'
+                            : 'Chưa đến hạn',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF64748B),
                     ),
                   ),
-                ),
               ],
             ),
           ],
