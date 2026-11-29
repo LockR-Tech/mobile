@@ -8375,4 +8375,11 @@
   "techUiDroneOneTime": "Bảo trì 1 lần",
   "techUiDroneOneTimePlan": "Phiếu bảo trì Drone (1 lần)",
   "techUiDroneOneTimeNote": "Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành."
+  "bankRetryBannerTitle": "Chưa tự điền ở {app}?",
+  "@bankRetryBannerTitle": {"placeholders": {"app": {"type": "String"}}},
+  "bankRetryBannerDesc": "Nếu mạng chậm hoặc {app} yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.",
+  "@bankRetryBannerDesc": {"placeholders": {"app": {"type": "String"}}},
+  "bankReopenApp": "Mở lại {app}",
+  "@bankReopenApp": {"placeholders": {"app": {"type": "String"}}},
+  "bankSaveQrGuide": "Lưu QR & hướng dẫn quét"
 }

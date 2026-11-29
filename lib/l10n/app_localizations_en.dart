@@ -15550,6 +15550,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankAutofill => 'Fills in account, amount and memo';
 
   @override
+  String bankRetryBannerTitle(String app) {
+    return 'Didn\'t auto-fill in $app?';
+  }
+
+  @override
+  String bankRetryBannerDesc(String app) {
+    return 'If the network was slow or $app asked for FaceID/fingerprint/password, unlock it first then tap Reopen, or scan the saved QR code.';
+  }
+
+  @override
+  String bankReopenApp(String app) {
+    return 'Reopen $app';
+  }
+
+  @override
+  String get bankSaveQrGuide => 'Save QR & scan guide';
+
+  @override
   String get techHomeRoleBadge => 'Locker Tech';
 
   @override

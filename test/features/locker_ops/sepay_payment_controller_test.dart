@@ -1,8 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/sepay_payment.dart';
 import 'package:smart_laundry_locker/features/payment/domain/sepay_transfer.dart';
+import 'package:smart_laundry_locker/features/payment/presentation/widgets/bank_app_picker_sheet.dart';
+import 'package:smart_laundry_locker/l10n/app_localizations.dart';
 
 import '../../helpers/test_helpers.dart';
 
@@ -220,6 +224,91 @@ void main() {
         hasLength(2),
         reason: 'phải tạo mã mới cho số còn thiếu',
       );
+    },
+  );
+
+  testWidgets(
+    'SepayPaymentActions hiện thẻ mở lại & lưu QR sau khi đã mở app ngân hàng',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => null,
+      );
+      try {
+        final service = _FakeService(response: _qrResponse);
+        final controller = SepayPaymentController(
+          service: service,
+          orderId: 7,
+          amount: 15000,
+        );
+        await controller.start();
+
+        final launched = <Uri>[];
+        String? savedUrl;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('vi'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SepayPaymentActions(
+                controller: controller,
+                warmUpVietQr: false,
+                launchExternal: (url) async {
+                  launched.add(url);
+                  return true;
+                },
+                saveQr: (url, _) async {
+                  savedUrl = url;
+                  return true;
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Chưa tự điền ở MB Bank?'), findsNothing);
+
+        controller.recordBankLaunch(
+          const BankLaunchAttempt(
+            appName: 'MB Bank',
+            url: 'https://dl.vietqr.io/pay?app=mb&addInfo=LKR7',
+            autofill: true,
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Chưa tự điền ở MB Bank?'), findsOneWidget);
+        await tester.tap(find.text('Mở lại MB Bank'));
+        await tester.pumpAndSettle();
+        expect(
+          launched.single.toString(),
+          'https://dl.vietqr.io/pay?app=mb&addInfo=LKR7',
+        );
+
+        await tester.tap(find.text('Lưu QR & hướng dẫn quét'));
+        await tester.pumpAndSettle();
+        expect(savedUrl, _qrResponse['qrCodeUrl']);
+        expect(find.text('Mở MB Bank'), findsNWidgets(2));
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextButton),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+        controller.dispose();
+      } finally {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+        debugDefaultTargetPlatformOverride = null;
+      }
     },
   );
 }

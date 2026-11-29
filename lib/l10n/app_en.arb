@@ -5433,4 +5433,11 @@
   "techUiDroneOneTime": "One-time Drone",
   "techUiDroneOneTimePlan": "One-time drone maintenance",
   "techUiDroneOneTimeNote": "One-time drone maintenance task; inspection results are saved to the operations record."
+  "bankRetryBannerTitle": "Didn't auto-fill in {app}?",
+  "@bankRetryBannerTitle": {"placeholders": {"app": {"type": "String"}}},
+  "bankRetryBannerDesc": "If the network was slow or {app} asked for FaceID/fingerprint/password, unlock it first then tap Reopen, or scan the saved QR code.",
+  "@bankRetryBannerDesc": {"placeholders": {"app": {"type": "String"}}},
+  "bankReopenApp": "Reopen {app}",
+  "@bankReopenApp": {"placeholders": {"app": {"type": "String"}}},
+  "bankSaveQrGuide": "Save QR & scan guide"
 }

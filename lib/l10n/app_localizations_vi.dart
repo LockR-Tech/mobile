@@ -15188,6 +15188,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get bankAutofill => 'Tự điền số tài khoản, số tiền, nội dung';
 
   @override
+  String bankRetryBannerTitle(String app) {
+    return 'Chưa tự điền ở $app?';
+  }
+
+  @override
+  String bankRetryBannerDesc(String app) {
+    return 'Nếu mạng chậm hoặc $app yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.';
+  }
+
+  @override
+  String bankReopenApp(String app) {
+    return 'Mở lại $app';
+  }
+
+  @override
+  String get bankSaveQrGuide => 'Lưu QR & hướng dẫn quét';
+
+  @override
   String get techHomeRoleBadge => 'KTV Tủ';
 
   @override
