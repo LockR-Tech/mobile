@@ -158,5 +158,32 @@ void main() {
       final apps = await s.service.bankApps(ios: true);
       expect(apps.single.appName, 'Techcombank');
     });
+
+    test('warmUp tải sẵn cả app lẫn mã BIN và không ném lỗi khi mạng lỗi', () async {
+      final s = _service();
+      s.adapter.onGet(
+        'https://api.vietqr.io/v2/android-app-deeplinks',
+        (server) => server.reply(200, {
+          'apps': [
+            {'appId': 'mb', 'appName': 'MB Bank', 'autofill': 1},
+          ],
+        }),
+      );
+      s.adapter.onGet(
+        'https://api.vietqr.io/v2/banks',
+        (server) => server.reply(500, {'error': 'down'}),
+      );
+
+      await s.service.warmUp(ios: false, bankBin: '970422');
+
+      expect(await s.service.bankApps(ios: false), hasLength(1));
+      // Đã cache từ warmUp => không gọi lại android-app-deeplinks nữa.
+      expect(
+        s.requests.where((u) => u.endsWith('/android-app-deeplinks')),
+        hasLength(1),
+      );
+      // Fallback vẫn trả về 'mb' cho MB Bank khi API /banks lỗi.
+      expect(await s.service.bankCodeForBin('970422'), 'mb');
+    });
   });
 }

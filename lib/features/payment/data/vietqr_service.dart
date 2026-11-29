@@ -144,7 +144,7 @@ class VietQrService {
     var table = _binToCode;
     if (table == null) {
       try {
-        table = await _loadBanks();
+        table = await _loadBanks(fastFallback: fallbackBankCodes.containsKey(key));
         if (table.isNotEmpty) _binToCode = table;
       } catch (e) {
         debugPrint('VietQR banks lookup failed: $e');
@@ -153,8 +153,30 @@ class VietQrService {
     return table?[key] ?? fallbackBankCodes[key];
   }
 
-  Future<Map<String, String>> _loadBanks() async {
-    final response = await _dio.get<dynamic>('$_apiBase/banks');
+  /// Tải sẵn danh sách app + mã BIN từ VietQR ngay khi hiện màn QR để lúc
+  /// khách bấm mở app ngân hàng không bị khựng chờ mạng chậm.
+  Future<void> warmUp({required bool ios, String? bankBin}) async {
+    try {
+      final futures = <Future<Object?>>[bankApps(ios: ios)];
+      if (bankBin != null && bankBin.trim().isNotEmpty) {
+        futures.add(bankCodeForBin(bankBin));
+      }
+      await Future.wait(futures);
+    } catch (_) {
+      // Dự phòng đã có fallback cục bộ và lỗi thực tế sẽ hiển thị khi người dùng bấm chọn.
+    }
+  }
+
+  Future<Map<String, String>> _loadBanks({bool fastFallback = false}) async {
+    final response = await _dio.get<dynamic>(
+      '$_apiBase/banks',
+      options: fastFallback
+          ? Options(
+              sendTimeout: const Duration(seconds: 3),
+              receiveTimeout: const Duration(seconds: 3),
+            )
+          : null,
+    );
     final data = response.data;
     final Object? list = data is Map ? data['data'] : data;
     final table = <String, String>{};

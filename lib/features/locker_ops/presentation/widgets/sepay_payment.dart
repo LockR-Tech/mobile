@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/constants/payment_methods.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
+import 'package:smart_laundry_locker/features/payment/data/vietqr_service.dart';
 import 'package:smart_laundry_locker/features/payment/domain/sepay_transfer.dart';
 import 'package:smart_laundry_locker/features/payment/presentation/widgets/bank_app_picker_sheet.dart';
 import 'package:smart_laundry_locker/features/payment/presentation/widgets/payment_simulation_button.dart';
@@ -58,9 +59,19 @@ class SepayPaymentController extends ChangeNotifier
   int _checkoutCalls = 0;
   Timer? _poll;
   Future<bool>? _statusInFlight;
+  BankLaunchAttempt? _lastBankLaunch;
 
   /// Thông tin chuyển khoản của giao dịch (null khi đang tạo / lỗi).
   SepayTransfer? get transfer => _transfer;
+
+  /// App ngân hàng vừa mở gần nhất trong phiên thanh toán này.
+  BankLaunchAttempt? get lastBankLaunch => _lastBankLaunch;
+
+  void recordBankLaunch(BankLaunchAttempt attempt) {
+    if (_disposed || _paid) return;
+    _lastBankLaunch = attempt;
+    _notify();
+  }
 
   /// Id giao dịch checkout (để giả lập thanh toán khi test).
   int? get paymentId => _paymentId;
@@ -213,6 +224,7 @@ class SepayPaymentController extends ChangeNotifier
       final paid = await service.orderStatus(orderId);
       if (paid && !_disposed && !_paid) {
         _paid = true;
+        _lastBankLaunch = null;
         _poll?.cancel();
         _notify();
       }
@@ -567,11 +579,15 @@ class InlineVietQrCard extends StatelessWidget {
 }
 
 /// Nút "Thanh toán bằng app ngân hàng" cố định hoặc lồng trong trang.
-class SepayPaymentActions extends StatelessWidget {
+class SepayPaymentActions extends StatefulWidget {
   const SepayPaymentActions({
     super.key,
     required this.controller,
     this.openBankApp = showBankAppPicker,
+    this.launchExternal = launchBankExternal,
+    this.saveQr = saveVietQrToGallery,
+    this.warmUpService,
+    this.warmUpVietQr = true,
     this.isPinned = false,
   });
 
@@ -584,6 +600,18 @@ class SepayPaymentActions extends StatelessWidget {
   })
   openBankApp;
 
+  /// Mở lại link ngân hàng (test thay được).
+  final ExternalUrlLauncher launchExternal;
+
+  /// Lưu ảnh QR dự phòng (test thay được).
+  final QrGallerySaver saveQr;
+
+  /// Cho phép test truyền mock [VietQrService] khi warm-up.
+  final VietQrService? warmUpService;
+
+  /// Tải sẵn danh sách ngân hàng / BIN VietQR ngay khi hiện màn QR.
+  final bool warmUpVietQr;
+
   /// Cố định ở đáy màn hình kèm padding Safe Area.
   final bool isPinned;
 
@@ -592,39 +620,148 @@ class SepayPaymentActions extends StatelessWidget {
       defaultTargetPlatform == TargetPlatform.iOS;
 
   @override
+  State<SepayPaymentActions> createState() => _SepayPaymentActionsState();
+}
+
+class _SepayPaymentActionsState extends State<SepayPaymentActions> {
+  String? _warmedTransferKey;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_maybeWarmUp);
+    _maybeWarmUp();
+  }
+
+  @override
+  void didUpdateWidget(covariant SepayPaymentActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_maybeWarmUp);
+      widget.controller.addListener(_maybeWarmUp);
+      _maybeWarmUp();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_maybeWarmUp);
+    super.dispose();
+  }
+
+  void _maybeWarmUp() {
+    if (!widget.warmUpVietQr || !SepayPaymentActions._onPhone) return;
+    if (kDebugMode &&
+        widget.warmUpService == null &&
+        WidgetsBinding.instance.runtimeType.toString().contains(
+          'TestWidgetsFlutterBinding',
+        )) {
+      return;
+    }
+    final t = widget.controller.transfer;
+    if (t == null || widget.controller.paid || !t.canOpenBankApp) return;
+    final key = '${t.bankBin ?? ''}:${t.qrImageUrl ?? ''}:${t.transferContent ?? ''}';
+    if (_warmedTransferKey == key) return;
+    _warmedTransferKey = key;
+    final svc = widget.warmUpService ?? VietQrService.instance;
+    unawaited(
+      svc.warmUp(
+        ios: defaultTargetPlatform == TargetPlatform.iOS,
+        bankBin: t.bankBin,
+      ),
+    );
+  }
+
+  Future<void> _openPicker(SepayTransfer transfer) async {
+    if (identical(widget.openBankApp, showBankAppPicker)) {
+      await showBankAppPicker(
+        context,
+        transfer: transfer,
+        onBankLaunched: widget.controller.recordBankLaunch,
+      );
+      return;
+    }
+    await widget.openBankApp(context, transfer: transfer);
+  }
+
+  Future<void> _reopenLastBank(BankLaunchAttempt attempt) async {
+    final ok = await widget.launchExternal(Uri.parse(attempt.url));
+    if (!mounted || ok) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.bankCantOpen(attempt.appName))),
+    );
+  }
+
+  Future<void> _openQrFallbackGuide(
+    BankLaunchAttempt attempt,
+    SepayTransfer transfer,
+  ) async {
+    final go = await showBankQrStepsDialog(
+      context,
+      appName: attempt.appName,
+      transfer: transfer,
+      saveQr: widget.saveQr,
+    );
+    if (!mounted || !go) return;
+    await _reopenLastBank(attempt);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: widget.controller,
       builder: (context, _) {
-        final transfer = controller.transfer;
-        if (controller.paid || transfer == null) return const SizedBox.shrink();
+        final transfer = widget.controller.transfer;
+        if (widget.controller.paid || transfer == null) {
+          return const SizedBox.shrink();
+        }
         // App ngân hàng chỉ có trên điện thoại: app Android/iOS và bản web mở bằng trình duyệt điện thoại
         // (trước F3-G15 bản web luôn ẩn nút này).
-        if (!transfer.canOpenBankApp || !_onPhone) return const SizedBox.shrink();
+        if (!transfer.canOpenBankApp || !SepayPaymentActions._onPhone) {
+          return const SizedBox.shrink();
+        }
 
+        final lastAttempt = widget.controller.lastBankLaunch;
         final button = TourAnchor(
           'vietqr-bank-app',
           child: OutlinedButton.icon(
-          onPressed: () => openBankApp(context, transfer: transfer),
-          icon: const Icon(LucideIcons.landmark, size: 18),
-          label: Text(context.l10n.sepayPayWithBankApp),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 50),
-            foregroundColor: const Color(0xFF1E40AF),
-            side: const BorderSide(color: Color(0xFF3B82F6), width: 1.4),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+            onPressed: () => _openPicker(transfer),
+            icon: const Icon(LucideIcons.landmark, size: 18),
+            label: Text(context.l10n.sepayPayWithBankApp),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(double.infinity, 50),
+              foregroundColor: const Color(0xFF1E40AF),
+              side: const BorderSide(color: Color(0xFF3B82F6), width: 1.4),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              backgroundColor: Colors.white,
+              textStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
             ),
-            backgroundColor: Colors.white,
-            textStyle: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-            ),
-          ),
           ),
         );
 
-        if (!isPinned) return button;
+        final content = lastAttempt == null
+            ? button
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _BankLaunchRecoveryCard(
+                    attempt: lastAttempt,
+                    onReopen: () => _reopenLastBank(lastAttempt),
+                    onSaveQrGuide: () =>
+                        _openQrFallbackGuide(lastAttempt, transfer),
+                  ),
+                  const SizedBox(height: 8),
+                  button,
+                ],
+              );
+
+        if (!widget.isPinned) return content;
 
         return Container(
           padding: EdgeInsets.only(
@@ -643,9 +780,97 @@ class SepayPaymentActions extends StatelessWidget {
               ),
             ],
           ),
-          child: button,
+          child: content,
         );
       },
+    );
+  }
+}
+
+class _BankLaunchRecoveryCard extends StatelessWidget {
+  const _BankLaunchRecoveryCard({
+    required this.attempt,
+    required this.onReopen,
+    required this.onSaveQrGuide,
+  });
+
+  final BankLaunchAttempt attempt;
+  final VoidCallback onReopen;
+  final VoidCallback onSaveQrGuide;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.refreshCw,
+                size: 16,
+                color: Color(0xFF1D4ED8),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  l10n.bankRetryBannerTitle(attempt.appName),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: Color(0xFF1E3A8A),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.bankRetryBannerDesc(attempt.appName),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF334155)),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: onReopen,
+                icon: const Icon(LucideIcons.externalLink, size: 15),
+                label: Text(l10n.bankReopenApp(attempt.appName)),
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  textStyle: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: onSaveQrGuide,
+                icon: const Icon(LucideIcons.qrCode, size: 15),
+                label: Text(l10n.bankSaveQrGuide),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: const Color(0xFF1E40AF),
+                  side: const BorderSide(color: Color(0xFF93C5FD)),
+                  textStyle: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

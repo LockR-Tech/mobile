@@ -9,8 +9,25 @@ import 'package:smart_laundry_locker/features/payment/domain/sepay_transfer.dart
 import 'package:url_launcher/url_launcher.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 
+/// Thông tin lần mở app ngân hàng gần nhất để khách có thể bấm mở lại ngay
+/// sau khi mở khoá FaceID/vân tay/mật khẩu trong app ngân hàng.
+class BankLaunchAttempt {
+  const BankLaunchAttempt({
+    required this.appName,
+    required this.url,
+    required this.autofill,
+  });
+
+  final String appName;
+  final String url;
+  final bool autofill;
+}
+
 /// Mở link [url] ra ngoài app; `false` khi không có app nào nhận.
 typedef ExternalUrlLauncher = Future<bool> Function(Uri url);
+
+/// Mở link ngân hàng bằng trình xử lý hệ thống.
+Future<bool> launchBankExternal(Uri url) => _launchExternal(url);
 
 Future<bool> _launchExternal(Uri url) async {
   try {
@@ -27,6 +44,10 @@ Future<bool> _launchExternal(Uri url) async {
 /// Lưu ảnh mã VietQR ở [url] vào Thư viện ảnh với tên [name]; `false` khi
 /// không lưu được (không cấp quyền, tải ảnh lỗi…).
 typedef QrGallerySaver = Future<bool> Function(String url, String name);
+
+/// Lưu ảnh mã VietQR vào Thư viện ảnh.
+Future<bool> saveVietQrToGallery(String url, String name) =>
+    _saveQrToGallery(url, name);
 
 Future<bool> _saveQrToGallery(String url, String name) async {
   try {
@@ -47,6 +68,45 @@ Future<bool> _saveQrToGallery(String url, String name) async {
   }
 }
 
+/// Lưu ảnh mã QR vào Thư viện ảnh (best-effort), sao chép nội dung chuyển khoản
+/// và mở hộp thoại hướng dẫn quét mã QR từ ảnh cho [appName].
+/// Trả về `true` nếu người dùng chọn mở app ngân hàng.
+Future<bool> showBankQrStepsDialog(
+  BuildContext context, {
+  required String appName,
+  required SepayTransfer transfer,
+  QrGallerySaver? saveQr,
+}) async {
+  final content = transfer.transferContent;
+  if (content != null && content.isNotEmpty) {
+    try {
+      await Clipboard.setData(ClipboardData(text: content));
+    } catch (_) {}
+    if (!context.mounted) return false;
+  }
+  final qr = transfer.qrImageUrl;
+  final saver = saveQr ?? _saveQrToGallery;
+  final saved = !kIsWeb &&
+      qr != null &&
+      content != null &&
+      content.isNotEmpty &&
+      await saver(qr, 'LockR-${_safeQrFileName(content)}');
+  if (!context.mounted) return false;
+
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (_) => _BankStepsDialog(
+      appName: appName,
+      transfer: transfer,
+      qrSaved: saved,
+    ),
+  );
+  return go == true;
+}
+
+String _safeQrFileName(String content) =>
+    content.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+
 /// "Thanh toán bằng app ngân hàng": chọn app ngân hàng (danh sách của VietQR)
 /// rồi mở app đó.
 ///
@@ -64,6 +124,7 @@ Future<bool> showBankAppPicker(
   VietQrService? service,
   ExternalUrlLauncher? launcher,
   QrGallerySaver? saveQr,
+  void Function(BankLaunchAttempt attempt)? onBankLaunched,
 }) async {
   final opened = await showModalBottomSheet<bool>(
     context: context,
@@ -79,6 +140,7 @@ Future<bool> showBankAppPicker(
       service: service ?? VietQrService.instance,
       launcher: launcher ?? _launchExternal,
       saveQr: saveQr ?? _saveQrToGallery,
+      onBankLaunched: onBankLaunched,
     ),
   );
   return opened == true;
@@ -91,12 +153,14 @@ class BankAppPickerSheet extends StatefulWidget {
     required this.service,
     required this.launcher,
     required this.saveQr,
+    this.onBankLaunched,
   });
 
   final SepayTransfer transfer;
   final VietQrService service;
   final ExternalUrlLauncher launcher;
   final QrGallerySaver saveQr;
+  final void Function(BankLaunchAttempt attempt)? onBankLaunched;
 
   @override
   State<BankAppPickerSheet> createState() => _BankAppPickerSheetState();
@@ -168,18 +232,14 @@ class _BankAppPickerSheetState extends State<BankAppPickerSheet> {
 
     // App không tự điền: ảnh mã VietQR trong Thư viện ảnh (quét từ ảnh ⇒ đủ STK,
     // số tiền, nội dung) + nội dung trong bộ nhớ tạm. Bản web không lưu ảnh được.
-    final qr = t.qrImageUrl;
-    final saved = !kIsWeb &&
-        qr != null &&
-        await widget.saveQr(qr, 'LockR-${_safeName(t.transferContent!)}');
-    if (!mounted) return;
-
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (_) => _BankStepsDialog(app: app, transfer: t, qrSaved: saved),
+    final go = await showBankQrStepsDialog(
+      context,
+      appName: app.appName,
+      transfer: t,
+      saveQr: widget.saveQr,
     );
     if (!mounted) return;
-    if (go != true) {
+    if (!go) {
       setState(() => _opening = false);
       return;
     }
@@ -190,6 +250,13 @@ class _BankAppPickerSheetState extends State<BankAppPickerSheet> {
     final ok = await widget.launcher(Uri.parse(url));
     if (!mounted) return;
     if (ok) {
+      widget.onBankLaunched?.call(
+        BankLaunchAttempt(
+          appName: app.appName,
+          url: url,
+          autofill: app.autofill,
+        ),
+      );
       Navigator.of(context).pop(true);
       return;
     }
@@ -198,9 +265,6 @@ class _BankAppPickerSheetState extends State<BankAppPickerSheet> {
       _error = context.l10n.bankCantOpen(app.appName);
     });
   }
-
-  static String _safeName(String content) =>
-      content.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
 
   @override
   Widget build(BuildContext context) {
@@ -343,12 +407,12 @@ class _BankAppPickerSheetState extends State<BankAppPickerSheet> {
 /// Các bước trong app ngân hàng, hiện ngay trước khi rời Lock.R.
 class _BankStepsDialog extends StatelessWidget {
   const _BankStepsDialog({
-    required this.app,
+    required this.appName,
     required this.transfer,
     required this.qrSaved,
   });
 
-  final VietQrBankApp app;
+  final String appName;
   final SepayTransfer transfer;
   final bool qrSaved;
 
@@ -369,7 +433,7 @@ class _BankStepsDialog extends StatelessWidget {
           ]
         : [l10n.bankStepManual(amount, account), l10n.bankStepPaste(content)];
     return AlertDialog(
-      title: Text(l10n.bankOpenApp(app.appName)),
+      title: Text(l10n.bankOpenApp(appName)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -446,7 +510,7 @@ class _BankStepsDialog extends StatelessWidget {
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.bankOpenApp(app.appName)),
+          child: Text(l10n.bankOpenApp(appName)),
         ),
       ],
     );
