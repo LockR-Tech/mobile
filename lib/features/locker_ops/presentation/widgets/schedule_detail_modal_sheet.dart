@@ -520,17 +520,17 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                         icon: lifecycleStatus == 'ENDED'
                             ? Icons.check_circle_outline
                             : lifecycleStatus == 'ONGOING'
-                                ? Icons.play_circle_outline
+                                ? Icons.verified_outlined
                                 : Icons.schedule_outlined,
                         text: lifecycleStatus == 'ENDED'
                             ? 'Đã kết thúc'
                             : lifecycleStatus == 'ONGOING'
-                                ? 'Đang diễn ra'
-                                : 'Sắp diễn ra',
+                                ? 'Đang hiệu lực'
+                                : 'Chưa bắt đầu',
                         color: lifecycleStatus == 'ENDED'
                             ? const Color(0xFF64748B)
                             : lifecycleStatus == 'ONGOING'
-                                ? const Color(0xFFD97706)
+                                ? const Color(0xFF059669)
                                 : const Color(0xFF2563EB),
                       ),
                       if (lifecycleStatus != 'ENDED' && rem.$1.isNotEmpty)
@@ -675,12 +675,9 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _buildDetailRow(
-                              icon: Icons.event,
-                              label: context.l10n.techUiDueDateLabel,
-                              value: _formatDateOnly(s['nextDueAt']),
-                              highlightColor: due
-                                  ? const Color(0xFFDC2626)
-                                  : const Color(0xFF16A34A),
+                              icon: Icons.event_available_outlined,
+                              label: 'Ngày bắt đầu:',
+                              value: _formatDateOnly(s['startDate'] ?? s['nextDueAt']),
                             ),
                             if (s['endDate'] != null) ...[
                               const SizedBox(height: 7),
@@ -690,6 +687,19 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                                 value: _formatDateOnly(s['endDate']),
                               ),
                             ],
+                            const SizedBox(height: 7),
+                            _buildDetailRow(
+                              icon: Icons.event,
+                              label: 'Hạn kỳ kiểm tra:',
+                              value: lifecycleStatus == 'ENDED'
+                                  ? 'Không lặp thêm'
+                                  : _formatDateOnly(s['nextDueAt']),
+                              highlightColor: lifecycleStatus == 'ENDED'
+                                  ? opsMutedText
+                                  : due
+                                      ? const Color(0xFFDC2626)
+                                      : const Color(0xFF16A34A),
+                            ),
                             const SizedBox(height: 7),
                             _buildDetailRow(
                               icon: Icons.repeat,
