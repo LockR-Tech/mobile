@@ -106,8 +106,6 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   String _reportStatusFilter = 'ALL';
   List<Map<String, dynamic>> _schedules = [];
   String _scheduleFilter = 'ALL';
-  // Của tôi (lịch giao cho mình) / Tất cả lịch tủ.
-  bool _mySchedulesOnly = true;
   // Cảnh báo phần cứng toàn cục (GAP 2): ô cửa-mở-bất-thường trên mọi tủ.
   List<Map<String, dynamic>> _anomalies = [];
   bool _loading = true;
@@ -309,12 +307,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
       final lockersF = _attempt(errors, _Section.lockers, _service.lockers);
       final myLockersF =
           _attempt(errors, _Section.myLockers, _service.myLockers);
-      // Lịch bảo trì định kỳ — chỉ lịch của tủ (target=LOCKER); lịch drone thuộc
-      // đội bay. Lọc "Của tôi" làm tại chỗ theo `assignedTechnicianId`.
+      // Lịch bảo trì định kỳ — chỉ lịch Kiosk được phân công cho chính KTV đang đăng nhập.
       final schedulesF = _attempt(
         errors,
         _Section.schedules,
-        () => _service.maintenanceSchedules(target: 'LOCKER'),
+        () => _service.maintenanceSchedules(mine: true, target: 'LOCKER'),
       );
       final ratingF =
           _attempt(errors, _Section.rating, () => _service.myRatingAverage());
@@ -365,8 +362,10 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           .where((r) => !_isDroneReport(r))
           .toList();
       sortedRouted.sort(_compareReportsNewestFirst);
-      final sortedSchedules = (schedules ?? _schedules).toList();
-      sortedSchedules.sort(_compareSchedulesNewestFirst);
+      final sortedSchedules = (schedules ?? _schedules)
+          .where((s) => !_isDroneSchedule(s) && _isScheduleMine(s))
+          .toList();
+      sortedSchedules.sort(_compareSchedulesNearestFirst);
       final lockers = fetchedLockers ?? _lockers;
       final myLockers = fetchedMyLockers ?? _myLockers;
       setState(() {
@@ -1780,14 +1779,18 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final openReports = _reports.where((r) => r['status'] == 'OPEN').toList();
     final openCount = openReportCount(_reports);
 
-    // Tab Việc của tôi: Đếm các sự cố do chính KTV đang phụ trách xử lý
-    final mineInProgress = _myReports.where((r) => r['status'] == 'IN_PROGRESS').length;
-    final mineCount = mineInProgress > 0
-        ? mineInProgress
-        : _myReports.where((r) => !isReportClosed(r['status'])).length;
+    // Tab định kỳ của KTV Kiosk chỉ đếm và hiển thị các lịch Kiosk được phân công cho mình
+    final kioskSchedules = _schedules
+        .where((s) => !_isDroneSchedule(s) && _isScheduleMine(s))
+        .toList();
+    final myDueKioskSchedulesCount =
+        kioskSchedules.where(_isScheduleDueForMyWork).length;
 
-    // Tab định kỳ của KTV Kiosk chỉ đếm và hiển thị các việc của Kiosk
-    final kioskSchedules = _schedules.where((s) => !_isDroneSchedule(s)).toList();
+    // Tab Việc của tôi: Đếm các sự cố đang phụ trách + lịch định kỳ đã đến hạn
+    final activeReportsCount =
+        _myReports.where((r) => !isReportClosed(r['status'])).length;
+    final mineInProgress = _myReports.where((r) => r['status'] == 'IN_PROGRESS').length;
+    final mineCount = activeReportsCount + myDueKioskSchedulesCount;
     final resolvedTechName = _getResolvedTechnicianName(context);
 
     return Scaffold(
@@ -2919,7 +2922,6 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                 : context.l10n.techHomeScheduleCreated('$id', lockerLabel))
             : context.l10n.techHomeLockerIncidentSent(lockerLabel),
       );
-      setState(() => _mySchedulesOnly = true);
       await _load();
       if (!mounted) return;
       _tabs.animateTo(3);
@@ -4256,9 +4258,50 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     );
   }
 
+  String _scheduleLifecycleStatus(Map<String, dynamic> s) {
+    final explicit = s['lifecycleStatus']?.toString().toUpperCase();
+    if (explicit == 'ONGOING' || explicit == 'UPCOMING' || explicit == 'ENDED') {
+      return explicit!;
+    }
+    if (s['active'] == false) return 'ENDED';
+    return s['due'] == true ? 'ONGOING' : 'UPCOMING';
+  }
+
+  bool _isScheduleDueForMyWork(Map<String, dynamic> s) {
+    final lifecycle = _scheduleLifecycleStatus(s);
+    if (lifecycle == 'ENDED') return false;
+    final awaitingReview = s['awaitingAdminReview'] == true;
+    final pendingStatus = s['pendingReportStatus']?.toString().toUpperCase();
+    final hasOpenPending = s['pendingReportId'] != null &&
+        pendingStatus != 'RESOLVED' &&
+        pendingStatus != 'REJECTED' &&
+        pendingStatus != 'CLOSED';
+    return (s['due'] == true && !awaitingReview) || hasOpenPending;
+  }
+
+  int _compareSchedulesNearestFirst(Map<String, dynamic> a, Map<String, dynamic> b) {
+    int rank(Map<String, dynamic> s) => switch (_scheduleLifecycleStatus(s)) {
+          'ONGOING' => 0,
+          'UPCOMING' => 1,
+          _ => 2,
+        };
+    final r = rank(a).compareTo(rank(b));
+    if (r != 0) return r;
+    final da = parseServerDateTime(a['nextDueAt']);
+    final db = parseServerDateTime(b['nextDueAt']);
+    if (da == null && db == null) return 0;
+    if (da == null) return 1;
+    if (db == null) return -1;
+    return da.compareTo(db);
+  }
+
   Widget _buildMine() {
     final active = _myReports.where((r) => !isReportClosed(r['status'])).toList();
     active.sort(_compareReportsAssignedOrClaimedFirst);
+    final myDueSchedules = _schedules
+        .where((s) => !_isDroneSchedule(s) && _isScheduleMine(s) && _isScheduleDueForMyWork(s))
+        .toList()
+      ..sort(_compareSchedulesNearestFirst);
     final done = _myReports.where((r) => isReportClosed(r['status'])).toList();
     done.sort(_compareReportsResolvedFirst);
     return RefreshIndicator(
@@ -4268,6 +4311,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         children: [
           _sectionErrorBanner(const [
             _Section.mine,
+            _Section.schedules,
             _Section.performance,
             _Section.rating,
           ]),
@@ -4275,21 +4319,31 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           _buildShiftSummary(),
           const SizedBox(height: 14),
 
-          if (active.isEmpty && done.isEmpty && !_hasError(const [_Section.mine]))
+          if (active.isEmpty && myDueSchedules.isEmpty && done.isEmpty && !_hasError(const [_Section.mine]))
             OpsEmptyState(
               icon: Icons.engineering_outlined,
               title: context.l10n.techHomeNoWorkYet,
               subtitle: context.l10n.techHomeNoWorkYetHint,
             ),
 
-          // 2. Danh sách các phiếu sự cố KTV đang trực tiếp xử lý
+          // 2. Lịch bảo trì định kỳ đến hạn cần làm của KTV
+          if (myDueSchedules.isNotEmpty) ...[
+            OpsSectionLabel(
+              'Lịch bảo trì định kỳ đến hạn (${myDueSchedules.length})',
+              icon: Icons.event_repeat_rounded,
+            ),
+            for (final s in myDueSchedules) _scheduleCard(s, due: s['due'] == true),
+            const SizedBox(height: 12),
+          ],
+
+          // 3. Danh sách các phiếu sự cố KTV đang trực tiếp xử lý
           if (active.isNotEmpty) ...[
             OpsSectionLabel(context.l10n.techHomeActiveIncidentsTitle(active.length), icon: Icons.pending_actions_outlined),
             for (final r in active) _tourIf(identical(r, active.first), (w) => TourAnchor('tech-mine-first-report', child: w), _reportCard(r, isQueueView: false, tourMineFirst: identical(r, active.first))),
             const SizedBox(height: 12),
           ],
 
-          // 3. Lịch sử các sự cố đã hoàn thành
+          // 4. Lịch sử các sự cố đã hoàn thành
           if (done.isNotEmpty) ...[
             OpsSectionLabel(context.l10n.techHomeCompletedHistoryTitle(done.length), icon: Icons.check_circle_outline),
             for (final r in done) _reportCard(r, isQueueView: false),
@@ -4308,37 +4362,32 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   }
 
   Widget _buildSchedules() {
-    // KTV Kiosk chỉ hiển thị các kế hoạch kiểm tra định kỳ của trạm Kiosk
-    final allKioskList = _schedules.where((s) => !_isDroneSchedule(s)).toList();
-    allKioskList.sort(_compareSchedulesNewestFirst);
-    final myKioskList = allKioskList.where(_isScheduleMine).toList();
-    myKioskList.sort(_compareSchedulesNewestFirst);
-    final kioskList = _mySchedulesOnly ? myKioskList : allKioskList;
-    final dueList = kioskList.where((s) => s['due'] == true).toList();
-    dueList.sort(_compareSchedulesNewestFirst);
-    final upcomingList = kioskList.where((s) => s['due'] != true).toList();
-    upcomingList.sort(_compareSchedulesNewestFirst);
+    // KTV Kiosk CHỈ hiển thị các kế hoạch kiểm tra định kỳ Kiosk được phân công cho mình
+    final myKioskList = _schedules
+        .where((s) => !_isDroneSchedule(s) && _isScheduleMine(s))
+        .toList()
+      ..sort(_compareSchedulesNearestFirst);
+
+    final ongoingList = myKioskList.where((s) => _scheduleLifecycleStatus(s) == 'ONGOING').toList();
+    final upcomingList = myKioskList.where((s) => _scheduleLifecycleStatus(s) == 'UPCOMING').toList();
+    final endedList = myKioskList.where((s) => _scheduleLifecycleStatus(s) == 'ENDED').toList();
 
     List<Map<String, dynamic>> displayed;
     switch (_scheduleFilter) {
-      case 'DUE':
-        displayed = dueList;
+      case 'ONGOING':
+        displayed = ongoingList;
         break;
       case 'UPCOMING':
         displayed = upcomingList;
         break;
+      case 'ENDED':
+        displayed = endedList;
+        break;
       default:
-        displayed = kioskList;
+        displayed = myKioskList;
     }
 
-    final due = displayed.where((s) => s['due'] == true).toList();
-    due.sort(_compareSchedulesNewestFirst);
-    final upcoming = displayed.where((s) => s['due'] != true).toList();
-    upcoming.sort(_compareSchedulesNewestFirst);
-    // Thẻ lịch đầu tiên đang hiện — neo hướng dẫn (F3-G13).
-    final tourFirstSchedule = _scheduleFilter == 'ALL'
-        ? (due.isNotEmpty ? due.first : (upcoming.isNotEmpty ? upcoming.first : null))
-        : (displayed.isNotEmpty ? displayed.first : null);
+    final tourFirstSchedule = displayed.isNotEmpty ? displayed.first : null;
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -4353,51 +4402,69 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           )),
           const SizedBox(height: 10),
 
-          // Phạm vi: lịch giao cho mình / mọi lịch tủ
+          // Nhãn phạm vi: chỉ lịch được phân công cho bạn
           TourAnchor('tech-routine-scope', child: Row(
             children: [
-              _buildScheduleChip(
-                label: context.l10n.techHomeMineWithCount(myKioskList.length),
-                selected: _mySchedulesOnly,
-                icon: Icons.person_outline,
-                onTap: () => setState(() => _mySchedulesOnly = true),
-              ),
-              const SizedBox(width: 8),
-              _buildScheduleChip(
-                label: context.l10n.techHomeAllWithCount(allKioskList.length),
-                selected: !_mySchedulesOnly,
-                icon: Icons.groups_outlined,
-                onTap: () => setState(() => _mySchedulesOnly = false),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: opsPrimary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: opsPrimary.withValues(alpha: 0.25)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.person_outline, size: 14, color: opsPrimary),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Lịch được phân công cho bạn (${myKioskList.length})',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: opsPrimary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           )),
           const SizedBox(height: 8),
 
-          // Thanh lọc theo hạn: Mọi hạn, Đến hạn, Sắp tới
+          // Bộ lọc theo trạng thái lịch: Tất cả / Đang diễn ra / Sắp diễn ra / Đã kết thúc
           TourAnchor('tech-routine-due-filter', child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
                 _buildScheduleChip(
-                  label: context.l10n.techHomeAnyDueWithCount(kioskList.length),
+                  label: 'Tất cả (${myKioskList.length})',
                   selected: _scheduleFilter == 'ALL',
                   onTap: () => setState(() => _scheduleFilter = 'ALL'),
                 ),
                 const SizedBox(width: 8),
                 _buildScheduleChip(
-                  label: context.l10n.techHomeDueWithCount(dueList.length),
-                  selected: _scheduleFilter == 'DUE',
-                  icon: Icons.warning_amber_rounded,
-                  activeColor: const Color(0xFFDC2626),
-                  onTap: () => setState(() => _scheduleFilter = 'DUE'),
+                  label: 'Đang diễn ra (${ongoingList.length})',
+                  selected: _scheduleFilter == 'ONGOING',
+                  icon: Icons.play_circle_outline,
+                  activeColor: const Color(0xFFD97706),
+                  onTap: () => setState(() => _scheduleFilter = 'ONGOING'),
                 ),
                 const SizedBox(width: 8),
                 _buildScheduleChip(
-                  label: context.l10n.techHomeUpcomingWithCount(upcomingList.length),
+                  label: 'Sắp diễn ra (${upcomingList.length})',
                   selected: _scheduleFilter == 'UPCOMING',
                   icon: Icons.schedule_outlined,
                   activeColor: const Color(0xFF2563EB),
                   onTap: () => setState(() => _scheduleFilter = 'UPCOMING'),
+                ),
+                const SizedBox(width: 8),
+                _buildScheduleChip(
+                  label: 'Đã kết thúc (${endedList.length})',
+                  selected: _scheduleFilter == 'ENDED',
+                  icon: Icons.check_circle_outline,
+                  activeColor: const Color(0xFF64748B),
+                  onTap: () => setState(() => _scheduleFilter = 'ENDED'),
                 ),
               ],
             ),
@@ -4407,29 +4474,22 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           if (displayed.isEmpty && !_hasError(const [_Section.schedules]))
             OpsEmptyState(
               icon: Icons.event_available_outlined,
-              title: _scheduleFilter == 'DUE'
-                  ? context.l10n.techHomeNoDueSchedules
+              title: _scheduleFilter == 'ONGOING'
+                  ? 'Không có lịch nào đang diễn ra'
                   : _scheduleFilter == 'UPCOMING'
-                      ? context.l10n.techHomeNoUpcomingSchedules
-                      : _mySchedulesOnly
-                          ? context.l10n.techHomeNoAssignedSchedules
-                          : context.l10n.techHomeNoSchedulesAtAll,
-              subtitle: _mySchedulesOnly
-                  ? context.l10n.techHomeNoAssignedSchedulesHint
-                  : context.l10n.techHomeNoSchedulesHint,
-            ),
-          if (_scheduleFilter == 'ALL') ...[
-            if (due.isNotEmpty) ...[
-              OpsSectionLabel(context.l10n.techHomeDueWithCount(due.length), icon: Icons.warning_amber_rounded),
-              for (final s in due) _scheduleCard(s, due: true, tourFirst: identical(s, tourFirstSchedule)),
-              const SizedBox(height: 8),
-            ],
-            if (upcoming.isNotEmpty) ...[
-              OpsSectionLabel(context.l10n.techHomeUpcomingWithCount(upcoming.length), icon: Icons.schedule_outlined),
-              for (final s in upcoming) _scheduleCard(s, due: false, tourFirst: identical(s, tourFirstSchedule)),
-            ],
-          ] else ...[
-            for (final s in displayed) _scheduleCard(s, due: s['due'] == true, tourFirst: identical(s, tourFirstSchedule)),
+                      ? 'Không có lịch nào sắp diễn ra'
+                      : _scheduleFilter == 'ENDED'
+                          ? 'Chưa có lịch nào đã kết thúc'
+                          : context.l10n.techHomeNoAssignedSchedules,
+              subtitle: context.l10n.techHomeNoAssignedSchedulesHint,
+            )
+          else ...[
+            for (final s in displayed)
+              _scheduleCard(
+                s,
+                due: s['due'] == true,
+                tourFirst: identical(s, tourFirstSchedule),
+              ),
           ],
         ],
       ),
@@ -4518,18 +4578,31 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final lockerName = s['lockerName'];
     final targetLabel =
         '${lockerName ?? context.l10n.urdKioskStation}${lockerCode != null ? " ($lockerCode)" : ""}';
-    final nextDue = _fmtDateTime(s['nextDueAt']) ?? _fmtDate(s['nextDueAt']);
+    final nextDue = _fmtDate(s['nextDueAt']);
+    final endDate = _fmtDate(s['endDate']);
     final id = _asInt(s['id']);
     final rem = _remainingDaysInfo(s['nextDueAt']);
+    final lifecycle = _scheduleLifecycleStatus(s);
+    final awaitingAdminReview = s['awaitingAdminReview'] == true;
     final pendingReportId = _asInt(s['pendingReportId']);
+    final pendingReportStatus = s['pendingReportStatus']?.toString().toUpperCase();
+    final pendingClosed = pendingReportStatus == 'RESOLVED' ||
+        pendingReportStatus == 'REJECTED' ||
+        pendingReportStatus == 'CLOSED';
+    final hasOpenPending = pendingReportId != null && !pendingClosed;
     final assignedId = s['assignedTechnicianId']?.toString();
     final assignedToMe = _isScheduleMine(s);
-    // Server chặn: lịch đang chờ phiếu KHÔNG ĐẠT (409) hoặc giao cho KTV khác (403).
-    final blockedReason = pendingReportId != null
-        ? context.l10n.techHomeLastFailedCompleteTicket(pendingReportId)
-        : assignedId != null && !assignedToMe
-            ? context.l10n.techHomeScheduleOwnedByOther
-            : null;
+    final canInspect = id != null &&
+        due &&
+        lifecycle == 'ONGOING' &&
+        !awaitingAdminReview &&
+        !hasOpenPending &&
+        (assignedId == null || assignedToMe);
+    final (lifecycleLabel, lifecycleBg, lifecycleFg, lifecycleBorder) = switch (lifecycle) {
+      'ONGOING' => ('Đang diễn ra', const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D)),
+      'ENDED' => ('Đã kết thúc', const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
+      _ => ('Sắp diễn ra', const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
+    };
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -4608,54 +4681,22 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       ),
                     ),
                     const SizedBox(width: 8),
-                    if (due)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEE2E2),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFFCA5A5)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.warning_amber_rounded, size: 13, color: Color(0xFFDC2626)),
-                            const SizedBox(width: 4),
-                            Text(
-                              context.l10n.techHomeDueBadge,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFFDC2626),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else if (rem.$1.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: const Color(0xFFBFDBFE)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.schedule_outlined, size: 13, color: Color(0xFF2563EB)),
-                            const SizedBox(width: 4),
-                            Text(
-                              rem.$1,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF2563EB),
-                              ),
-                            ),
-                          ],
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: lifecycleBg,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: lifecycleBorder),
+                      ),
+                      child: Text(
+                        lifecycleLabel,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: lifecycleFg,
                         ),
                       ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -4700,6 +4741,18 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         text: context.l10n.techHomeDueAt(nextDue),
                         color: due ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
                       ),
+                    if (endDate != null)
+                      _MiniPill(
+                        icon: Icons.event_busy_outlined,
+                        text: 'Kết thúc: $endDate',
+                        color: const Color(0xFF64748B),
+                      ),
+                    if (lifecycle != 'ENDED' && rem.$1.isNotEmpty)
+                      _MiniPill(
+                        icon: Icons.hourglass_bottom_rounded,
+                        text: rem.$1,
+                        color: due ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                      ),
                     _MiniPill(
                       icon: Icons.sync_rounded,
                       text: (_asInt(s['intervalDays']) ?? 0) <= 0
@@ -4707,11 +4760,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                           : context.l10n.techHomeCycleEveryDays('${s['intervalDays']}'),
                       color: const Color(0xFF475569),
                     ),
-                    if (assignedToMe)
-                      _MiniPill(
-                        icon: Icons.assignment_ind_outlined,
-                        text: context.l10n.techHomeAssignedBadge,
-                        color: const Color(0xFFD97706),
+                    if (awaitingAdminReview)
+                      const _MiniPill(
+                        icon: Icons.verified_user_outlined,
+                        text: 'Chờ QTV xác nhận',
+                        color: Color(0xFF059669),
                       ),
                   ],
                 ),
@@ -4770,7 +4823,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       ),
                     )),
                     const Spacer(),
-                    if (pendingReportId != null)
+                    if (hasOpenPending)
                       _tourIf(tourFirst, (w) => TourAnchor('tech-routine-first-ticket', child: w), ElevatedButton.icon(
                         onPressed: () => _openReportById(pendingReportId),
                         icon: const Icon(Icons.assignment_turned_in_outlined, size: 15),
@@ -4787,18 +4840,14 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                           textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
                       ))
-                    else
+                    else if (canInspect)
                       _tourIf(tourFirst, (w) => TourAnchor('tech-routine-first-inspect', child: w), ElevatedButton.icon(
-                        onPressed: id == null || blockedReason != null
-                            ? null
-                            : () => _showCompleteInspectionSheet(s),
+                        onPressed: () => _showCompleteInspectionSheet(s),
                         icon: const Icon(Icons.fact_check_outlined, size: 15),
                         label: Text(context.l10n.techHomeInspectAction),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF16A34A),
                           foregroundColor: Colors.white,
-                          disabledBackgroundColor: const Color(0xFFE2E8F0),
-                          disabledForegroundColor: const Color(0xFF94A3B8),
                           elevation: 1,
                           shadowColor: const Color(0xFF16A34A).withValues(alpha: 0.3),
                           shape: RoundedRectangleBorder(
@@ -4807,7 +4856,24 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                           textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
-                      )),
+                      ))
+                    else
+                      _tourIf(
+                        tourFirst,
+                        (w) => TourAnchor('tech-routine-first-inspect', child: w),
+                        Text(
+                          awaitingAdminReview
+                              ? 'Chờ QTV ghi nhận'
+                              : lifecycle == 'ENDED'
+                                  ? 'Đã kết thúc'
+                                  : 'Chưa đến hạn',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ],
@@ -6665,23 +6731,6 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     } else if (da != null) {
       return -1;
     } else if (db != null) {
-      return 1;
-    }
-    final ida = _asInt(a['id']) ?? 0;
-    final idb = _asInt(b['id']) ?? 0;
-    return idb.compareTo(ida);
-  }
-
-  int _compareSchedulesNewestFirst(Map<String, dynamic> a, Map<String, dynamic> b) {
-    // Lịch định kỳ mới nhất khi được phân công / cập nhật hoặc tạo mới đưa lên đầu
-    final ua = _parseDate(a['updatedAt']) ?? _parseDate(a['createdAt']);
-    final ub = _parseDate(b['updatedAt']) ?? _parseDate(b['createdAt']);
-    if (ua != null && ub != null) {
-      final cmp = ub.compareTo(ua);
-      if (cmp != 0) return cmp;
-    } else if (ua != null) {
-      return -1;
-    } else if (ub != null) {
       return 1;
     }
     final ida = _asInt(a['id']) ?? 0;
