@@ -1594,10 +1594,10 @@ void main() {
         findsNothing,
       );
 
-      // Filter chips hiển thị số lượng theo trạng thái vòng đời lịch của KTV
+      // Filter chips hiển thị số lượng theo trạng thái hiệu lực lịch của KTV
       expect(find.text('Tất cả (1)'), findsOneWidget);
-      expect(find.text('Đang diễn ra (1)'), findsOneWidget);
-      expect(find.text('Sắp diễn ra (0)'), findsOneWidget);
+      expect(find.text('Đang hiệu lực (1)'), findsOneWidget);
+      expect(find.text('Chưa bắt đầu (0)'), findsOneWidget);
       expect(find.text('Đã kết thúc (0)'), findsOneWidget);
 
       // Không còn toggle chip "Của tôi" / "Tất cả"
