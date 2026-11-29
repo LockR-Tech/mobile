@@ -277,6 +277,7 @@ class _FakeMaintenanceService extends LockerOpsService {
   Future<List<Map<String, dynamic>>> maintenanceSchedules({
     bool mine = false,
     String? target,
+    String? status,
   }) async {
     requestedScheduleTarget = target;
     if (customSchedules != null) return customSchedules!;
@@ -1593,10 +1594,11 @@ void main() {
         findsNothing,
       );
 
-      // Filter chips hiển thị số lượng theo danh sách của KTV
+      // Filter chips hiển thị số lượng theo trạng thái vòng đời lịch của KTV
       expect(find.text('Tất cả (1)'), findsOneWidget);
-      expect(find.text('Đến hạn (1)'), findsOneWidget);
-      expect(find.text('Sắp tới (0)'), findsOneWidget);
+      expect(find.text('Đang diễn ra (1)'), findsOneWidget);
+      expect(find.text('Sắp diễn ra (0)'), findsOneWidget);
+      expect(find.text('Đã kết thúc (0)'), findsOneWidget);
 
       // Không còn toggle chip "Của tôi" / "Tất cả"
       expect(find.text('Của tôi (1)'), findsNothing);
