@@ -3400,13 +3400,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   ),
                   (
                     'ONGOING',
-                    'Đang diễn ra ($ongoingCount)',
-                    Icons.play_circle_outline,
-                    const Color(0xFFD97706),
+                    'Đang hiệu lực ($ongoingCount)',
+                    Icons.verified_outlined,
+                    const Color(0xFF059669),
                   ),
                   (
                     'UPCOMING',
-                    'Sắp diễn ra ($upcomingCount)',
+                    'Chưa bắt đầu ($upcomingCount)',
                     Icons.schedule_outlined,
                     const Color(0xFF2563EB),
                   ),
@@ -3535,9 +3535,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         !hasOpenPending &&
         (assignedId == null || assignedToMe);
     final (lifecycleLabel, lifecycleColor) = switch (lifecycle) {
-      'ONGOING' => ('Đang diễn ra', const Color(0xFFD97706)),
+      'ONGOING' => ('Đang hiệu lực', const Color(0xFF059669)),
       'ENDED' => ('Đã kết thúc', const Color(0xFF64748B)),
-      _ => ('Sắp diễn ra', const Color(0xFF2563EB)),
+      _ => ('Chưa bắt đầu', const Color(0xFF2563EB)),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
