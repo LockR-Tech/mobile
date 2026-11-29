@@ -5425,5 +5425,12 @@
   "roleDescDroneTech": "Dispatch and maintain drones, handle drone tickets.",
   "roleDescAdmin": "Manage the system on the web console.",
   "roleSwitched": "Switched to {role}",
-  "bankAutofill": "Fills in account, amount and memo"
+  "bankAutofill": "Fills in account, amount and memo",
+  "bankRetryBannerTitle": "Didn't auto-fill in {app}?",
+  "@bankRetryBannerTitle": {"placeholders": {"app": {"type": "String"}}},
+  "bankRetryBannerDesc": "If the network was slow or {app} asked for FaceID/fingerprint/password, unlock it first then tap Reopen, or scan the saved QR code.",
+  "@bankRetryBannerDesc": {"placeholders": {"app": {"type": "String"}}},
+  "bankReopenApp": "Reopen {app}",
+  "@bankReopenApp": {"placeholders": {"app": {"type": "String"}}},
+  "bankSaveQrGuide": "Save QR & scan guide"
 }
