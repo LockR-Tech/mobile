@@ -3321,13 +3321,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
 
   Widget _buildMaintenanceSchedules() {
     final query = _scheduleSearchController.text.trim().toLowerCase();
-    final scheduleDrones =
-        _schedules
-            .map((s) => '${s['droneCode'] ?? s['droneUnitId'] ?? ''}')
-            .where((value) => value.isNotEmpty)
-            .toSet()
-            .toList()
-          ..sort();
+    final scheduleDroneCounts = <String, int>{};
+    for (final s in _schedules) {
+      final key = '${s['droneCode'] ?? s['droneUnitId'] ?? ''}'.trim();
+      if (key.isEmpty) continue;
+      scheduleDroneCounts[key] = (scheduleDroneCounts[key] ?? 0) + 1;
+    }
+    final scheduleDrones = scheduleDroneCounts.keys.toList()..sort();
     final effectiveDroneFilter =
         _scheduleDroneFilter == 'ALL' || scheduleDrones.contains(_scheduleDroneFilter)
             ? _scheduleDroneFilter
@@ -3462,8 +3462,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               _compactDropdown(
                 value: effectiveDroneFilter,
                 items: {
-                  'ALL': context.l10n.dtAllDrones,
-                  for (final drone in scheduleDrones) drone: drone,
+                  'ALL': '${context.l10n.dtAllDrones} (${_schedules.length})',
+                  for (final drone in scheduleDrones)
+                    drone: '$drone (${scheduleDroneCounts[drone] ?? 0})',
                 },
                 onChanged: (value) =>
                     setState(() => _scheduleDroneFilter = value),

@@ -4369,17 +4369,19 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         .toList()
       ..sort(_compareSchedulesNearestFirst);
 
-    // Danh sách tủ Kiosk có trong lịch được giao để lọc theo thiết bị
+    // Danh sách tủ Kiosk có trong lịch được giao kèm số lượng lịch để lọc theo thiết bị
     final lockerFilterOptions = <String, String>{};
+    final lockerFilterCounts = <String, int>{};
     for (final s in myKioskList) {
       final key = '${s['lockerId'] ?? s['lockerCode'] ?? ''}'.trim();
       if (key.isEmpty) continue;
       final name = '${s['lockerName'] ?? ''}'.trim();
       final code = '${s['lockerCode'] ?? ''}'.trim();
       final label = name.isNotEmpty
-          ? (code.isNotEmpty ? '$name ($code)' : name)
+          ? (code.isNotEmpty ? '$name · $code' : name)
           : (code.isNotEmpty ? code : 'Tủ #$key');
       lockerFilterOptions.putIfAbsent(key, () => label);
+      lockerFilterCounts[key] = (lockerFilterCounts[key] ?? 0) + 1;
     }
     final effectiveLockerFilter =
         _scheduleLockerFilter == 'ALL' || lockerFilterOptions.containsKey(_scheduleLockerFilter)
@@ -4478,17 +4480,17 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         color: Color(0xFF1E293B),
                       ),
                       items: [
-                        const DropdownMenuItem(
+                        DropdownMenuItem(
                           value: 'ALL',
-                          child: Text('Tất cả tủ Kiosk'),
+                          child: Text('Tất cả tủ Kiosk (${myKioskList.length})'),
                         ),
                         for (final entry in lockerFilterOptions.entries)
                           DropdownMenuItem(
                             value: entry.key,
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 180),
+                              constraints: const BoxConstraints(maxWidth: 200),
                               child: Text(
-                                entry.value,
+                                '${entry.value} (${lockerFilterCounts[entry.key] ?? 0})',
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
