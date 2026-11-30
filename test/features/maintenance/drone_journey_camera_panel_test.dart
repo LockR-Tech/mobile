@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
@@ -92,5 +96,92 @@ void main() {
     expect(incidentReported, isTrue);
     expect(find.text('Xác nhận báo rơi kiện'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  // ------------------------------------------------------------------ F1-G16 MJPEG qua Cloudflare Tunnel
+
+  /// Luồng MJPEG giả: một ảnh rồi giữ kết nối mở (như Pi) — đóng khi test kết thúc.
+  http.Client mjpegClient(List<String> opened, List<StreamController<List<int>>> streams) =>
+      MockClient.streaming((request, _) async {
+        opened.add(request.url.toString());
+        final controller = StreamController<List<int>>();
+        streams.add(controller);
+        controller.add([0xFF, 0xD8, 1, 2, 0xFF, 0xD9]);
+        return http.StreamedResponse(controller.stream, 200,
+            headers: {'content-type': 'multipart/x-mixed-replace; boundary=frame'});
+      });
+
+  testWidgets('camera qua tunnel: phát MJPEG, xin link mới trước khi hết hạn, khách không có nút báo rơi', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    final streams = <StreamController<List<int>>>[];
+    var fetches = 0;
+    Future<Map<String, dynamic>> load() async {
+      fetches++;
+      return {
+        'status': 'CONNECTING',
+        'integrationAvailable': true,
+        'droneCode': 'DRONE-09',
+        'journeyStatus': 'EN_ROUTE',
+        'streamType': 'MJPEG',
+        'streamUrl': 'https://drone-cam.example/stream.mjpg?drone=DRONE-09&exp=$fetches&sig=s$fetches',
+        'streamSigned': true,
+        // Hết hạn sau 2 phút: panel xin link mới trước 60 giây.
+        'streamExpiresAt': DateTime.now().toUtc().add(const Duration(minutes: 2)).toIso8601String(),
+      };
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DroneJourneyCameraPanel(
+            orderId: 21,
+            service: _UnavailableCameraService(),
+            onIncidentReported: () async {},
+            loadCamera: load,
+            allowReport: false,
+            mjpegClientFactory: () => mjpegClient(opened, streams),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const ValueKey('drone-camera-mjpeg')), findsOneWidget);
+    expect(opened.single, contains('sig=s1'));
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('Báo rơi kiện'), findsNothing);
+
+    // ~60 giây trước hạn: ký lại, nối luồng mới.
+    await tester.pump(const Duration(seconds: 61));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(fetches, 2);
+    expect(opened.last, contains('sig=s2'));
+
+    // Tháo panel trước (huỷ luồng), rồi đóng luồng giả — không chờ: đang ở vùng thời gian giả.
+    await tester.pumpWidget(const SizedBox.shrink());
+    for (final s in streams) {
+      unawaited(s.close());
+    }
+  });
+
+  testWidgets('khách: chưa có camera thì ẩn hẳn thẻ', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DroneJourneyCameraPanel(
+            orderId: 21,
+            service: _UnavailableCameraService(),
+            onIncidentReported: () async {},
+            allowReport: false,
+            hideWhenUnavailable: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Card), findsNothing);
   });
 }

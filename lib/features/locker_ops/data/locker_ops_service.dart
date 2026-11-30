@@ -1260,6 +1260,11 @@ class LockerOpsService {
   Future<Map<String, dynamic>> droneOrderCamera(int orderId) =>
       _map('GET', '/api/drone-technician/drone-orders/$orderId/camera');
 
+  /// F1-G16 — người gửi / người nhận xem camera drone của đơn mình trong lúc drone đang bay.
+  /// Link xem có chữ ký và hạn (`streamExpiresAt`); hết hạn thì gọi lại để lấy link mới.
+  Future<Map<String, dynamic>> customerDroneCamera(int orderId) =>
+      _map('GET', '/api/orders/$orderId/drone-delivery/camera');
+
   /// Báo rơi kiện; idempotency key ngăn bấm lặp tạo nhiều incident/ticket.
   Future<Map<String, dynamic>> reportDroppedParcel(
     int orderId, {
