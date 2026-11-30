@@ -5432,7 +5432,9 @@
   "techHomeMaintenanceNote": "Maintenance inspection note:",
   "techUiDroneOneTime": "One-time Drone",
   "techUiDroneOneTimePlan": "One-time drone maintenance",
-  "techUiDroneOneTimeNote": "One-time drone maintenance task; inspection results are saved to the operations record."
+  "techUiDroneOneTimeNote": "One-time drone maintenance task; inspection results are saved to the operations record.",
+  "ordCodeHandedOverNote": "The locker pickup code has been handed over to the recipient via email. You can only view details, extend storage, or resend the email — you cannot open the box yourself.",
+  "ordRentalExtendPaidNote": "Paid order: you'll pay the extension right after this step; your rental deadline extends once payment completes.",
   "bankRetryBannerTitle": "Didn't auto-fill in {app}?",
   "@bankRetryBannerTitle": {"placeholders": {"app": {"type": "String"}}},
   "bankRetryBannerDesc": "If the network was slow or {app} asked for FaceID/fingerprint/password, unlock it first then tap Reopen, or scan the saved QR code.",

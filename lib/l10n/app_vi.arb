@@ -8374,7 +8374,9 @@
   "techHomeMaintenanceNote": "Nội dung ghi nhận bảo trì:",
   "techUiDroneOneTime": "Bảo trì 1 lần",
   "techUiDroneOneTimePlan": "Phiếu bảo trì Drone (1 lần)",
-  "techUiDroneOneTimeNote": "Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành."
+  "techUiDroneOneTimeNote": "Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành.",
+  "ordCodeHandedOverNote": "Mã mở tủ đã được bàn giao cho người nhận qua email. Bạn chỉ có thể xem chi tiết, gia hạn giữ hàng hoặc gửi lại email — không thể tự mở ô.",
+  "ordRentalExtendPaidNote": "Đơn đã thanh toán: bạn trả phần gia hạn ngay sau bước này, trả xong hạn thuê mới được dời.",
   "bankRetryBannerTitle": "Chưa tự điền ở {app}?",
   "@bankRetryBannerTitle": {"placeholders": {"app": {"type": "String"}}},
   "bankRetryBannerDesc": "Nếu mạng chậm hoặc {app} yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.",

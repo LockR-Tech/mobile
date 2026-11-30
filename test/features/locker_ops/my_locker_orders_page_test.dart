@@ -86,14 +86,41 @@ class _FakeRentalExtendLockerOpsService extends LockerOpsService {
   };
 
   int? lastExtendHours;
+  int checkoutCalls = 0;
 
   @override
   Future<Map<String, dynamic>> extendRental(int orderId, int hours) async {
     lastExtendHours = hours;
+    _order['paidAmount'] ??= _order['totalPrice'];
     _order['paymentStatus'] = 'UNPAID';
+    _order['pendingExtensionHours'] = hours;
+    _order['pendingExtensionFee'] = 5000 * hours;
     _order['totalPrice'] = (_order['totalPrice'] as int) + 5000 * hours;
     return Map.of(_order);
   }
+
+  @override
+  Future<Map<String, dynamic>> checkout(
+    int orderId,
+    String method, {
+    String? bankCode,
+    String? returnUrl,
+    String? description,
+    String? orderCode,
+  }) async {
+    checkoutCalls++;
+    return {
+      'id': 51,
+      'orderId': orderId,
+      'method': method,
+      'status': 'PENDING',
+      'qrCodeUrl':
+          'https://img.vietqr.io/image/970422-0123456789-compact2.jpg?amount=15000&addInfo=LKR31&accountName=LOCKR',
+    };
+  }
+
+  @override
+  Future<bool> orderStatus(int orderId) async => false;
 
   @override
   Future<List<Map<String, dynamic>>> myReports() async => const [];
@@ -523,9 +550,16 @@ void main() {
     expect(slider.max, 6);
 
     await tester.tap(find.text('Gia hạn'));
-    await tester.pumpAndSettle();
+    // Màn VietQR có vòng chờ polling chạy liên tục ⇒ không pumpAndSettle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(service.lastExtendHours, 3);
+    expect(service.checkoutCalls, 1);
+    expect(find.text('Quét mã VietQR để thanh toán'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Quét mã VietQR để thanh toán'))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
     await drainToasts(tester);
   });
 
@@ -656,6 +690,7 @@ void main() {
   testWidgets('shows pay action after extending a previously paid rental', (
     tester,
   ) async {
+    final service = _FakeRentalExtendLockerOpsService();
     await tester.pumpWidget(
       MaterialApp(
         builder: smartDialogBuilder(),
@@ -663,7 +698,7 @@ void main() {
         home: MediaQuery(
           data: const MediaQueryData(size: Size(390, 844)),
           child: MyLockerOrdersPage(
-            service: _FakeRentalExtendLockerOpsService(),
+            service: service,
           ),
         ),
       ),
@@ -689,7 +724,17 @@ void main() {
 
     await tester.ensureVisible(find.text('Gia hạn'));
     await tester.tap(find.text('Gia hạn'));
-    await tester.pumpAndSettle();
+    // Màn VietQR có vòng chờ polling chạy liên tục ⇒ không pumpAndSettle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    // Màn thanh toán SePay bật lên ngay sau khi bấm gia hạn; đóng lại để kiểm tra
+    // trạng thái chờ thanh toán trên chi tiết đơn.
+    expect(service.checkoutCalls, 1);
+    expect(find.text('Quét mã VietQR để thanh toán'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Quét mã VietQR để thanh toán'))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
 
     await tester.tap(find.text('Tủ thuê'));
     await tester.pumpAndSettle();
@@ -941,18 +986,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Đơn mới hơn (ORD-62, STORING) hiển thị trước
+      // Đơn mới hơn (ORD-62, SEND đang lưu kho gửi cho người nhận khác) chỉ xem
+      // chi tiết và không có nút mở tủ lấy đồ.
       await tester.tap(find.text('Tủ kiểm thử').first);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.textContaining('để lấy đồ'));
-      expect(find.textContaining('để lấy đồ'), findsOneWidget);
+      expect(find.textContaining('để lấy đồ'), findsNothing);
+      expect(find.textContaining('đã được bàn giao cho người nhận'), findsOneWidget);
 
       // Đóng sheet
-      Navigator.of(tester.element(find.textContaining('để lấy đồ'))).pop();
+      Navigator.of(
+        tester.element(find.textContaining('đã được bàn giao cho người nhận')),
+      ).pop();
       await tester.pumpAndSettle();
 
-      // Đơn cũ hơn (ORD-61, INITIALIZED) hiển thị sau
+      // Đơn cũ hơn (ORD-61, INITIALIZED) vẫn mở ô để bỏ đồ
       await tester.tap(find.text('Tủ kiểm thử').last);
       await tester.pumpAndSettle();
 
@@ -1443,6 +1491,8 @@ class _FakeMultiLockerTransferOpsService extends LockerOpsService {
       'type': 'SEND',
       'status': 'STORING',
       'paymentStatus': 'PAID',
+      'userId': 99,
+      'receiverId': 99,
       'totalPrice': 20000,
       'lockerId': 1,
       'destinationLockerId': 2,
