@@ -1,18 +1,14 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'dart:io';
 
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:latlong2/latlong.dart';
-import 'package:smart_laundry_locker/core/media/media_upload.dart';
 import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
-import 'package:smart_laundry_locker/core/media/widgets/photo_picker_field.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_booking.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_labels.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_parcel.dart';
+import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/drone_pickup_checklist_page.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/pickup_location_picker_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/locker_maps.dart';
@@ -150,6 +146,8 @@ class DronePickupQueue extends StatefulWidget {
     this.presenceRevision = 0,
     this.readPosition = readDevicePosition,
     this.locationInterval = const Duration(seconds: 60),
+    this.checklistPhotoController,
+    this.checklistUpload,
   });
 
   final LockerOpsService service;
@@ -173,6 +171,10 @@ class DronePickupQueue extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>> onAssignDrone;
   final CurrentPositionReader readPosition;
   final Duration locationInterval;
+
+  /// Widget test: thay bộ chọn ảnh và hàm tải ảnh của trang checklist lấy hàng.
+  final PhotoPickerController? checklistPhotoController;
+  final DronePickupMediaUploader? checklistUpload;
 
   @override
   State<DronePickupQueue> createState() => _DronePickupQueueState();
@@ -343,277 +345,36 @@ class _DronePickupQueueState extends State<DronePickupQueue>
     );
   }
 
+  /// Tới nhà người gửi: mở checklist (cân + ảnh, phụ phí, kiểm hàng, chữ ký, mã lấy hàng — F1-G15).
   Future<void> _confirmPickup(Map<String, dynamic> order) async {
-    final orderId = _asInt(order['orderId']);
-    if (orderId == null) return;
-    final codeController = TextEditingController();
-    final noteController = TextEditingController();
-    final photos = PhotoPickerController(
-      maxPhotos: 1,
-      purpose: MediaPurpose.dronePickup,
-      captureLocation: false,
-    );
-    var matched = false;
-    // Lỗi gắn vào đúng chỗ phải sửa; gửi server ngay trong hộp thoại để nhập sai mã
-    // không làm mất ảnh / dấu kiểm đã có.
-    String? codeProblem;
-    String? matchProblem;
-    String? photoProblem;
-    String? submitProblem;
-    var submitting = false;
-    Map<String, dynamic>? uploadedPhoto;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(context.l10n.dtPqConfirmPickupTitle),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Lỗi máy chủ (vd. DRONE_PICKUP_TOO_FAR) đặt trên cùng: trước đây nằm dưới ô
-                // ghi chú, bị bàn phím che nên bấm "Đã lấy hàng" như không phản ứng (test 2026-10-29).
-                if (submitProblem != null) ...[
-                  _DialogError(submitProblem!),
-                  const SizedBox(height: 8),
-                ],
-                Text(
-                  context.l10n.dtPqDeclaredParcelAsk(_parcelSummary(order)),
-                  style: const TextStyle(fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const ValueKey('drone-pickup-code-input'),
-                  controller: codeController,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  decoration: InputDecoration(
-                    labelText: context.l10n.dtPqPickupCode,
-                    errorText: codeProblem,
-                    isDense: true,
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Checkbox(
-                      key: const ValueKey('drone-pickup-matched'),
-                      value: matched,
-                      onChanged: submitting
-                          ? null
-                          : (value) => setLocal(() {
-                              matched = value ?? false;
-                              matchProblem = null;
-                            }),
-                    ),
-                    Expanded(
-                      // Bấm vào chữ cũng tick được (ô vuông nhỏ, dễ bấm trượt).
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: submitting
-                            ? null
-                            : () => setLocal(() {
-                                matched = !matched;
-                                matchProblem = null;
-                              }),
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            context.l10n.dtPqParcelMatches,
-                            style: const TextStyle(fontSize: 12.5),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (matchProblem != null) _DialogError(matchProblem!),
-                const SizedBox(height: 8),
-                PhotoPickerField(
-                  controller: photos,
-                  showAddTile: false,
-                  helperText: context.l10n.dtPqPhotoRequired,
-                  onPhotoTap: (photo) => showDialog<void>(
-                    context: ctx,
-                    builder: (dialogContext) => Dialog(
-                      child: Stack(
-                        children: [
-                          InteractiveViewer(
-                            child: Image.file(
-                              File(photo.file.path),
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                          Positioned(
-                            top: 0,
-                            right: 0,
-                            child: IconButton(
-                              onPressed: () => Navigator.pop(dialogContext),
-                              icon: const Icon(Icons.close),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                if (photos.isEmpty)
-                  OutlinedButton.icon(
-                    key: const ValueKey('drone-pickup-photo-camera'),
-                    onPressed: () async {
-                      try {
-                        await photos.pick(ImageSource.camera);
-                        setLocal(() => photoProblem = null);
-                      } catch (_) {
-                        setLocal(
-                          () => photoProblem =
-                              L10n.current.dtPqCameraFailed,
-                        );
-                      }
-                    },
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: Text(context.l10n.dtPqTakePhoto),
-                  ),
-                if (photoProblem != null)
-                  _DialogError(photoProblem!)
-                else if (photos.isEmpty)
-                  Text(
-                    context.l10n.dtPqPhotoHint,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                TextField(
-                  controller: noteController,
-                  decoration: InputDecoration(
-                    labelText: context.l10n.dtNoteOptional,
-                    isDense: true,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: submitting ? null : () => Navigator.pop(ctx, false),
-              child: Text(context.l10n.commonNotYet),
-            ),
-            FilledButton(
-              key: const ValueKey('drone-pickup-confirm'),
-              onPressed: submitting
-                  ? null
-                  : () async {
-                      final code = codeController.text.trim();
-                      setLocal(() {
-                        codeProblem = RegExp(r'^\d{6}$').hasMatch(code)
-                            ? null
-                            : context.l10n.dtPqEnterSixDigits;
-                        matchProblem = matched
-                            ? null
-                            : context.l10n.dtPqConfirmMatchOrFail;
-                        photoProblem = photos.isEmpty
-                            ? context.l10n.dtPqNeedPhoto
-                            : null;
-                        submitProblem = null;
-                      });
-                      if (codeProblem != null ||
-                          matchProblem != null ||
-                          photoProblem != null) {
-                        return;
-                      }
-                      setLocal(() => submitting = true);
-                      try {
-                        // Ảnh đã tải lên ở lần thử trước thì dùng lại, không tải lại.
-                        uploadedPhoto ??= (await photos.uploadAll(
-                          caption: 'Ảnh kiện lúc kỹ thuật viên lấy hàng',
-                        )).firstOrNull;
-                        if (uploadedPhoto == null) {
-                          setLocal(
-                            () => photoProblem =
-                                L10n.current.dtPqUploadFailed,
-                          );
-                          return;
-                        }
-                        Future<void> submit() => widget.service.confirmDronePickup(
-                          orderId,
-                          pickupCode: code,
-                          pickupPhoto: uploadedPhoto!,
-                          note: noteController.text,
-                        );
-                        try {
-                          await submit();
-                        } catch (error) {
-                          // Vị trí ca trực đã cũ: lấy GPS ngay rồi thử lại một lần, giữ nguyên mã, ảnh
-                          // và dấu kiểm. Trước đây KTV phải đóng hộp, bấm "Cập nhật lại GPS" rồi nhập
-                          // lại từ đầu (test 2026-10-29).
-                          if (LockerOpsService.errorCode(error) !=
-                              'DRONE_PICKUP_LOCATION_STALE') {
-                            rethrow;
-                          }
-                          final (position, problem) = await widget.readPosition();
-                          if (position == null) {
-                            throw problem ??
-                                L10n.current.dtPqNoGps;
-                          }
-                          _applyPresence(
-                            await widget.service.updateDroneTechnicianPresence(
-                              latitude: position.latitude,
-                              longitude: position.longitude,
-                            ),
-                          );
-                          await submit();
-                        }
-                        if (ctx.mounted) Navigator.pop(ctx, true);
-                      } catch (error) {
-                        final message = error is String
-                            ? error
-                            : LockerOpsService.errorMessage(error);
-                        final errorCode = error is String
-                            ? null
-                            : LockerOpsService.errorCode(error);
-                        setLocal(() {
-                          if (errorCode == 'DRONE_PICKUP_CODE_INVALID') {
-                            codeProblem = message;
-                          } else if (errorCode ==
-                              'DRONE_PICKUP_PARCEL_NOT_VERIFIED') {
-                            matchProblem = message;
-                          } else {
-                            submitProblem = message;
-                          }
-                        });
-                        // Hạ bàn phím để thấy lỗi.
-                        if (ctx.mounted) FocusScope.of(ctx).unfocus();
-                      } finally {
-                        if (ctx.mounted) setLocal(() => submitting = false);
-                      }
-                    },
-              child: submitting
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(context.l10n.dtPqPickedUp),
-            ),
-          ],
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => DronePickupChecklistPage(
+          order: order,
+          service: widget.service,
+          refreshLocation: _refreshLocationNow,
+          photoController: widget.checklistPhotoController,
+          upload: widget.checklistUpload ?? uploadDronePickupMedia,
         ),
       ),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      photos.dispose();
-      codeController.dispose();
-      noteController.dispose();
-    });
-    if (confirmed != true) return;
-    // Server đã nhận trong hộp thoại; chỉ còn báo và tải lại.
-    await _act(
-      () async => null,
-      L10n.current.dtPqPickedUpDone,
+    if (changed != true || !mounted) return;
+    // Server đã nhận trong trang checklist; chỉ còn tải lại.
+    await widget.onChanged();
+    await _loadPresence();
+  }
+
+  /// Vị trí ca trực đã cũ (server từ chối cân / nhận kiện): lấy GPS ngay rồi gửi lên.
+  Future<void> _refreshLocationNow() async {
+    final (position, problem) = await widget.readPosition();
+    if (position == null) {
+      throw problem ?? L10n.current.dtPqNoGps;
+    }
+    _applyPresence(
+      await widget.service.updateDroneTechnicianPresence(
+        latitude: position.latitude,
+        longitude: position.longitude,
+      ),
     );
   }
 
@@ -932,6 +693,12 @@ class _DronePickupQueueState extends State<DronePickupQueue>
               .where((value) => value != null && '$value'.trim().isNotEmpty)
               .join(' · ')
         : '';
+    final pickedUpButton = FilledButton.icon(
+      key: ValueKey('drone-pickup-done-$orderId'),
+      onPressed: _acting ? null : () => _confirmPickup(order),
+      icon: const Icon(Icons.inventory_2_outlined, size: 16),
+      label: Text(context.l10n.dtPqPickedUp),
+    );
     return _card(
       order: order,
       accent: const Color(0xFFF59E0B),
@@ -954,12 +721,11 @@ class _DronePickupQueueState extends State<DronePickupQueue>
               icon: const Icon(Icons.directions, size: 16),
               label: Text(context.l10n.dtPqDirections),
             ),
-            FilledButton.icon(
-              key: ValueKey('drone-pickup-done-$orderId'),
-              onPressed: _acting ? null : () => _confirmPickup(order),
-              icon: const Icon(Icons.inventory_2_outlined, size: 16),
-              label: Text(context.l10n.dtPqPickedUp),
-            ),
+            // Nút của việc đầu danh sách là lối vào hướng dẫn checklist lấy hàng (F1-G15).
+            if (_accepted.firstOrNull?['orderId'] == order['orderId'])
+              TourAnchor('drone-pickup-done', child: pickedUpButton)
+            else
+              pickedUpButton,
             OutlinedButton(
               key: ValueKey('drone-pickup-fail-$orderId'),
               style: OutlinedButton.styleFrom(
@@ -1024,20 +790,4 @@ class _DronePickupQueueState extends State<DronePickupQueue>
       ],
     );
   }
-}
-
-/// Dòng lỗi đỏ ngay dưới phần cần sửa trong hộp thoại.
-class _DialogError extends StatelessWidget {
-  const _DialogError(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C)),
-    ),
-  );
 }

@@ -15648,4 +15648,258 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bankSaveQrGuide => 'Save QR & scan guide';
+
+  @override
+  String get pcTitle => 'Pickup checklist';
+
+  @override
+  String get pcIntro =>
+      'Go in order: weigh → (sender pays any overweight surcharge) → inspect → handover signature → pickup code.';
+
+  @override
+  String get pcStepWeigh => '1. Weigh the parcel';
+
+  @override
+  String get pcWeighHint =>
+      'Put the parcel on the scale, take a photo showing the parcel and the reading, then enter the grams.';
+
+  @override
+  String get pcWeightGrams => 'Scale reading (grams)';
+
+  @override
+  String get pcWeightInvalid => 'Enter a weight above 0 grams';
+
+  @override
+  String get pcScalePhoto => 'Photograph the parcel on the scale';
+
+  @override
+  String get pcRetakePhoto => 'Retake';
+
+  @override
+  String get pcNeedScalePhoto =>
+      'A photo of the parcel on the scale is required';
+
+  @override
+  String get pcScaleUploadFailed =>
+      'Could not upload the scale photo. Try again.';
+
+  @override
+  String get pcWeigh => 'Save weight';
+
+  @override
+  String get pcWeighedDone => 'Weight saved';
+
+  @override
+  String pcWeighed(String weight, String declared, String count) {
+    return 'Weighed $weight (declared $declared) · attempt $count';
+  }
+
+  @override
+  String get pcWithinTolerance => 'Matches the declaration — no surcharge.';
+
+  @override
+  String pcSurchargeDue(String amount) {
+    return 'Heavier than declared: $amount surcharge. The sender pays by QR in their Lock.R app — this screen updates once paid.';
+  }
+
+  @override
+  String pcSurchargePaid(String amount) {
+    return 'The sender paid the $amount surcharge.';
+  }
+
+  @override
+  String get pcWaitingPayment => 'Waiting for the sender to pay…';
+
+  @override
+  String get pcSenderRemovesItems => 'Sender removes items — weigh again';
+
+  @override
+  String get pcSenderDeclines => 'Sender declines to pay';
+
+  @override
+  String get pcDeclineTitle => 'Sender declines the surcharge?';
+
+  @override
+  String pcDeclineBody(String code) {
+    return 'Do not take the parcel. Order $code closes as \"not completed\" and the sender gets back everything they paid. This cannot be undone.';
+  }
+
+  @override
+  String get pcDeclineDone => 'Order closed · the sender will be refunded';
+
+  @override
+  String get pcStepInspect => '2. Inspect';
+
+  @override
+  String get pcAnomaliesHint => 'Mark any issues:';
+
+  @override
+  String get pcAnomalyBoxDented => 'Box already dented';
+
+  @override
+  String get pcAnomalyBoxTorn => 'Box already torn';
+
+  @override
+  String get pcAnomalyWet => 'Parcel is wet';
+
+  @override
+  String get pcAnomalyPoorPackaging => 'Poorly packed';
+
+  @override
+  String get pcAnomalyNotInspected => 'Sender refused inspection';
+
+  @override
+  String get pcAnomalyOther => 'Other';
+
+  @override
+  String get pcNote => 'Note (required for \"Other\")';
+
+  @override
+  String get pcNeedNoteForOther => 'Describe the \"Other\" issue';
+
+  @override
+  String get pcStepSign => '3. Handover signature';
+
+  @override
+  String get pcSignerName => 'Signer\'s full name';
+
+  @override
+  String get pcNeedSignerName => 'Enter the signer\'s name';
+
+  @override
+  String get pcSignHere => 'The person handing over signs in the box below.';
+
+  @override
+  String get pcClearSignature => 'Clear';
+
+  @override
+  String get pcNeedSignature => 'The handover signature is required';
+
+  @override
+  String get pcSignatureUploadFailed =>
+      'Could not upload the signature. Try again.';
+
+  @override
+  String get pcStepCode => '4. Pickup code';
+
+  @override
+  String get pcFinishWeighFirst =>
+      'Weigh the parcel and wait for any surcharge to be paid before taking it.';
+
+  @override
+  String get pcSummaryTitle => 'Pickup check';
+
+  @override
+  String pcSummaryWeight(String weight, String declared) {
+    return 'Weighed at pickup: $weight (declared $declared)';
+  }
+
+  @override
+  String pcSummarySurcharge(String amount) {
+    return 'Overweight surcharge: $amount';
+  }
+
+  @override
+  String pcSummarySigner(String name) {
+    return 'Handed over by: $name';
+  }
+
+  @override
+  String pcSummaryAnomalies(String list) {
+    return 'Issues: $list';
+  }
+
+  @override
+  String get pcSummaryNoAnomalies => 'No issues noted';
+
+  @override
+  String get pcScalePhotoLabel => 'On the scale';
+
+  @override
+  String get pcSignatureLabel => 'Signature';
+
+  @override
+  String ddPickupSurchargeSender(String amount) {
+    return 'The technician is with you. Pay an extra $amount so they can take the parcel, or remove items to weigh again. If you decline, the order closes and you get back everything you paid.';
+  }
+
+  @override
+  String ddPickupSurchargeReceiver(String amount) {
+    return 'Waiting for the sender to pay an extra $amount so the technician can take the parcel.';
+  }
+
+  @override
+  String ddPickupSurchargeOperator(String amount) {
+    return 'Waiting for the sender to pay an extra $amount before taking the parcel.';
+  }
+
+  @override
+  String get dtDeclinePickupSurchargeTitle => 'Decline the surcharge?';
+
+  @override
+  String dtDeclinePickupSurchargeBody(String code) {
+    return 'The technician will not take the parcel and order $code closes (not completed). A refund request is filed for everything you paid. This cannot be undone.';
+  }
+
+  @override
+  String get dtDeclinePickupSurchargeConfirm => 'Decline and close order';
+
+  @override
+  String get dtDeclinePickupSurchargeDone =>
+      'Order closed. What you paid will be refunded.';
+
+  @override
+  String lcHomeCheck(String weight) {
+    return 'At pickup: weighed $weight';
+  }
+
+  @override
+  String lcHomeAnomalies(String list) {
+    return 'Issues at pickup: $list';
+  }
+
+  @override
+  String lcHomeNote(String note) {
+    return 'Pickup note: $note';
+  }
+
+  @override
+  String lcMismatchPreview(String diff, String tolerance) {
+    return '$diff off the pickup weight (over the $tolerance tolerance) — after loading, launch waits for admin approval.';
+  }
+
+  @override
+  String get lcLoadingPhoto => 'Photo of the parcel on the drone';
+
+  @override
+  String get lcTakeLoadingPhoto => 'Photograph the loading';
+
+  @override
+  String get lcNeedLoadingPhoto => 'Take a photo of the parcel on the drone';
+
+  @override
+  String get lcUploadFailed => 'Could not upload the loading photo. Try again.';
+
+  @override
+  String get lcOperatorNote => 'Notes for the operator (optional)';
+
+  @override
+  String lcLoadedMismatch(String seal) {
+    return 'Parcel loaded$seal. The station weight differs from pickup — launch waits for admin approval.';
+  }
+
+  @override
+  String lcMismatchPending(String diff) {
+    return 'Station weight is $diff off the pickup weight — launch waits for admin approval.';
+  }
+
+  @override
+  String lcMismatchApproved(String diff) {
+    return 'An admin approved the $diff weight difference — cleared to launch.';
+  }
+
+  @override
+  String lcOperatorNoteLine(String note) {
+    return 'Operator note: $note';
+  }
 }
