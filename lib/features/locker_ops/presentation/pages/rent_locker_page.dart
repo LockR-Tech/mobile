@@ -1349,6 +1349,8 @@ class _RentLockerPageState extends State<RentLockerPage>
           if (unpaid && payment != null) ...[
             SepayQrSection(controller: payment),
             const SizedBox(height: 12),
+            SepayPaymentActions(controller: payment),
+            const SizedBox(height: 12),
           ],
           OpsBanner(
             tone: OpsBannerTone.info,
