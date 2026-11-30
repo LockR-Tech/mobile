@@ -39,6 +39,33 @@ class VietQrBankApp {
 /// Trang trả về sau khi chuyển khoản xong (tham số `url` của VietQR).
 const String vietQrReturnUrl = 'https://app.locker-drone.tech/';
 
+/// Độ dài tối đa của nội dung chuyển khoản trong link mở app ngân hàng (giới hạn trường nội dung của mã VietQR).
+const int bankAppNoteMaxLength = 25;
+
+/// Nội dung chuyển khoản gửi sang app ngân hàng: CHỈ chữ không dấu, số, khoảng trắng và ngắn.
+///
+/// Casso (chủ `dl.vietqr.io`) chỉ nhận "chữ không dấu, số và khoảng trắng"; nội dung của đơn có gạch ngang
+/// (`PAY-85-ORD-20261130-AB12CD`) có thể bị từ chối ⇒ app ngân hàng vẫn mở nhưng trống. Webhook SePay khớp đơn
+/// theo `PAY` + số đơn (có hay không có gạch), nên bỏ gạch — và bỏ mã đơn khi quá dài — vẫn khớp đúng đơn.
+/// Nội dung không theo mẫu `PAY<số đơn>` chỉ bỏ ký tự đặc biệt, không cắt (cắt là mất mã để khớp).
+String bankAppTransferNote(String content) {
+  final order = RegExp(r'^\s*PAY[-_\s]?(\d+)(.*)$', caseSensitive: false)
+      .firstMatch(content);
+  if (order == null) {
+    return content
+        .replaceAll(RegExp(r'[^A-Za-z0-9]+'), ' ')
+        .trim();
+  }
+  final base = 'PAY${order.group(1)}';
+  // Phần sau phải mở đầu bằng chữ: số dính ngay sau số đơn sẽ làm webhook đọc sai số đơn.
+  final rest = order.group(2)!.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '');
+  final full = '$base$rest';
+  if (RegExp(r'^[A-Za-z]').hasMatch(rest) && full.length <= bankAppNoteMaxLength) {
+    return full;
+  }
+  return base;
+}
+
 /// Link mở app ngân hàng [appId] với tài khoản nhận, số tiền và nội dung đã
 /// điền sẵn — khách chỉ cần xác nhận chuyển khoản.
 ///
@@ -48,6 +75,7 @@ const String vietQrReturnUrl = 'https://app.locker-drone.tech/';
 /// `intent://` trống (app ngân hàng mở ra không có gì — lỗi đã gặp 2026-11-07); có `url` thì trang trung
 /// gian của VietQR nhận thông tin rồi mới mở app với STK, số tiền, nội dung điền sẵn (app `autofill = 1`).
 /// `@` trong `ba` và giá trị `url` giữ nguyên, phần còn lại mã hoá query (dấu cách → `+`).
+/// `tn` đi qua [bankAppTransferNote].
 String buildVietQrPayDeeplink({
   required String appId,
   required String accountNo,
@@ -63,7 +91,7 @@ String buildVietQrPayDeeplink({
   return 'https://dl.vietqr.io/pay'
       '?app=${enc(appId)}'
       '&am=$amount'
-      '&tn=${enc(transferContent)}'
+      '&tn=${enc(bankAppTransferNote(transferContent))}'
       '&ba=${enc(accountNo)}@${enc(bankCode.toLowerCase())}'
       '$bn'
       '&url=$returnUrl';
