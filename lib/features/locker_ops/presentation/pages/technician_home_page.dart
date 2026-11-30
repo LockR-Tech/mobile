@@ -4696,7 +4696,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           child: Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: altBg ? const Color(0xFFF0F7FF) : Colors.white,
+              color: altBg ? const Color(0xFFFFF7ED) : Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: due
@@ -4704,7 +4704,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     : (pendingReportId != null
                         ? const Color(0xFFFED7AA)
                         : (altBg
-                            ? const Color(0xFFBFDBFE)
+                            ? const Color(0xFFFED7AA)
                             : const Color(0xFFE2E8F0))),
                 width: due || pendingReportId != null ? 1.3 : 1.0,
               ),
