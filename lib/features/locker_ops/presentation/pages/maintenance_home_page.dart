@@ -3514,7 +3514,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             ))
           else
             for (final (i, s) in schedules.indexed)
-              _tourIf(i == 0, (c) => TourAnchor('drone-routine-list', child: c), _droneScheduleCard(s, due: s['due'] == true)),
+              _tourIf(
+                i == 0,
+                (c) => TourAnchor('drone-routine-list', child: c),
+                _droneScheduleCard(s, due: s['due'] == true, altBg: i.isOdd),
+              ),
         ],
       ),
     );
@@ -3545,7 +3549,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     );
   }
 
-  Widget _droneScheduleCard(Map<String, dynamic> s, {required bool due}) {
+  Widget _droneScheduleCard(
+    Map<String, dynamic> s, {
+    required bool due,
+    bool altBg = false,
+  }) {
     final droneLabel = 'Drone ${s['droneCode'] ?? s['droneUnitId']}';
     final nextDue = _fmtDate(s['nextDueAt']);
     final endDate = _fmtDate(s['endDate']);
@@ -3577,6 +3585,10 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: OpsCard(
+        color: altBg ? const Color(0xFFF0F7FF) : Colors.white,
+        border: Border.all(
+          color: altBg ? const Color(0xFFBFDBFE) : opsBorder,
+        ),
         onTap: () => _showDroneScheduleDetail(s),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

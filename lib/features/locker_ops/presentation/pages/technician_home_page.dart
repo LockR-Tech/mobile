@@ -4560,11 +4560,12 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
               subtitle: context.l10n.techHomeNoAssignedSchedulesHint,
             )
           else ...[
-            for (final s in displayed)
+            for (final (i, s) in displayed.indexed)
               _scheduleCard(
                 s,
                 due: s['due'] == true,
                 tourFirst: identical(s, tourFirstSchedule),
+                altBg: i.isOdd,
               ),
           ],
         ],
@@ -4649,7 +4650,12 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     }
   }
 
-  Widget _scheduleCard(Map<String, dynamic> s, {required bool due, bool tourFirst = false}) {
+  Widget _scheduleCard(
+    Map<String, dynamic> s, {
+    required bool due,
+    bool tourFirst = false,
+    bool altBg = false,
+  }) {
     final lockerCode = s['lockerCode'];
     final lockerName = s['lockerName'];
     final targetLabel =
@@ -4690,14 +4696,16 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           child: Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: altBg ? const Color(0xFFF0F7FF) : Colors.white,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: due
                     ? const Color(0xFFFCA5A5)
                     : (pendingReportId != null
                         ? const Color(0xFFFED7AA)
-                        : const Color(0xFFE2E8F0)),
+                        : (altBg
+                            ? const Color(0xFFBFDBFE)
+                            : const Color(0xFFE2E8F0))),
                 width: due || pendingReportId != null ? 1.3 : 1.0,
               ),
               boxShadow: [
