@@ -376,7 +376,48 @@
       "box": {}
     }
   },
-  "qrNotLockrCode": "Đây không phải mã đăng nhập kiosk hay mã mở ô Lock.R. Hãy quét mã QR đang hiện trên màn hình tủ.",
+  "qrNotLockrCode": "Đây không phải mã QR Lock.R. Hãy quét mã trên màn hình tủ hoặc tem dán trên ô tủ.",
+  "boxStickerChecking": "Đang tìm đơn của bạn ở ô này...",
+  "boxStickerOpenQuestion": "Mở {box}?",
+  "@boxStickerOpenQuestion": {
+    "placeholders": {
+      "box": {}
+    }
+  },
+  "boxStickerOrderAt": "Đơn {order} · {locker}",
+  "@boxStickerOrderAt": {
+    "placeholders": {
+      "order": {},
+      "locker": {}
+    }
+  },
+  "boxStickerDropNote": "Mở ô để bỏ đồ vào. Chỉ mở khi bạn đang đứng trước tủ.",
+  "boxStickerRentalNote": "Mở ô để lấy hoặc cất đồ, lượt thuê vẫn tiếp tục. Chỉ mở khi bạn đang đứng trước tủ.",
+  "boxStickerPickupNote": "Mở ô là xác nhận bạn lấy hàng và đơn sẽ hoàn tất. Chỉ mở khi bạn đang đứng trước tủ.",
+  "boxStickerOpenAction": "Mở ô",
+  "boxStickerOpened": "Đã mở {box}",
+  "@boxStickerOpened": {
+    "placeholders": {
+      "box": {}
+    }
+  },
+  "boxStickerDropNext": "Bỏ đồ vào rồi đóng cửa. Sau đó vào đơn và xác nhận đã bỏ đồ.",
+  "boxStickerOtherBox": "Đơn của bạn ở tủ này nằm ở {orderBox}, không phải {scannedBox}. Hãy quét tem dán trên đúng ô.",
+  "@boxStickerOtherBox": {
+    "placeholders": {
+      "orderBox": {},
+      "scannedBox": {}
+    }
+  },
+  "boxStickerAnotherBox": "ô khác",
+  "boxStickerNoOrder": "Bạn không có đơn nào đang mở được {box} ở {locker}.",
+  "@boxStickerNoOrder": {
+    "placeholders": {
+      "box": {},
+      "locker": {}
+    }
+  },
+  "boxStickerViewOrders": "Xem đơn",
   "qrConfirmingKiosk": "Đang xác nhận đăng nhập kiosk...",
   "qrAtLocker": " tại {name}",
   "@qrAtLocker": {
@@ -394,8 +435,7 @@
   "qrKioskLoginFailed": "Không xác nhận được đăng nhập kiosk. Vui lòng thử lại.",
   "qrScan": "Quét mã QR",
   "qrLoginToScan": "Bạn cần đăng nhập để quét mã QR",
-  "qrKioskLoginByQr": "Đăng nhập kiosk bằng QR",
-  "qrAimHint": "Đưa khung vào mã QR trên màn hình kiosk. Bạn sẽ được hỏi lại trước khi đăng nhập.",
+  "qrAimHint": "Quét mã trên màn hình kiosk để đăng nhập, hoặc tem dán trên ô để mở ô đơn của bạn. App luôn hỏi lại trước.",
   "qrEnterManually": "Nhập mã thủ công",
   "qrCameraPermission": "Ứng dụng chưa được cấp quyền camera. Hãy cấp quyền trong cài đặt máy hoặc nhập mã thủ công.",
   "qrCameraUnsupported": "Thiết bị không hỗ trợ quét mã bằng camera. Hãy nhập mã thủ công.",

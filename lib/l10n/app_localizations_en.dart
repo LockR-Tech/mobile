@@ -1021,7 +1021,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qrNotLockrCode =>
-      'This isn\'t a Lock.R kiosk login or compartment code. Scan the QR code shown on the locker screen.';
+      'This isn\'t a Lock.R QR code. Scan the code on the locker screen or the sticker on a compartment.';
+
+  @override
+  String get boxStickerChecking =>
+      'Looking for your order in this compartment...';
+
+  @override
+  String boxStickerOpenQuestion(Object box) {
+    return 'Open $box?';
+  }
+
+  @override
+  String boxStickerOrderAt(Object order, Object locker) {
+    return 'Order $order · $locker';
+  }
+
+  @override
+  String get boxStickerDropNote =>
+      'Opens the compartment so you can place your items. Only open it when you are at the locker.';
+
+  @override
+  String get boxStickerRentalNote =>
+      'Opens the compartment to take or store items; your rental continues. Only open it when you are at the locker.';
+
+  @override
+  String get boxStickerPickupNote =>
+      'Opening confirms the pickup and completes the order. Only open it when you are at the locker.';
+
+  @override
+  String get boxStickerOpenAction => 'Open';
+
+  @override
+  String boxStickerOpened(Object box) {
+    return 'Opened $box';
+  }
+
+  @override
+  String get boxStickerDropNext =>
+      'Place your items and close the door. Then open the order and confirm the drop-off.';
+
+  @override
+  String boxStickerOtherBox(Object orderBox, Object scannedBox) {
+    return 'Your order at this locker is in $orderBox, not $scannedBox. Scan the sticker on the right compartment.';
+  }
+
+  @override
+  String get boxStickerAnotherBox => 'another compartment';
+
+  @override
+  String boxStickerNoOrder(Object box, Object locker) {
+    return 'You have no order that can open $box at $locker.';
+  }
+
+  @override
+  String get boxStickerViewOrders => 'View orders';
 
   @override
   String get qrConfirmingKiosk => 'Confirming kiosk login...';
@@ -1050,11 +1104,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qrLoginToScan => 'You need to log in to scan QR codes';
 
   @override
-  String get qrKioskLoginByQr => 'Kiosk login by QR';
-
-  @override
   String get qrAimHint =>
-      'Point the frame at the QR code on the kiosk screen. You\'ll be asked to confirm before logging in.';
+      'Scan the code on the kiosk screen to log in, or the sticker on a compartment to open your order\'s compartment. You\'ll always be asked first.';
 
   @override
   String get qrEnterManually => 'Enter code manually';

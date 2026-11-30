@@ -1011,7 +1011,60 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get qrNotLockrCode =>
-      'Đây không phải mã đăng nhập kiosk hay mã mở ô Lock.R. Hãy quét mã QR đang hiện trên màn hình tủ.';
+      'Đây không phải mã QR Lock.R. Hãy quét mã trên màn hình tủ hoặc tem dán trên ô tủ.';
+
+  @override
+  String get boxStickerChecking => 'Đang tìm đơn của bạn ở ô này...';
+
+  @override
+  String boxStickerOpenQuestion(Object box) {
+    return 'Mở $box?';
+  }
+
+  @override
+  String boxStickerOrderAt(Object order, Object locker) {
+    return 'Đơn $order · $locker';
+  }
+
+  @override
+  String get boxStickerDropNote =>
+      'Mở ô để bỏ đồ vào. Chỉ mở khi bạn đang đứng trước tủ.';
+
+  @override
+  String get boxStickerRentalNote =>
+      'Mở ô để lấy hoặc cất đồ, lượt thuê vẫn tiếp tục. Chỉ mở khi bạn đang đứng trước tủ.';
+
+  @override
+  String get boxStickerPickupNote =>
+      'Mở ô là xác nhận bạn lấy hàng và đơn sẽ hoàn tất. Chỉ mở khi bạn đang đứng trước tủ.';
+
+  @override
+  String get boxStickerOpenAction => 'Mở ô';
+
+  @override
+  String boxStickerOpened(Object box) {
+    return 'Đã mở $box';
+  }
+
+  @override
+  String get boxStickerDropNext =>
+      'Bỏ đồ vào rồi đóng cửa. Sau đó vào đơn và xác nhận đã bỏ đồ.';
+
+  @override
+  String boxStickerOtherBox(Object orderBox, Object scannedBox) {
+    return 'Đơn của bạn ở tủ này nằm ở $orderBox, không phải $scannedBox. Hãy quét tem dán trên đúng ô.';
+  }
+
+  @override
+  String get boxStickerAnotherBox => 'ô khác';
+
+  @override
+  String boxStickerNoOrder(Object box, Object locker) {
+    return 'Bạn không có đơn nào đang mở được $box ở $locker.';
+  }
+
+  @override
+  String get boxStickerViewOrders => 'Xem đơn';
 
   @override
   String get qrConfirmingKiosk => 'Đang xác nhận đăng nhập kiosk...';
@@ -1040,11 +1093,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get qrLoginToScan => 'Bạn cần đăng nhập để quét mã QR';
 
   @override
-  String get qrKioskLoginByQr => 'Đăng nhập kiosk bằng QR';
-
-  @override
   String get qrAimHint =>
-      'Đưa khung vào mã QR trên màn hình kiosk. Bạn sẽ được hỏi lại trước khi đăng nhập.';
+      'Quét mã trên màn hình kiosk để đăng nhập, hoặc tem dán trên ô để mở ô đơn của bạn. App luôn hỏi lại trước.';
 
   @override
   String get qrEnterManually => 'Nhập mã thủ công';
