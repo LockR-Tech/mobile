@@ -86,17 +86,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Verify Schedule Header and ID
-    expect(find.text('#12'), findsOneWidget);
+    // Verify Schedule Header (không hiện số phiếu #...)
+    expect(find.text('#12'), findsNothing);
     expect(find.text('Kiểm tra định kỳ ổ khóa, cảm biến & nguồn UPS'),
         findsOneWidget);
 
-    // Verify Admin fields
+    // Verify Admin fields (đã bỏ khung giờ kiểm tra theo yêu cầu mới)
     expect(find.textContaining('CAB-LM81-01'), findsWidgets);
     expect(find.textContaining('Tầng hầm B1, sảnh tháp A, cạnh thang máy'),
         findsWidgets);
     expect(find.textContaining('208 Nguyễn Hữu Cảnh'), findsWidgets);
-    expect(find.textContaining('Ca sáng (08:00 - 11:30)'), findsWidgets);
     expect(find.textContaining('Mỗi 30 ngày'), findsWidgets);
     expect(find.textContaining('Cao'), findsWidgets);
     expect(find.textContaining('Kiểm tra kỹ cảm biến quang ngăn số 4'),
@@ -137,7 +136,8 @@ void main() {
       'priority': 'NORMAL',
       'checklistItems': ['Vệ sinh trạm tủ', 'Kiểm tra 4G'],
       'nextDueAt': '2026-09-30T09:00:00',
-      'due': false,
+      'due': true,
+      'lifecycleStatus': 'ONGOING',
     };
 
     Map<String, dynamic>? startedSchedule;
@@ -160,12 +160,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('#15'), findsOneWidget);
+    expect(find.text('#15'), findsNothing);
     expect(find.text('Bảo dưỡng trạm'), findsOneWidget);
     expect(find.textContaining('Chưa có dữ liệu kiểm tra lần trước'),
         findsOneWidget);
 
-    final startBtn = find.text('Kiểm tra ngay');
+    final startBtn = find.byIcon(Icons.fact_check_outlined);
     expect(startBtn, findsOneWidget);
     await tester.tap(startBtn);
     expect(startedSchedule?['id'], 15);

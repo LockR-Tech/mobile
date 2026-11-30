@@ -3550,6 +3550,22 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     );
   }
 
+  (String, bool) _droneScheduleRemainingInfo(dynamic nextDueAtValue) {
+    final nextDue = parseServerDateTime(nextDueAtValue);
+    if (nextDue == null) return ('', false);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final targetDate = DateTime(nextDue.year, nextDue.month, nextDue.day);
+    final dayDiff = targetDate.difference(today).inDays;
+    if (dayDiff < 0) {
+      return (context.l10n.techHomeOverdueByDays(-dayDiff), true);
+    }
+    if (dayDiff == 0) {
+      return (context.l10n.techHomeDueToday, true);
+    }
+    return (context.l10n.techHomeDueInDays(dayDiff), false);
+  }
+
   Widget _droneScheduleCard(
     Map<String, dynamic> s, {
     required bool due,
@@ -3559,6 +3575,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final nextDue = _fmtDate(s['nextDueAt']);
     final endDate = _fmtDate(s['endDate']);
     final lastDone = _fmtDate(s['lastDoneAt']);
+    final rem = _droneScheduleRemainingInfo(s['nextDueAt']);
     final id = _asInt(s['id']);
     final assignedToMe = _isScheduleMine(s);
     final assignedId = s['assignedTechnicianId'];
@@ -3641,7 +3658,17 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   _MiniPill(
                     icon: Icons.event,
                     text: context.l10n.dtDueAt(nextDue),
-                    color: due ? const Color(0xFFDC2626) : const Color(0xFF0284C7),
+                    color: (due || rem.$2)
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFF0284C7),
+                  ),
+                if (lifecycle != 'ENDED' && rem.$1.isNotEmpty)
+                  _MiniPill(
+                    icon: Icons.hourglass_bottom_rounded,
+                    text: rem.$1,
+                    color: rem.$2
+                        ? const Color(0xFFDC2626)
+                        : const Color(0xFF2563EB),
                   ),
                 if (endDate != null)
                   _MiniPill(

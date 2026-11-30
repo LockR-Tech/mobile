@@ -4852,7 +4852,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       _MiniPill(
                         icon: Icons.hourglass_bottom_rounded,
                         text: rem.$1,
-                        color: due ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                        color: (due || rem.$2) ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
                       ),
                     _MiniPill(
                       icon: Icons.sync_rounded,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/media/media.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
@@ -87,9 +86,6 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
 
   final _noteCtrl = TextEditingController();
   final _faultReasonCtrl = TextEditingController();
-  final _photos = PhotoPickerController(
-    maxPhotos: BusinessConfigService.instance.current.reportPhotosPerRequestStaff,
-  );
 
   List<Map<String, dynamic>>? _cells;
   bool _cellsLoading = false;
@@ -124,7 +120,6 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
     }
     _noteCtrl.dispose();
     _faultReasonCtrl.dispose();
-    _photos.dispose();
     super.dispose();
   }
 
@@ -199,16 +194,6 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
       _error = null;
     });
     try {
-      // Ảnh minh chứng chung (tuỳ chọn)
-      var photoUrls = const <String>[];
-      if (_photos.isNotEmpty) {
-        await _photos.uploadAll(caption: 'Ảnh kiểm tra định kỳ');
-        photoUrls = _photos.photos
-            .map((p) => p.upload?.secureUrl)
-            .whereType<String>()
-            .toList();
-      }
-
       // Ảnh minh chứng từng tiêu chí (tuỳ chọn)
       final perItemPhotoUrls = <int, List<String>>{};
       for (var i = 0; i < _items.length; i++) {
@@ -239,7 +224,6 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
         note: _noteCtrl.text,
         faultBoxId: failed ? _faultBoxId : null,
         faultReason: failed ? _faultReasonCtrl.text : null,
-        photoUrls: photoUrls,
       );
       if (mounted) Navigator.pop(context, result);
     } catch (e) {
@@ -488,33 +472,6 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
                   ),
                 ),
               )),
-              const SizedBox(height: 14),
-
-              // Ảnh minh chứng (tuỳ chọn)
-              Text(
-                context.l10n.techUiFieldPhotosOptional,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                  color: opsDark,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                isDrone
-                    ? context.l10n.techUiFieldPhotosHintDrone
-                    : context.l10n.techUiFieldPhotosHintKiosk,
-                style: const TextStyle(fontSize: 11.5, color: opsMutedText),
-              ),
-              const SizedBox(height: 8),
-              TourAnchor('inspection-sheet-photos', child: PhotoPickerField(
-                controller: _photos,
-                enabled: !_submitting,
-                thumbSize: 76,
-                accentColor: _accent,
-                addLabel: context.l10n.rfTakePhoto,
-                helperText: context.l10n.photoMax(_photos.maxPhotos),
-              )),
 
               if (_error != null) ...[
                 const SizedBox(height: 12),
@@ -684,31 +641,36 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
                             style: const TextStyle(fontSize: 11.5),
                           ),
                         ),
-                      TextButton.icon(
-                        onPressed: _submitting
-                            ? null
-                            : () => setState(() {
-                                  if (_openItemPhotos.contains(index)) {
-                                    _openItemPhotos.remove(index);
-                                  } else {
-                                    _openItemPhotos.add(index);
-                                  }
-                                }),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          foregroundColor: hasItemPhotos
-                              ? _accent
-                              : const Color(0xFF475569),
-                        ),
-                        icon: const Icon(Icons.add_a_photo_outlined, size: 15),
-                        label: Text(
-                          hasItemPhotos
-                              ? 'Ảnh mục (${_itemPhotos[index].photos.length})'
-                              : 'Thêm ảnh (tuỳ chọn)',
-                          style: const TextStyle(fontSize: 11.5),
-                        ),
-                      ),
+                      (() {
+                        final btn = TextButton.icon(
+                          onPressed: _submitting
+                              ? null
+                              : () => setState(() {
+                                    if (_openItemPhotos.contains(index)) {
+                                      _openItemPhotos.remove(index);
+                                    } else {
+                                      _openItemPhotos.add(index);
+                                    }
+                                  }),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: EdgeInsets.zero,
+                            foregroundColor: hasItemPhotos
+                                ? _accent
+                                : const Color(0xFF475569),
+                          ),
+                          icon: const Icon(Icons.add_a_photo_outlined, size: 15),
+                          label: Text(
+                            hasItemPhotos
+                                ? 'Ảnh mục (${_itemPhotos[index].photos.length})'
+                                : 'Thêm ảnh (tuỳ chọn)',
+                            style: const TextStyle(fontSize: 11.5),
+                          ),
+                        );
+                        return index == 0
+                            ? TourAnchor('inspection-sheet-photos', child: btn)
+                            : btn;
+                      })(),
                     ],
                   ),
                   if (showPicker) ...[

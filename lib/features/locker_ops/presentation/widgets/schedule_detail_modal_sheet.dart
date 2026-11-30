@@ -365,32 +365,6 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(
-                                0xFF7C3AED,
-                              ).withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: const Color(
-                                  0xFF7C3AED,
-                                ).withValues(alpha: 0.25),
-                              ),
-                            ),
-                            child: Text(
-                              '#${id ?? "N/A"}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF7C3AED),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
                           Flexible(
                             child: Text(
                               s['title'] ?? context.l10n.techUiRoutineSchedule,
