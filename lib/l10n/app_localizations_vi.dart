@@ -9090,7 +9090,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techHomeGreetingAfternoon => '🌅 Chào buổi chiều';
 
   @override
-  String get techHomeGreetingEvening => '🌙 Chào ca tối';
+  String get techHomeGreetingEvening => '🌙 Chào buổi tối';
 
   @override
   String techHomeSlaSuspended(Object count) {

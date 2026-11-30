@@ -15833,7 +15833,7 @@ abstract class AppLocalizations {
   /// No description provided for @techHomeGreetingEvening.
   ///
   /// In vi, this message translates to:
-  /// **'🌙 Chào ca tối'**
+  /// **'🌙 Chào buổi tối'**
   String get techHomeGreetingEvening;
 
   /// No description provided for @techHomeSlaSuspended.

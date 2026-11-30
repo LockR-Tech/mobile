@@ -4625,7 +4625,7 @@
   "techHomeGreetingMorning": "☀️ Chào buổi sáng",
   "techHomeGreetingNoon": "🌤️ Chào buổi trưa",
   "techHomeGreetingAfternoon": "🌅 Chào buổi chiều",
-  "techHomeGreetingEvening": "🌙 Chào ca tối",
+  "techHomeGreetingEvening": "🌙 Chào buổi tối",
   "techHomeSlaSuspended": "SLA: Đình chỉ ({count} phiếu trễ hạn)",
   "@techHomeSlaSuspended": {
     "placeholders": {
