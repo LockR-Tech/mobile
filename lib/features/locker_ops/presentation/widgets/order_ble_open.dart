@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -44,9 +45,11 @@ class OrderBleOpen {
 
   /// Lỗi xin mã là lỗi nghiệp vụ (đơn chưa thanh toán, hết hạn thuê, không đúng người…): mở bằng
   /// mã ở kiosk hay quét QR cũng sẽ bị chặn y hệt nên không gợi ý cách khác. Mất mạng / máy chủ
-  /// chưa có API thì vẫn cho chọn cách khác.
+  /// chưa có API / máy chủ lỗi (5xx, kể cả khi kèm mã như `LOCKER_LOOKUP_FAILED`) thì vẫn cho chọn
+  /// cách khác: hỏng phần cấp mã Bluetooth không có nghĩa là quét QR không mở được.
   static bool isBlockingTokenError(Object error) {
     if (LockerOpsService.isEndpointUnavailable(error)) return false;
+    if (error is DioException && (error.response?.statusCode ?? 0) >= 500) return false;
     final code = LockerOpsService.errorCode(error);
     return code != null && code.isNotEmpty;
   }

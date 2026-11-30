@@ -8,6 +8,8 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/domain/box_test_open_qr.dart';
+import 'package:smart_laundry_locker/features/locker_ops/domain/locker_box_qr.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/box_sticker_open.dart';
 import 'package:smart_laundry_locker/features/qr_login/domain/kiosk_qr_payload.dart';
 import 'package:smart_laundry_locker/features/qr_login/presentation/providers/qr_login_provider.dart';
 import 'package:smart_laundry_locker/shared/widgets/unauthenticated_placeholder.dart';
@@ -20,7 +22,8 @@ import 'package:smart_laundry_locker/features/onboarding/presentation/tour_ancho
 /// (CONTRACTS §1): QR `lockr://kiosk-login?sid=&code=` ⇒ hỏi xác nhận ⇒ gửi
 /// `confirmCode` lên server. Không dùng được camera thì nhập tay mã phiên + mã
 /// xác nhận. Quét mã trên tờ "QR mở ô (thử tủ)" của admin web thì mở thử đúng ô
-/// đó, không cần đơn ([BoxTestOpenQr]).
+/// đó, không cần đơn ([BoxTestOpenQr]). Quét tem dán trên ô ([LockerBoxQr]) thì mở
+/// ô đó nếu khách đang có đơn ở ô này ([openBoxFromSticker]).
 class QrScannerPage extends StatefulWidget {
   const QrScannerPage({super.key});
 
@@ -97,7 +100,20 @@ class _QrScannerPageState extends State<QrScannerPage>
       unawaited(_testOpenBox(testOpen));
       return;
     }
+    final sticker = LockerBoxQr.tryParse(raw);
+    if (sticker != null) {
+      unawaited(_openFromSticker(sticker));
+      return;
+    }
     _reportInvalidQr(raw);
+  }
+
+  Future<void> _openFromSticker(LockerBoxQr qr) async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+    unawaited(_scannerController.stop());
+    await openBoxFromSticker(context, qr);
+    if (mounted) _resumeScanning();
   }
 
   /// Mã trên tờ "QR mở ô (thử tủ)": gửi lệnh mở thử đúng ô đó, không cần đơn. Server chỉ
@@ -257,7 +273,7 @@ class _QrScannerPageState extends State<QrScannerPage>
             backgroundColor: Colors.transparent,
             elevation: 0,
             title: Text(
-              context.l10n.qrKioskLoginByQr,
+              context.l10n.qrScan,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 18,

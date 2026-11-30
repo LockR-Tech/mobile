@@ -1925,8 +1925,86 @@ abstract class AppLocalizations {
   /// No description provided for @qrNotLockrCode.
   ///
   /// In vi, this message translates to:
-  /// **'Đây không phải mã đăng nhập kiosk hay mã mở ô Lock.R. Hãy quét mã QR đang hiện trên màn hình tủ.'**
+  /// **'Đây không phải mã QR Lock.R. Hãy quét mã trên màn hình tủ hoặc tem dán trên ô tủ.'**
   String get qrNotLockrCode;
+
+  /// No description provided for @boxStickerChecking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tìm đơn của bạn ở ô này...'**
+  String get boxStickerChecking;
+
+  /// No description provided for @boxStickerOpenQuestion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở {box}?'**
+  String boxStickerOpenQuestion(Object box);
+
+  /// No description provided for @boxStickerOrderAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn {order} · {locker}'**
+  String boxStickerOrderAt(Object order, Object locker);
+
+  /// No description provided for @boxStickerDropNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô để bỏ đồ vào. Chỉ mở khi bạn đang đứng trước tủ.'**
+  String get boxStickerDropNote;
+
+  /// No description provided for @boxStickerRentalNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô để lấy hoặc cất đồ, lượt thuê vẫn tiếp tục. Chỉ mở khi bạn đang đứng trước tủ.'**
+  String get boxStickerRentalNote;
+
+  /// No description provided for @boxStickerPickupNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô là xác nhận bạn lấy hàng và đơn sẽ hoàn tất. Chỉ mở khi bạn đang đứng trước tủ.'**
+  String get boxStickerPickupNote;
+
+  /// No description provided for @boxStickerOpenAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô'**
+  String get boxStickerOpenAction;
+
+  /// No description provided for @boxStickerOpened.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mở {box}'**
+  String boxStickerOpened(Object box);
+
+  /// No description provided for @boxStickerDropNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ đồ vào rồi đóng cửa. Sau đó vào đơn và xác nhận đã bỏ đồ.'**
+  String get boxStickerDropNext;
+
+  /// No description provided for @boxStickerOtherBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn của bạn ở tủ này nằm ở {orderBox}, không phải {scannedBox}. Hãy quét tem dán trên đúng ô.'**
+  String boxStickerOtherBox(Object orderBox, Object scannedBox);
+
+  /// No description provided for @boxStickerAnotherBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'ô khác'**
+  String get boxStickerAnotherBox;
+
+  /// No description provided for @boxStickerNoOrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không có đơn nào đang mở được {box} ở {locker}.'**
+  String boxStickerNoOrder(Object box, Object locker);
+
+  /// No description provided for @boxStickerViewOrders.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem đơn'**
+  String get boxStickerViewOrders;
 
   /// No description provided for @qrConfirmingKiosk.
   ///
@@ -1970,16 +2048,10 @@ abstract class AppLocalizations {
   /// **'Bạn cần đăng nhập để quét mã QR'**
   String get qrLoginToScan;
 
-  /// No description provided for @qrKioskLoginByQr.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đăng nhập kiosk bằng QR'**
-  String get qrKioskLoginByQr;
-
   /// No description provided for @qrAimHint.
   ///
   /// In vi, this message translates to:
-  /// **'Đưa khung vào mã QR trên màn hình kiosk. Bạn sẽ được hỏi lại trước khi đăng nhập.'**
+  /// **'Quét mã trên màn hình kiosk để đăng nhập, hoặc tem dán trên ô để mở ô đơn của bạn. App luôn hỏi lại trước.'**
   String get qrAimHint;
 
   /// No description provided for @qrEnterManually.
