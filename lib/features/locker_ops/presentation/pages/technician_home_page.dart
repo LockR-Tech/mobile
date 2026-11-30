@@ -106,6 +106,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   String _reportStatusFilter = 'ALL';
   List<Map<String, dynamic>> _schedules = [];
   String _scheduleFilter = 'ALL';
+  String _scheduleLockerFilter = 'ALL';
   // Cảnh báo phần cứng toàn cục (GAP 2): ô cửa-mở-bất-thường trên mọi tủ.
   List<Map<String, dynamic>> _anomalies = [];
   bool _loading = true;
@@ -4368,9 +4369,31 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         .toList()
       ..sort(_compareSchedulesNearestFirst);
 
-    final ongoingList = myKioskList.where((s) => _scheduleLifecycleStatus(s) == 'ONGOING').toList();
-    final upcomingList = myKioskList.where((s) => _scheduleLifecycleStatus(s) == 'UPCOMING').toList();
-    final endedList = myKioskList.where((s) => _scheduleLifecycleStatus(s) == 'ENDED').toList();
+    // Danh sách tủ Kiosk có trong lịch được giao để lọc theo thiết bị
+    final lockerFilterOptions = <String, String>{};
+    for (final s in myKioskList) {
+      final key = '${s['lockerId'] ?? s['lockerCode'] ?? ''}'.trim();
+      if (key.isEmpty) continue;
+      final name = '${s['lockerName'] ?? ''}'.trim();
+      final code = '${s['lockerCode'] ?? ''}'.trim();
+      final label = name.isNotEmpty
+          ? (code.isNotEmpty ? '$name ($code)' : name)
+          : (code.isNotEmpty ? code : 'Tủ #$key');
+      lockerFilterOptions.putIfAbsent(key, () => label);
+    }
+    final effectiveLockerFilter =
+        _scheduleLockerFilter == 'ALL' || lockerFilterOptions.containsKey(_scheduleLockerFilter)
+            ? _scheduleLockerFilter
+            : 'ALL';
+    final deviceScopedList = effectiveLockerFilter == 'ALL'
+        ? myKioskList
+        : myKioskList
+            .where((s) => '${s['lockerId'] ?? s['lockerCode'] ?? ''}'.trim() == effectiveLockerFilter)
+            .toList();
+
+    final ongoingList = deviceScopedList.where((s) => _scheduleLifecycleStatus(s) == 'ONGOING').toList();
+    final upcomingList = deviceScopedList.where((s) => _scheduleLifecycleStatus(s) == 'UPCOMING').toList();
+    final endedList = deviceScopedList.where((s) => _scheduleLifecycleStatus(s) == 'ENDED').toList();
 
     List<Map<String, dynamic>> displayed;
     switch (_scheduleFilter) {
@@ -4384,7 +4407,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         displayed = endedList;
         break;
       default:
-        displayed = myKioskList;
+        displayed = deviceScopedList;
     }
 
     final tourFirstSchedule = displayed.isNotEmpty ? displayed.first : null;
@@ -4402,8 +4425,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           )),
           const SizedBox(height: 10),
 
-          // Nhãn phạm vi: chỉ lịch được phân công cho bạn
-          TourAnchor('tech-routine-scope', child: Row(
+          // Nhãn phạm vi + bộ lọc theo thiết bị tủ Kiosk
+          TourAnchor('tech-routine-scope', child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -4418,7 +4444,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     const Icon(Icons.person_outline, size: 14, color: opsPrimary),
                     const SizedBox(width: 6),
                     Text(
-                      'Lịch được phân công cho bạn (${myKioskList.length})',
+                      'Lịch được phân công cho bạn (${deviceScopedList.length})',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -4428,6 +4454,54 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   ],
                 ),
               ),
+              if (lockerFilterOptions.isNotEmpty)
+                Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: effectiveLockerFilter == 'ALL'
+                          ? const Color(0xFFCBD5E1)
+                          : opsPrimary,
+                    ),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: effectiveLockerFilter,
+                      isDense: true,
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 16),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF1E293B),
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: 'ALL',
+                          child: Text('Tất cả tủ Kiosk'),
+                        ),
+                        for (final entry in lockerFilterOptions.entries)
+                          DropdownMenuItem(
+                            value: entry.key,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 180),
+                              child: Text(
+                                entry.value,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _scheduleLockerFilter = value);
+                        }
+                      },
+                    ),
+                  ),
+                ),
             ],
           )),
           const SizedBox(height: 8),
@@ -4438,7 +4512,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             child: Row(
               children: [
                 _buildScheduleChip(
-                  label: 'Tất cả (${myKioskList.length})',
+                  label: 'Tất cả (${deviceScopedList.length})',
                   selected: _scheduleFilter == 'ALL',
                   onTap: () => setState(() => _scheduleFilter = 'ALL'),
                 ),

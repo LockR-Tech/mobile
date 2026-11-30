@@ -136,6 +136,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   List<Map<String, dynamic>> _schedules = [];
   String? _scheduleLoadError;
   String _scheduleDueFilter = 'ALL';
+  String _scheduleDroneFilter = 'ALL';
   String _schedulePriorityFilter = 'ALL';
   String _scheduleSort = 'DUE';
   final _scheduleSearchController = TextEditingController();
@@ -3320,13 +3321,36 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
 
   Widget _buildMaintenanceSchedules() {
     final query = _scheduleSearchController.text.trim().toLowerCase();
-    final ongoingCount =
-        _schedules.where((s) => _droneScheduleLifecycle(s) == 'ONGOING').length;
-    final upcomingCount =
-        _schedules.where((s) => _droneScheduleLifecycle(s) == 'UPCOMING').length;
-    final endedCount =
-        _schedules.where((s) => _droneScheduleLifecycle(s) == 'ENDED').length;
-    final schedules = _schedules.where((schedule) {
+    final scheduleDrones =
+        _schedules
+            .map((s) => '${s['droneCode'] ?? s['droneUnitId'] ?? ''}')
+            .where((value) => value.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+    final effectiveDroneFilter =
+        _scheduleDroneFilter == 'ALL' || scheduleDrones.contains(_scheduleDroneFilter)
+            ? _scheduleDroneFilter
+            : 'ALL';
+    final deviceScopedSchedules = effectiveDroneFilter == 'ALL'
+        ? _schedules
+        : _schedules
+            .where(
+              (s) =>
+                  '${s['droneCode'] ?? s['droneUnitId'] ?? ''}' ==
+                  effectiveDroneFilter,
+            )
+            .toList();
+    final ongoingCount = deviceScopedSchedules
+        .where((s) => _droneScheduleLifecycle(s) == 'ONGOING')
+        .length;
+    final upcomingCount = deviceScopedSchedules
+        .where((s) => _droneScheduleLifecycle(s) == 'UPCOMING')
+        .length;
+    final endedCount = deviceScopedSchedules
+        .where((s) => _droneScheduleLifecycle(s) == 'ENDED')
+        .length;
+    final schedules = deviceScopedSchedules.where((schedule) {
       final lifecycle = _droneScheduleLifecycle(schedule);
       final dueMatches = switch (_scheduleDueFilter) {
         'ONGOING' || 'DUE' => lifecycle == 'ONGOING',
@@ -3394,7 +3418,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 for (final option in [
                   (
                     'ALL',
-                    'Tất cả (${_schedules.length})',
+                    'Tất cả (${deviceScopedSchedules.length})',
                     Icons.event_note_outlined,
                     const Color(0xFF0284C7),
                   ),
@@ -3436,6 +3460,15 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _compactDropdown(
+                value: effectiveDroneFilter,
+                items: {
+                  'ALL': context.l10n.dtAllDrones,
+                  for (final drone in scheduleDrones) drone: drone,
+                },
+                onChanged: (value) =>
+                    setState(() => _scheduleDroneFilter = value),
+              ),
+              _compactDropdown(
                 value: _schedulePriorityFilter,
                 items: {
                   'ALL': context.l10n.dtPriorityAll,
@@ -3457,6 +3490,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 onSelected: (value) => setState(() => _scheduleSort = value),
               ),
               if (_scheduleSearchController.text.isNotEmpty ||
+                  effectiveDroneFilter != 'ALL' ||
                   _schedulePriorityFilter != 'ALL' ||
                   _scheduleDueFilter != 'ALL')
                 TextButton.icon(
@@ -3712,6 +3746,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     _scheduleSearchController.clear();
     setState(() {
       _scheduleDueFilter = 'ALL';
+      _scheduleDroneFilter = 'ALL';
       _schedulePriorityFilter = 'ALL';
       _scheduleSort = 'DUE';
     });
