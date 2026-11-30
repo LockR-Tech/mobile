@@ -21,6 +21,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/presentation/widget
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_weather_panel.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/customer_drone_incident_card.dart';
+import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_journey_camera_panel.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
@@ -468,6 +469,23 @@ class _TrackingBody extends StatelessWidget {
           onDeclineSurcharge: onDeclineSurcharge,
           isSender: viewerIsBooker,
           beforeRoute: [
+            // F1-G16: camera drone trong lúc bay (link ký có hạn, xem được ở mọi mạng).
+            if (status.stage.isInFlight && int.tryParse(orderId) != null) ...[
+              const SizedBox(height: 16),
+              TourAnchor(
+                'drone-track-camera',
+                child: DroneJourneyCameraPanel(
+                  key: ValueKey('drone-track-camera-$orderId'),
+                  orderId: int.parse(orderId),
+                  service: LockerOpsService(),
+                  onIncidentReported: () async {},
+                  loadCamera: () =>
+                      LockerOpsService().customerDroneCamera(int.parse(orderId)),
+                  allowReport: false,
+                  hideWhenUnavailable: true,
+                ),
+              ),
+            ],
             if (pickup != DronePickupAction.none) ...[
               const SizedBox(height: 16),
               TourAnchor(
