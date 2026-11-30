@@ -76,6 +76,44 @@ void main() {
     expect(settled.needsSurchargePayment, isFalse);
   });
 
+  test('cân tại nhà nặng hơn khai báo: người gửi trả phụ phí để KTV nhận kiện (F1-G15)', () {
+    const owing = DroneDeliveryStatus(
+      status: 'PICKUP_ASSIGNED',
+      paymentStatus: 'UNPAID',
+      totalPrice: 21000,
+      amountDue: 6000,
+      pickup: DronePickupInfo(
+        status: 'ACCEPTED',
+        weighedGrams: 1000,
+        weightSurcharge: 6000,
+      ),
+    );
+    expect(owing.needsPickupSurchargePayment, isTrue);
+    expect(owing.needsSurchargePayment, isTrue);
+    expect(owing.payableAmount, 6000);
+
+    const settled = DroneDeliveryStatus(
+      status: 'PICKUP_ASSIGNED',
+      paymentStatus: 'PAID',
+      totalPrice: 21000,
+      pickup: DronePickupInfo(
+        status: 'ACCEPTED',
+        weighedGrams: 1000,
+        weightSurcharge: 6000,
+      ),
+    );
+    expect(settled.needsPickupSurchargePayment, isFalse);
+    expect(settled.needsSurchargePayment, isFalse);
+
+    // Cân trong sai số: không có phụ phí, không nhắc trả.
+    const withinTolerance = DroneDeliveryStatus(
+      status: 'PICKUP_ASSIGNED',
+      paymentStatus: 'PAID',
+      pickup: DronePickupInfo(status: 'ACCEPTED', weighedGrams: 520),
+    );
+    expect(withinTolerance.needsSurchargePayment, isFalse);
+  });
+
   test('bảng giá drone theo khối lượng và mã niêm phong hệ thống cấp', () {
     final config = BusinessConfig.fromPublicMaps(
       order: {'app.order.drone-weight-step-fee': 3000},

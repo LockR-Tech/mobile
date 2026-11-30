@@ -49,8 +49,11 @@ class _FakeService extends LockerOpsService {
   Future<Map<String, dynamic>> confirmDronePickup(
     int orderId, {
     required String pickupCode,
-    required Map<String, dynamic> pickupPhoto,
+    Map<String, dynamic>? pickupPhoto,
     String? note,
+    required String signerName,
+    required Map<String, dynamic> signature,
+    List<String> anomalies = const [],
   }) async {
     calls.add('confirm $orderId code=$pickupCode');
     return {};
@@ -249,7 +252,7 @@ void main() {
   );
 
   testWidgets(
-    'đang đi lấy hàng: cần đúng 6 số mã lấy hàng và xác nhận kiện đúng khai báo',
+    'đang đi lấy hàng: "Đã lấy hàng" mở checklist tại nhà người gửi (F1-G15)',
     (tester) async {
       await pump(tester, [_order(21, 'ACCEPTED', 'PICKUP_ASSIGNED')]);
 
@@ -262,32 +265,16 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('drone-pickup-done-21')));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('drone-pickup-code-input')),
-        '123',
-      );
-      await tester.tap(find.byKey(const ValueKey('drone-pickup-confirm')));
-      await tester.pumpAndSettle();
-      expect(find.text('Nhập đủ 6 chữ số'), findsOneWidget);
-
-      await tester.enterText(
-        find.byKey(const ValueKey('drone-pickup-code-input')),
-        '123456',
-      );
-      await tester.tap(find.byKey(const ValueKey('drone-pickup-confirm')));
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Cần xác nhận kiện đúng khai báo'),
-        findsOneWidget,
-      );
+      expect(find.text('Kiểm hàng tại nhà người gửi'), findsOneWidget);
+      expect(find.text('1. Cân kiện'), findsOneWidget);
+      expect(find.text('3. Người giao kiện ký xác nhận'), findsOneWidget);
       expect(service.calls, isEmpty);
 
-      await tester.tap(find.byKey(const ValueKey('drone-pickup-matched')));
+      // Quay lại không đổi gì ở server, không nạp lại danh sách.
+      await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('drone-pickup-confirm')));
-      await tester.pumpAndSettle();
-      expect(find.text('Cần chụp ảnh kiện trước khi xác nhận'), findsOneWidget);
-      expect(service.calls, isEmpty);
+      expect(find.text('Đang đi lấy hàng (1)'), findsOneWidget);
+      expect(reloads, 0);
     },
   );
 

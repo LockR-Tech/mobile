@@ -392,6 +392,90 @@ void main() {
       },
     );
 
+    test(
+      'confirmDroneLoading() gửi ảnh nạp kiện và lưu ý cho người vận hành (F1-G15)',
+      () async {
+        adapter.onPost(
+          '/api/drone-technician/drone-orders/21/loading-confirmation',
+          (server) => server.reply(200, apiOk({'orderId': 21})),
+          data: {
+            'payloadWeightGrams': 1450,
+            'parcelMatched': true,
+            'payloadSecured': true,
+            'compartmentLocked': true,
+            'loadingPhoto': {'publicId': 'p1', 'version': 1},
+            'operatorNote': 'Hang de vo',
+          },
+          headers: {'Idempotency-Key': 'load-2'},
+        );
+
+        final result = await service.confirmDroneLoading(
+          21,
+          payloadWeightGrams: 1450,
+          parcelMatched: true,
+          payloadSecured: true,
+          compartmentLocked: true,
+          idempotencyKey: 'load-2',
+          loadingPhoto: {'publicId': 'p1', 'version': 1},
+          operatorNote: '  Hang de vo  ',
+        );
+
+        expect(result['orderId'], 21);
+      },
+    );
+
+    test('weighDronePickup() gửi số cân và ảnh kiện trên cân', () async {
+      adapter.onPost(
+        '/api/drone-technician/drone-orders/21/pickup/weigh',
+        (server) => server.reply(
+          200,
+          apiOk({
+            'orderId': 21,
+            'paymentStatus': 'UNPAID',
+            'pickup': {'weighedGrams': 1000, 'weightSurcharge': 6000},
+          }),
+        ),
+        data: {
+          'weightGrams': 1000,
+          'scalePhoto': {'publicId': 'scale', 'version': 2},
+        },
+      );
+
+      final result = await service.weighDronePickup(
+        21,
+        weightGrams: 1000,
+        scalePhoto: {'publicId': 'scale', 'version': 2},
+      );
+
+      expect(result['paymentStatus'], 'UNPAID');
+    });
+
+    test('confirmDronePickup() gửi chữ ký, người ký và điểm bất thường', () async {
+      adapter.onPost(
+        '/api/drone-technician/drone-orders/21/pickup/confirm',
+        (server) => server.reply(200, apiOk({'orderId': 21})),
+        data: {
+          'pickupCode': '123456',
+          'parcelMatched': true,
+          'note': 'Bang keo bong',
+          'signerName': 'Nguyen Van Gui',
+          'signature': {'publicId': 'sig', 'version': 3},
+          'anomalies': ['BOX_DENTED', 'OTHER'],
+        },
+      );
+
+      final result = await service.confirmDronePickup(
+        21,
+        pickupCode: ' 123456 ',
+        note: 'Bang keo bong',
+        signerName: ' Nguyen Van Gui ',
+        signature: {'publicId': 'sig', 'version': 3},
+        anomalies: ['BOX_DENTED', 'OTHER'],
+      );
+
+      expect(result['orderId'], 21);
+    });
+
     test('launchDroneOrder() posts to launch endpoint', () async {
       adapter.onPost(
         '/api/drone-technician/drone-orders/21/launch',
