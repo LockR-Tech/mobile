@@ -223,7 +223,7 @@ enum DroneDeliveryStage {
         return LucideIcons.circleCheck;
       case DroneDeliveryStage.launching:
       case DroneDeliveryStage.departed:
-        return LucideIcons.planeTakeoff;
+        return LucideIcons.drone;
       case DroneDeliveryStage.enRoute:
       case DroneDeliveryStage.approaching:
         return LucideIcons.navigation;

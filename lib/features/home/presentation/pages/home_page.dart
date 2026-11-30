@@ -802,7 +802,7 @@ class _HomePageState extends ConsumerState<HomePage>
                                       'DELIVERY',
                                     ) ||
                                     rawType.toUpperCase().contains('PARCEL'))
-                                ? LucideIcons.plane
+                                ? LucideIcons.drone
                                 : LucideIcons.box,
                             size: 26,
                             color: isDark
@@ -1317,7 +1317,7 @@ class _HomePageState extends ConsumerState<HomePage>
                     )),
                     TourAnchor('home-util-drone', child: _buildUtilityItem(
                       ctx,
-                      icon: Icons.flight_takeoff_rounded,
+                      icon: LucideIcons.drone,
                       lottieAsset: AppLottieAssets.airplaneBox,
                       label: context.l10n.homeSendDrone,
                       color: const Color(0xFF6366F1),

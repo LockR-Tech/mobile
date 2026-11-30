@@ -6106,8 +6106,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dbTitle => 'Send by drone';
 
   @override
+  String get dbSubtitle => 'Choose pickup, receiving locker & parcel';
+
+  @override
   String get dbIntro =>
-      'After you book and pay, the nearest drone technician collects your parcel and takes it to the drone at the flight locker to load it directly (not into a compartment). The drone then flies to the receiving compartment you chose. The recipient picks up with an opening code sent by email.';
+      'The nearest drone technician collects your parcel, loads it onto the drone and flies it to the compartment you chose. The recipient opens it with a code sent by email.';
 
   @override
   String get dbSuspended =>
@@ -6217,9 +6220,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'I confirm the parcel contains no items prohibited from flight: loose batteries, liquids, flammable or explosive materials, or items banned by law. *';
 
   @override
-  String dbCreateAndPay(Object amount) {
-    return 'Create order and pay $amount';
-  }
+  String get dbCreateAndPay => 'Create order and pay';
 
   @override
   String get dbCreateFree => 'Create order (fee fully covered by offer)';
@@ -6230,8 +6231,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dbChoosePickupHint =>
-      'Choose the pickup point * — use your current location or type/pin it on the map';
+  String get dbPickupHint =>
+      'Use your current location, type an address or pin it on the map';
 
   @override
   String dbLatLngTap(Object lat, Object lng) {

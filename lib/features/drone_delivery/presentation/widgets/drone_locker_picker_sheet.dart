@@ -315,7 +315,7 @@ class _DroneLockerPickerSheetState extends State<_DroneLockerPickerSheet> {
               child: Row(
                 children: [
                   Icon(
-                    Icons.flight_takeoff_rounded,
+                    LucideIcons.drone,
                     color: reason == null && canReceive
                         ? const Color(0xFF4F46E5)
                         : const Color(0xFF94A3B8),

@@ -2,9 +2,12 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/core/config/business_config_provider.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
+import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_booking.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_labels.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_locker_availability.dart';
@@ -16,11 +19,13 @@ import 'package:smart_laundry_locker/features/drone_delivery/presentation/widget
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/loyalty_redeem_toggle.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_form.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_extras.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 
 typedef DroneOrderCreator =
     Future<Map<String, dynamic>> Function(
@@ -165,6 +170,27 @@ class _DroneBookingPageState extends State<DroneBookingPage>
   int _pointsDiscount = 0;
 
   LockerOpsService? _ownService;
+
+  /// Đã bấm đặt mà chưa chọn điểm lấy hàng ⇒ tô đỏ thẻ chọn.
+  bool _pickupMissing = false;
+
+  /// Vị trí từng phần của form — thiếu ở đâu thì cuộn tới đó.
+  final _pickupKey = GlobalKey();
+  final _senderKey = GlobalKey();
+  final _receiverKey = GlobalKey();
+  final _lockerKey = GlobalKey();
+  final _categoryKey = GlobalKey();
+  final _detailKey = GlobalKey();
+  final _declareKey = GlobalKey();
+
+  /// Báo bảng chọn tủ nhận (đang mở, nằm ở route khác) vẽ lại theo dữ liệu mới.
+  final _changed = ValueNotifier<int>(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _changed.value++;
+  }
 
   /// Dựng lười, chỉ khi thật sự gọi API (trong try) — màn mở độc lập vẫn chạy.
   LockerOpsService get _ops =>
@@ -512,6 +538,7 @@ class _DroneBookingPageState extends State<DroneBookingPage>
     _catalogSub?.cancel();
     _slotPoll?.cancel();
     _slotDebounce?.cancel();
+    _changed.dispose();
     for (final controller in [
       _senderName,
       _senderPhone,
@@ -611,7 +638,21 @@ class _DroneBookingPageState extends State<DroneBookingPage>
     SmartDialog.showToast(message);
   }
 
+  /// Báo phần còn thiếu và cuộn tới đúng chỗ đó.
+  void _showMissing(String message, GlobalKey section) {
+    _showMessage(message);
+    final target = section.currentContext;
+    if (target == null) return;
+    FocusScope.of(context).unfocus();
+    Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   DroneContact? _readContact(
+    GlobalKey section,
     String who,
     TextEditingController name,
     TextEditingController phone,
@@ -621,15 +662,15 @@ class _DroneBookingPageState extends State<DroneBookingPage>
     final cleanPhone = phone.text.replaceAll(' ', '');
     final cleanEmail = email.text.trim();
     if (cleanName.isEmpty) {
-      _showMessage(context.l10n.dbEnterName(who));
+      _showMissing(context.l10n.dbEnterName(who), section);
       return null;
     }
     if (!_phonePattern.hasMatch(cleanPhone)) {
-      _showMessage(context.l10n.dbInvalidPhone(who));
+      _showMissing(context.l10n.dbInvalidPhone(who), section);
       return null;
     }
     if (!_emailPattern.hasMatch(cleanEmail)) {
-      _showMessage(context.l10n.dbInvalidEmail(who));
+      _showMissing(context.l10n.dbInvalidEmail(who), section);
       return null;
     }
     return DroneContact(name: cleanName, phone: cleanPhone, email: cleanEmail);
@@ -639,10 +680,12 @@ class _DroneBookingPageState extends State<DroneBookingPage>
   DroneBookingRequest? _readRequest() {
     final pickup = _pickup;
     if (pickup == null) {
-      _showMessage(context.l10n.dbChoosePickup);
+      setState(() => _pickupMissing = true);
+      _showMissing(context.l10n.dbChoosePickup, _pickupKey);
       return null;
     }
     final sender = _readContact(
+      _senderKey,
       context.l10n.dbWhoSender,
       _senderName,
       _senderPhone,
@@ -650,6 +693,7 @@ class _DroneBookingPageState extends State<DroneBookingPage>
     );
     if (sender == null) return null;
     final receiver = _readContact(
+      _receiverKey,
       context.l10n.dbWhoReceiver,
       _receiverName,
       _receiverPhone,
@@ -658,18 +702,16 @@ class _DroneBookingPageState extends State<DroneBookingPage>
     if (receiver == null) return null;
     final destination = _destinationLockerId;
     if (destination == null) {
-      _showMessage(context.l10n.dbChooseReceiverLocker);
+      _showMissing(context.l10n.dbChooseReceiverLocker, _lockerKey);
       return null;
     }
     final availableDroneSlots = _availableDroneSlots[destination];
     if (availableDroneSlots == null) {
-      _showMessage(
-        context.l10n.dbCheckingReceiverBoxes,
-      );
+      _showMissing(context.l10n.dbCheckingReceiverBoxes, _lockerKey);
       return null;
     }
     if (availableDroneSlots == 0) {
-      _showMessage(context.l10n.dbReceiverFull);
+      _showMissing(context.l10n.dbReceiverFull, _lockerKey);
       return null;
     }
     final destinationBox = _destinationBoxId;
@@ -678,12 +720,12 @@ class _DroneBookingPageState extends State<DroneBookingPage>
               (box) => _asInt(box['id']) == destinationBox,
             ) ??
             false)) {
-      _showMessage(context.l10n.dbChooseReceiverBox);
+      _showMissing(context.l10n.dbChooseReceiverBox, _lockerKey);
       return null;
     }
     final category = _category;
     if (category == null) {
-      _showMessage(context.l10n.dbChooseCategory);
+      _showMissing(context.l10n.dbChooseCategory, _categoryKey);
       return null;
     }
 
@@ -696,16 +738,15 @@ class _DroneBookingPageState extends State<DroneBookingPage>
     if (sizeTexts.any((text) => text.isNotEmpty)) {
       final parsed = sizeTexts.map(int.tryParse).toList();
       if (parsed.any((value) => value == null || value <= 0)) {
-        _showMessage(
-          context.l10n.dbSizeAllOrNone,
-        );
+        _showMissing(context.l10n.dbSizeAllOrNone, _detailKey);
         return null;
       }
       size = parsed.cast<int>();
       final bay = businessConfig.droneMaxParcelSizeCm;
       if (!droneParcelFits(size, bay)) {
-        _showMessage(
+        _showMissing(
           context.l10n.dbTooLarge(bay[0], bay[1], bay[2]),
+          _detailKey,
         );
         return null;
       }
@@ -716,14 +757,17 @@ class _DroneBookingPageState extends State<DroneBookingPage>
       declaredValue = int.tryParse(valueText);
       if (declaredValue == null ||
           declaredValue > businessConfig.droneMaxDeclaredValue) {
-        _showMessage(
-          context.l10n.dbMaxValue(fmtPrice(businessConfig.droneMaxDeclaredValue)),
+        _showMissing(
+          context.l10n.dbMaxValue(
+            fmtPrice(businessConfig.droneMaxDeclaredValue),
+          ),
+          _detailKey,
         );
         return null;
       }
     }
     if (!_declared) {
-      _showMessage(context.l10n.dbConfirmNoProhibited);
+      _showMissing(context.l10n.dbConfirmNoProhibited, _declareKey);
       return null;
     }
     final note = _pickupNote.text.trim();
@@ -811,417 +855,590 @@ class _DroneBookingPageState extends State<DroneBookingPage>
 
   // ------------------------------------------------------------------ UI
 
+  bool get _canSubmit =>
+      !businessConfig.droneFlightsSuspended &&
+      _quoteProblem == null &&
+      _quote?.weatherSafe != false;
+
   @override
   Widget build(BuildContext context) {
-    final suspended = businessConfig.droneFlightsSuspended;
-    final fee =
-        _quote?.fee ?? businessConfig.droneDeliveryFeeFor(_selectedWeight);
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8FB),
-      appBar: AppBar(title: Text(context.l10n.dbTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          _Notice(
-            icon: Icons.info_outline,
-            color: Color(0xFF4F46E5),
-            background: Color(0xFFEEF2FF),
-            text:
-                context.l10n.dbIntro,
-          ),
-          if (suspended) ...[
-            const SizedBox(height: 12),
-            _Notice(
-              icon: Icons.cloud_off_outlined,
-              color: Color(0xFFB45309),
-              background: Color(0xFFFEF3C7),
-              text:
-                  context.l10n.dbSuspended,
-            ),
-          ],
-          TourAnchor(
-            'drone-book-pickup',
-            child: _section(context.l10n.dbPickupAt, Icons.home_outlined, [
-            TourAnchor(
-              'drone-book-pickup-tile',
-              child: _PickupTile(pickup: _pickup, onTap: _choosePickup),
-            ),
-            const SizedBox(height: 10),
-            _field(
-              'drone-pickup-note',
-              _pickupNote,
-              context.l10n.dbTechInstructions,
-              hint: context.l10n.dbTechInstructionsHint,
-              maxLines: 2,
-            ),
-          ]),
-          ),
-          TourAnchor(
-            'drone-book-sender',
-            child: _section(context.l10n.recvSender, Icons.person_outline, [
-            _field('drone-sender-name', _senderName, context.l10n.dbSenderName),
-            const SizedBox(height: 10),
-            _field(
-              'drone-sender-phone',
-              _senderPhone,
-              context.l10n.dbSenderPhone,
-              keyboard: TextInputType.phone,
-            ),
-            const SizedBox(height: 10),
-            _field(
-              'drone-sender-email',
-              _senderEmail,
-              context.l10n.dbSenderEmail,
-              keyboard: TextInputType.emailAddress,
-            ),
-          ]),
-          ),
-          TourAnchor(
-            'drone-book-receiver',
-            child: _section(context.l10n.ordRecipient, Icons.person_pin_circle_outlined, [
-            _field('drone-receiver-name', _receiverName, context.l10n.dbReceiverName),
-            const SizedBox(height: 10),
-            _field(
-              'drone-receiver-phone',
-              _receiverPhone,
-              context.l10n.dbReceiverPhone,
-              keyboard: TextInputType.phone,
-            ),
-            const SizedBox(height: 10),
-            _field(
-              'drone-receiver-email',
-              _receiverEmail,
-              context.l10n.dbReceiverEmail,
-              keyboard: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.l10n.dbEmailInfo,
-              style: TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              key: const ValueKey('drone-destination-locker'),
-              initialValue: _destinationLockerId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: context.l10n.dbReceiverLockerField,
-                prefixIcon: Icon(Icons.location_on_outlined),
-                border: OutlineInputBorder(),
-                filled: true,
-                fillColor: Colors.white,
-              ),
-              hint: Text(
-                _loadingDestinations
-                    ? context.l10n.dbLoadingLockers
-                    : _destinations.isEmpty
-                    ? context.l10n.dbNoLockersInSystem
-                    : context.l10n.dbChooseReceiverLocker,
-              ),
-              items: [
-                for (final locker in _destinations)
-                  DropdownMenuItem<int>(
-                    value: _asInt(locker['id']),
-                    enabled:
-                        _canReceiveDrone(locker) &&
-                        (_availableDroneSlots[_asInt(locker['id'])] ?? 0) > 0,
-                    child: Text(
-                      '${locker['name'] ?? locker['code'] ?? context.l10n.lockerHash('${locker['id']}')} · '
-                      '${_destinationUnavailableReason(locker)}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              onChanged: _loadingDestinations
-                  ? null
-                  : (value) {
-                      setState(() {
-                        _destinationLockerId = value;
-                        _destinationBoxId = null;
-                      });
-                      _refreshQuote();
-                    },
-            ),
-            if (_destinationLockerId != null) ...[
-              const SizedBox(height: 10),
-              DropdownButtonFormField<int>(
-                key: const ValueKey('drone-destination-box'),
-                initialValue: _destinationBoxId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: context.l10n.dbReceiverBoxField,
-                  prefixIcon: Icon(Icons.grid_view_rounded),
-                  border: OutlineInputBorder(),
-                  filled: true,
-                  fillColor: Colors.white,
-                ),
-                hint: Text(_destinationBoxHint()),
-                items: [
-                  for (final box
-                      in _availableDroneBoxes[_destinationLockerId] ?? const [])
-                    if (_asInt(box['id']) != null)
-                      DropdownMenuItem<int>(
-                        value: _asInt(box['id']),
-                        child: Text(context.l10n.boxNumberLabel(box['boxNumber'] ?? box['id'])),
+      backgroundColor: AISLShadcnTheme.navySurface,
+      body: BrandHeroScaffold(
+        header: (progress) => BrandHeroHeader(
+          art: HeroArt.drone,
+          title: context.l10n.dbTitle,
+          subtitle: context.l10n.dbSubtitle,
+          collapseProgress: progress,
+        ),
+        // Không dùng ListView: ô mã giảm giá, điểm thưởng giữ lựa chọn trong state của mình,
+        // cuộn khuất mà bị tháo ra là mất.
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children:
+                [
+                      _intro(),
+                      _pickupSection(),
+                      _senderSection(),
+                      _receiverSection(),
+                      _parcelSection(),
+                      _feeSection(),
+                      // Mã giảm giá kiểm theo tủ gửi ⇒ chỉ mở khi đã biết drone cất cánh ở đâu.
+                      OpsReveal(
+                        child: switch (_quote) {
+                          final quote? => _offersSection(quote),
+                          null => null,
+                        },
                       ),
-                ],
-                onChanged: (value) => setState(() => _destinationBoxId = value),
-              ),
-            ],
-            if (_selectedDestination case final locker?) ...[
-              const SizedBox(height: 6),
-              Text(
-                _canReceiveDrone(locker)
-                    ? context.l10n.dbFreeReceiverBoxes(
-                          _availableDroneSlots[_destinationLockerId] ??
-                              context.l10n.dbChecking,
-                        )
-                      : context.l10n.dbLockerCantReceive(
-                          _destinationUnavailableReason(locker).toLowerCase(),
-                        ),
-                key: const ValueKey('drone-destination-availability'),
-                style: TextStyle(
-                  fontSize: 12,
-                  color:
-                      _canReceiveDrone(locker) &&
-                          (_availableDroneSlots[_destinationLockerId] ?? 1) > 0
-                      ? const Color(0xFF15803D)
-                      : const Color(0xFFDC2626),
-                ),
-              ),
-            ],
-          ]),
+                      _declareSection(),
+                    ]
+                    .animate(interval: 40.ms)
+                    .fadeIn(duration: 250.ms)
+                    .slideY(begin: 0.06, curve: Curves.easeOutCubic),
           ),
-          TourAnchor(
-            'drone-book-parcel',
-            child: _section(context.l10n.ordParcel, Icons.inventory_2_outlined, [
-            Text(
-              context.l10n.dbWeightField(
-                droneWeightShortLabel(businessConfig.droneMaxPayloadWeightGrams),
-              ),
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final grams in businessConfig.droneWeightChoices)
-                  ChoiceChip(
-                    key: ValueKey('drone-weight-$grams'),
-                    label: Text(droneWeightShortLabel(grams)),
-                    selected: grams == _selectedWeight,
-                    onSelected: (_) {
-                      setState(() => _weightGrams = grams);
-                      _refreshQuote();
-                    },
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.l10n.dbWeightHint(businessConfig.droneWeightToleranceGrams),
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              context.l10n.dbCategoryField,
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final entry in droneParcelCategories.entries)
-                  ChoiceChip(
-                    key: ValueKey('drone-category-${entry.key}'),
-                    label: Text(entry.value),
-                    selected: entry.key == _category,
-                    onSelected: (_) => setState(() => _category = entry.key),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _field(
-              'drone-description',
-              _description,
-              context.l10n.dbDescriptionField,
-              maxLines: 2,
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _field(
-                    'drone-parcel-length',
-                    _length,
-                    context.l10n.dbLength,
-                    suffix: 'cm',
-                    keyboard: TextInputType.number,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _field(
-                    'drone-parcel-width',
-                    _width,
-                    context.l10n.dbWidth,
-                    suffix: 'cm',
-                    keyboard: TextInputType.number,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _field(
-                    'drone-parcel-height',
-                    _height,
-                    context.l10n.dbHeight,
-                    suffix: 'cm',
-                    keyboard: TextInputType.number,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.l10n.dbSizeHint(businessConfig.droneMaxParcelSizeCm.join(' × ')),
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-            const SizedBox(height: 10),
-            _field(
-              'drone-parcel-value',
-              _value,
-              context.l10n.dbDeclaredValueField,
-              suffix: 'đ',
-              keyboard: TextInputType.number,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.l10n.dbDeclaredValueHint(fmtPrice(businessConfig.droneMaxDeclaredValue)),
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-            Row(
-              children: [
-                Expanded(child: Text(context.l10n.parcelFragile)),
-                Switch(
-                  key: const ValueKey('drone-parcel-fragile'),
-                  value: _fragile,
-                  onChanged: (value) => setState(() => _fragile = value),
-                ),
-              ],
-            ),
-          ]),
-          ),
-          TourAnchor(
-            'drone-book-fee',
-            child: _section(context.l10n.dbRouteAndFee, Icons.route_outlined, [
-            _QuotePanel(
-              quote: _quote,
-              quoting: _quoting,
-              problem: _quoteProblem,
-              ready: _pickup != null && _destinationLockerId != null,
-              fee: fee,
-              onRefresh: _quoting ? null : _refreshQuote,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              dronePickupPolicyText(businessConfig),
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-            if (businessConfig.droneUnpaidCancelMinutes > 0) ...[
-              const SizedBox(height: 4),
-              Text(
-                context.l10n.dbAutoCancel(businessConfig.droneUnpaidCancelMinutes),
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-            ],
-          ]),
-          ),
-          // Mã giảm giá kiểm theo tủ gửi ⇒ chỉ mở khi đã biết drone cất cánh ở đâu.
-          if (_quote != null)
-            TourAnchor('drone-book-offers', child: _offersSection(_quote!)),
-          const SizedBox(height: 8),
-          TourAnchor(
-            'drone-book-declare',
-            child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Checkbox(
-                key: const ValueKey('drone-prohibited-declaration'),
-                value: _declared,
-                onChanged: (value) =>
-                    setState(() => _declared = value ?? false),
-              ),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _declared = !_declared),
-                  child: Padding(
-                    padding: EdgeInsets.only(top: 12),
-                    child: Text(
-                      context.l10n.dbNoProhibitedCheckbox,
-                      style: TextStyle(fontSize: 12.5),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            ),
-          ),
-        ],
+        ),
       ),
-      // Nút đặt đơn luôn ở đáy màn: không phải kéo hết form mới thấy.
-      bottomNavigationBar: _StickyActionBar(
+      bottomNavigationBar: OpsBottomBar(
         child: TourAnchor(
           'drone-book-submit',
-          child: FilledButton.icon(
-          key: const ValueKey('drone-submit'),
-          onPressed:
-              _submitting ||
-                  suspended ||
-                  _quoteProblem != null ||
-                  _quote?.weatherSafe == false
-              ? null
-              : _submit,
-          style: FilledButton.styleFrom(
-            backgroundColor: opsPrimary,
-            padding: const EdgeInsets.symmetric(vertical: 15),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          icon: _submitting
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Icon(Icons.send_rounded, size: 18),
-          label: Text(
-            _netFee > 0
-                ? context.l10n.dbCreateAndPay(fmtPrice(_netFee))
-                : context.l10n.dbCreateFree,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _priceCard(),
+              const SizedBox(height: 16),
+              OpsPrimaryButton(
+                key: const ValueKey('drone-submit'),
+                label: _netFee > 0
+                    ? context.l10n.dbCreateAndPay
+                    : context.l10n.dbCreateFree,
+                icon: LucideIcons.drone,
+                loading: _submitting,
+                onPressed: _canSubmit ? _submit : null,
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  /// Mã giảm giá (theo tủ gửi) + điểm thưởng + tạm tính sau giảm.
-  Widget _offersSection(DroneQuote quote) {
-    final fee = _fee;
-    return _section(context.l10n.commonOffers, Icons.local_offer_outlined, [
+  Widget _priceCard() => OpsPriceCard(
+    caption:
+        '${typeLabel('DRONE_DELIVERY')} · ${droneWeightShortLabel(_selectedWeight)}',
+    total: _netFee,
+    original: _fee,
+    totalKey: const ValueKey('drone-net-fee'),
+    lines: [
+      if (_discount > 0)
+        (
+          text: _promoCode == null
+              ? context.l10n.rentDiscountValue(fmtPrice(_discount))
+              : '${context.l10n.rentDiscountValue(fmtPrice(_discount))} ($_promoCode)',
+          color: const Color(0xFF86EFAC),
+        ),
+      if (_pointsDiscount > 0)
+        (
+          text: context.l10n.rentPointsValue(
+            loyaltyPointsDiscountText(_pointsToUse, _pointsDiscount),
+          ),
+          color: const Color(0xFFFDE68A),
+        ),
+    ],
+  );
+
+  Widget _intro() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      OpsBanner(text: context.l10n.dbIntro, icon: LucideIcons.drone),
+      OpsReveal(
+        child: businessConfig.droneFlightsSuspended
+            ? Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: OpsBanner(
+                  tone: OpsBannerTone.warning,
+                  icon: LucideIcons.cloudOff,
+                  text: context.l10n.dbSuspended,
+                ),
+              )
+            : null,
+      ),
+    ],
+  );
+
+  Widget _pickupSection() {
+    final pickup = _pickup;
+    final missing = pickup == null && _pickupMissing;
+    return TourAnchor(
+      'drone-book-pickup',
+      child: _section(_pickupKey, [
+        OpsSectionLabel(
+          '${context.l10n.dbPickupAt} *',
+          icon: LucideIcons.house,
+        ),
+        TourAnchor(
+          'drone-book-pickup-tile',
+          child: OpsPickTile(
+            key: const ValueKey('drone-pickup-location'),
+            icon: pickup == null
+                ? LucideIcons.mapPinPlus
+                : LucideIcons.mapPinHouse,
+            title: pickup?.address ?? context.l10n.dbChoosePickup,
+            titleLines: 2,
+            subtitle: pickup == null
+                ? context.l10n.dbPickupHint
+                : context.l10n.dbLatLngTap(
+                    pickup.latitude.toStringAsFixed(5),
+                    pickup.longitude.toStringAsFixed(5),
+                  ),
+            accent: missing ? const Color(0xFFDC2626) : opsPrimary,
+            borderColor: missing
+                ? const Color(0xFFDC2626)
+                : pickup == null
+                ? opsBorder
+                : opsPrimary,
+            onTap: _choosePickup,
+          ),
+        ),
+        const SizedBox(height: 10),
+        OpsFieldGroup(
+          children: [
+            OpsField(
+              fieldKey: const ValueKey('drone-pickup-note'),
+              controller: _pickupNote,
+              icon: LucideIcons.pencil,
+              label: context.l10n.dbTechInstructions,
+              hint: context.l10n.dbTechInstructionsHint,
+              maxLines: 2,
+            ),
+          ],
+        ),
+      ]),
+    );
+  }
+
+  Widget _senderSection() => TourAnchor(
+    'drone-book-sender',
+    child: _section(_senderKey, [
+      OpsSectionLabel(context.l10n.recvSender, icon: LucideIcons.userRound),
+      OpsFieldGroup(
+        children: [
+          OpsField(
+            fieldKey: const ValueKey('drone-sender-name'),
+            controller: _senderName,
+            icon: LucideIcons.user,
+            label: context.l10n.dbSenderName,
+            textInputAction: TextInputAction.next,
+          ),
+          OpsField(
+            fieldKey: const ValueKey('drone-sender-phone'),
+            controller: _senderPhone,
+            icon: LucideIcons.phone,
+            label: context.l10n.dbSenderPhone,
+            keyboard: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+          ),
+          OpsField(
+            fieldKey: const ValueKey('drone-sender-email'),
+            controller: _senderEmail,
+            icon: LucideIcons.mail,
+            label: context.l10n.dbSenderEmail,
+            keyboard: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+          ),
+        ],
+      ),
+    ]),
+  );
+
+  Widget _receiverSection() {
+    final locker = _selectedDestination;
+    return TourAnchor(
+      'drone-book-receiver',
+      child: _section(_receiverKey, [
+        OpsSectionLabel(
+          context.l10n.ordRecipient,
+          icon: LucideIcons.userRoundCheck,
+        ),
+        OpsFieldGroup(
+          children: [
+            OpsField(
+              fieldKey: const ValueKey('drone-receiver-name'),
+              controller: _receiverName,
+              icon: LucideIcons.user,
+              label: context.l10n.dbReceiverName,
+              textInputAction: TextInputAction.next,
+            ),
+            OpsField(
+              fieldKey: const ValueKey('drone-receiver-phone'),
+              controller: _receiverPhone,
+              icon: LucideIcons.phone,
+              label: context.l10n.dbReceiverPhone,
+              keyboard: TextInputType.phone,
+              textInputAction: TextInputAction.next,
+            ),
+            OpsField(
+              fieldKey: const ValueKey('drone-receiver-email'),
+              controller: _receiverEmail,
+              icon: LucideIcons.mail,
+              label: context.l10n.dbReceiverEmail,
+              keyboard: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+            ),
+          ],
+        ),
+        OpsHint(context.l10n.dbEmailInfo),
+        const SizedBox(height: 20),
+        OpsSectionLabel(
+          context.l10n.dbReceiverLockerField,
+          key: _lockerKey,
+          icon: LucideIcons.warehouse,
+        ),
+        OpsPickTile(
+          key: const ValueKey('drone-destination-locker'),
+          icon: LucideIcons.warehouse,
+          title: locker != null
+              ? _lockerName(locker)
+              : _loadingDestinations
+              ? context.l10n.dbLoadingLockers
+              : _destinations.isEmpty
+              ? context.l10n.dbNoLockersInSystem
+              : context.l10n.dbChooseReceiverLocker,
+          subtitle: locker == null
+              ? context.l10n.pickerTapToChange
+              : _lockerAddress(locker) ?? context.l10n.pickerTapToChange,
+          trailing: LucideIcons.chevronDown,
+          borderColor: locker != null && _canReceiveDrone(locker)
+              ? opsPrimary
+              : opsBorder,
+          onTap: _loadingDestinations || _destinations.isEmpty
+              ? null
+              : _pickDestination,
+        ),
+        if (locker != null)
+          OpsHint(
+            _canReceiveDrone(locker)
+                ? context.l10n.dbFreeReceiverBoxes(
+                    _availableDroneSlots[_destinationLockerId] ??
+                        context.l10n.dbChecking,
+                  )
+                : context.l10n.dbLockerCantReceive(
+                    _destinationUnavailableReason(locker).toLowerCase(),
+                  ),
+            textKey: const ValueKey('drone-destination-availability'),
+            color:
+                _canReceiveDrone(locker) &&
+                    (_availableDroneSlots[_destinationLockerId] ?? 1) > 0
+                ? const Color(0xFF15803D)
+                : const Color(0xFFDC2626),
+          ),
+        OpsReveal(
+          child: _destinationLockerId == null
+              ? null
+              : Column(
+                  key: const ValueKey('drone-destination-box'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 20),
+                    OpsSectionLabel(
+                      context.l10n.dbReceiverBoxField,
+                      icon: LucideIcons.drone,
+                    ),
+                    _boxPicker(),
+                  ],
+                ),
+        ),
+      ]),
+    );
+  }
+
+  /// Các ô drone đang trống của tủ nhận — chạm để chọn.
+  Widget _boxPicker() {
+    final boxes = [
+      for (final box in _availableDroneBoxes[_destinationLockerId] ?? const [])
+        if (_asInt(box['id']) != null) box,
+    ];
+    if (boxes.isEmpty) return OpsHint(_destinationBoxHint());
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 10.0;
+        final width = (constraints.maxWidth - 2 * gap) / 3;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final box in boxes)
+              SizedBox(
+                width: width,
+                child: _BoxCard(
+                  key: ValueKey('drone-box-${box['id']}'),
+                  label: context.l10n.boxNumberLabel(
+                    box['boxNumber'] ?? box['id'],
+                  ),
+                  selected: _asInt(box['id']) == _destinationBoxId,
+                  onTap: () =>
+                      setState(() => _destinationBoxId = _asInt(box['id'])),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  static String _lockerName(Map<String, dynamic> locker) =>
+      '${locker['name'] ?? locker['code'] ?? L10n.current.lockerHash('${locker['id']}')}';
+
+  static String? _lockerAddress(Map<String, dynamic> locker) {
+    final address = '${locker['address'] ?? ''}'.trim();
+    return address.isEmpty ? null : address;
+  }
+
+  /// Mọi tủ trong hệ thống; tủ chưa nhận được drone hiện mờ kèm lý do. Danh sách vẽ lại khi số ô
+  /// trống đổi trong lúc bảng đang mở.
+  Future<void> _pickDestination() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheet) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheet).height * 0.75,
+          ),
+          child: ListenableBuilder(
+            listenable: _changed,
+            builder: (sheet, _) => ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    sheet.l10n.dbChooseReceiverLocker,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      color: opsDark,
+                    ),
+                  ),
+                ),
+                for (final locker in _destinations)
+                  _DestinationTile(
+                    key: ValueKey('drone-locker-option-${locker['id']}'),
+                    name: _lockerName(locker),
+                    address: _lockerAddress(locker),
+                    reason: _destinationUnavailableReason(locker),
+                    enabled:
+                        _canReceiveDrone(locker) &&
+                        (_availableDroneSlots[_asInt(locker['id'])] ?? 0) > 0,
+                    selected: _asInt(locker['id']) == _destinationLockerId,
+                    onTap: () => Navigator.pop(sheet, _asInt(locker['id'])),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted || picked == _destinationLockerId) return;
+    setState(() {
+      _destinationLockerId = picked;
+      _destinationBoxId = null;
+    });
+    _refreshQuote();
+  }
+
+  static const _categoryIcons = <String, IconData>{
+    'DOCUMENT': LucideIcons.fileText,
+    'FOOD': LucideIcons.utensils,
+    'CLOTHING': LucideIcons.shirt,
+    'ELECTRONICS': LucideIcons.cpu,
+    'COSMETICS': LucideIcons.sparkles,
+  };
+
+  Widget _parcelSection() => TourAnchor(
+    'drone-book-parcel',
+    child: _section(null, [
+      OpsSectionLabel(
+        context.l10n.dbWeightField(
+          droneWeightShortLabel(businessConfig.droneMaxPayloadWeightGrams),
+        ),
+        icon: LucideIcons.weight,
+      ),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final grams in businessConfig.droneWeightChoices)
+            OpsChoiceChip(
+              key: ValueKey('drone-weight-$grams'),
+              label: droneWeightShortLabel(grams),
+              selected: grams == _selectedWeight,
+              onSelected: () {
+                setState(() => _weightGrams = grams);
+                _refreshQuote();
+              },
+            ),
+        ],
+      ),
+      OpsHint(
+        context.l10n.dbWeightHint(businessConfig.droneWeightToleranceGrams),
+      ),
+      const SizedBox(height: 20),
+      OpsSectionLabel(
+        context.l10n.dbCategoryField,
+        key: _categoryKey,
+        icon: LucideIcons.shapes,
+      ),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final entry in droneParcelCategories.entries)
+            OpsChoiceChip(
+              key: ValueKey('drone-category-${entry.key}'),
+              icon: _categoryIcons[entry.key] ?? LucideIcons.package,
+              label: entry.value,
+              selected: entry.key == _category,
+              onSelected: () => setState(() => _category = entry.key),
+            ),
+        ],
+      ),
+      const SizedBox(height: 20),
+      OpsSectionLabel(
+        context.l10n.ordParcel,
+        key: _detailKey,
+        icon: LucideIcons.package,
+      ),
+      OpsFieldGroup(
+        children: [
+          OpsField(
+            fieldKey: const ValueKey('drone-description'),
+            controller: _description,
+            icon: LucideIcons.pencil,
+            label: context.l10n.dbDescriptionField,
+            maxLines: 2,
+          ),
+          OpsField(
+            fieldKey: const ValueKey('drone-parcel-value'),
+            controller: _value,
+            icon: LucideIcons.banknote,
+            label: context.l10n.dbDeclaredValueField,
+            suffix: 'đ',
+            keyboard: TextInputType.number,
+          ),
+        ],
+      ),
+      OpsHint(
+        context.l10n.dbDeclaredValueHint(
+          fmtPrice(businessConfig.droneMaxDeclaredValue),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          for (final (index, (key, controller, label)) in [
+            ('drone-parcel-length', _length, context.l10n.dbLength),
+            ('drone-parcel-width', _width, context.l10n.dbWidth),
+            ('drone-parcel-height', _height, context.l10n.dbHeight),
+          ].indexed) ...[
+            if (index > 0) const SizedBox(width: 8),
+            Expanded(
+              child: OpsFieldGroup(
+                children: [
+                  OpsField(
+                    fieldKey: ValueKey(key),
+                    controller: controller,
+                    label: label,
+                    suffix: 'cm',
+                    keyboard: TextInputType.number,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+      OpsHint(
+        context.l10n.dbSizeHint(
+          businessConfig.droneMaxParcelSizeCm.join(' × '),
+        ),
+      ),
+      const SizedBox(height: 10),
+      _ToggleCard(
+        active: _fragile,
+        onTap: () => setState(() => _fragile = !_fragile),
+        child: Row(
+          children: [
+            Icon(
+              LucideIcons.wine,
+              size: 18,
+              color: _fragile ? opsPrimary : opsMutedText,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                context.l10n.parcelFragile,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: opsDark,
+                ),
+              ),
+            ),
+            Switch(
+              key: const ValueKey('drone-parcel-fragile'),
+              value: _fragile,
+              activeTrackColor: opsPrimary,
+              onChanged: (value) => setState(() => _fragile = value),
+            ),
+          ],
+        ),
+      ),
+    ]),
+  );
+
+  Widget _feeSection() => TourAnchor(
+    'drone-book-fee',
+    child: _section(null, [
+      OpsSectionLabel(context.l10n.dbRouteAndFee, icon: LucideIcons.route),
+      AnimatedSize(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: _QuotePanel(
+          quote: _quote,
+          quoting: _quoting,
+          problem: _quoteProblem,
+          ready: _pickup != null && _destinationLockerId != null,
+          fee: _fee,
+          onRefresh: _quoting ? null : _refreshQuote,
+        ),
+      ),
+      OpsHint(dronePickupPolicyText(businessConfig)),
+      if (businessConfig.droneUnpaidCancelMinutes > 0)
+        OpsHint(
+          context.l10n.dbAutoCancel(businessConfig.droneUnpaidCancelMinutes),
+        ),
+    ]),
+  );
+
+  /// Mã giảm giá (theo tủ gửi) + điểm thưởng; tạm tính sau giảm ở thanh giá đáy màn.
+  Widget _offersSection(DroneQuote quote) => TourAnchor(
+    'drone-book-offers',
+    child: _section(null, [
+      OpsSectionLabel(context.l10n.commonOffers, icon: LucideIcons.ticket),
       if (businessConfig.maxVouchersPerOrder > 0) ...[
         PromoCodeField(
           // Đổi tủ gửi ⇒ ô mã làm lại từ đầu (mã cũ kiểm theo tủ cũ).
           key: ValueKey('drone-promo-${quote.sourceLockerId}'),
-          orderTotal: fee,
+          orderTotal: _fee,
           lockerId: quote.sourceLockerId,
           service: widget.service,
           onChanged: (discount, code) => setState(() {
@@ -1229,12 +1446,8 @@ class _DroneBookingPageState extends State<DroneBookingPage>
             _promoCode = code;
           }),
         ),
-        const SizedBox(height: 6),
-        Text(
-          context.l10n.dbLockerCodeOnly(quote.sourceLockerName),
-          style: const TextStyle(fontSize: 12, color: Colors.black54),
-        ),
-        const SizedBox(height: 12),
+        OpsHint(context.l10n.dbLockerCodeOnly(quote.sourceLockerName)),
+        const SizedBox(height: 10),
       ],
       LoyaltyRedeemToggle(
         orderTotal: _feeAfterVoucher,
@@ -1244,192 +1457,230 @@ class _DroneBookingPageState extends State<DroneBookingPage>
           _pointsDiscount = discount;
         }),
       ),
-      if (_discount > 0 || _pointsDiscount > 0) ...[
-        const SizedBox(height: 10),
-        OpsInfoRow(
-          icon: Icons.flight_takeoff,
-          label: context.l10n.ddDroneFee,
-          value: fmtPrice(fee),
-        ),
-        if (_discount > 0)
-          OpsInfoRow(
-            icon: Icons.local_offer_outlined,
-            label: context.l10n.commonDiscountCode,
-            value: _promoCode == null
-                ? '-${fmtPrice(_discount)}'
-                : '-${fmtPrice(_discount)} ($_promoCode)',
-            valueColor: const Color(0xFF15803D),
-          ),
-        if (_pointsDiscount > 0)
-          OpsInfoRow(
-            icon: Icons.auto_awesome_outlined,
-            label: context.l10n.commonRewardPoints,
-            value: loyaltyPointsDiscountText(_pointsToUse, _pointsDiscount),
-            valueColor: const Color(0xFF15803D),
-          ),
-        OpsInfoRow(
-          key: const ValueKey('drone-net-fee'),
-          icon: Icons.payments_outlined,
-          label: context.l10n.commonSubtotal,
-          value: fmtPrice(_netFee),
-          valueColor: opsDark,
-        ),
-      ],
-    ]);
-  }
+    ]),
+  );
 
-  Widget _section(String title, IconData icon, List<Widget> children) =>
-      Padding(
-        padding: const EdgeInsets.only(top: 14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 18, color: opsPrimary),
-                  const SizedBox(width: 8),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                    ),
-                  ),
-                ],
+  Widget _declareSection() => TourAnchor(
+    'drone-book-declare',
+    child: _section(_declareKey, [
+      _ToggleCard(
+        active: _declared,
+        padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+        onTap: () => setState(() => _declared = !_declared),
+        child: Row(
+          children: [
+            Checkbox(
+              key: const ValueKey('drone-prohibited-declaration'),
+              value: _declared,
+              activeColor: opsPrimary,
+              side: const BorderSide(color: opsMutedText, width: 1.6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(5),
               ),
-              const SizedBox(height: 12),
-              ...children,
-            ],
-          ),
+              onChanged: (value) => setState(() => _declared = value ?? false),
+            ),
+            const SizedBox(width: 2),
+            Expanded(
+              child: Text(
+                context.l10n.dbNoProhibitedCheckbox,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  fontWeight: FontWeight.w500,
+                  color: opsDark,
+                ),
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    ]),
+  );
 
-  Widget _field(
-    String key,
-    TextEditingController controller,
-    String label, {
-    String? hint,
-    String? suffix,
-    TextInputType? keyboard,
-    int maxLines = 1,
-  }) => TextField(
-    key: ValueKey(key),
-    controller: controller,
-    keyboardType: keyboard,
-    maxLines: maxLines,
-    decoration: InputDecoration(
-      labelText: label,
-      hintText: hint,
-      suffixText: suffix,
-      isDense: true,
-      border: const OutlineInputBorder(),
+  Widget _section(Key? key, List<Widget> children) => Padding(
+    key: key,
+    padding: const EdgeInsets.only(top: 20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
     ),
   );
 }
 
-class _Notice extends StatelessWidget {
-  const _Notice({
-    required this.icon,
-    required this.color,
-    required this.background,
-    required this.text,
+/// Thẻ một ô drone trống — cùng kiểu thẻ "Loại ô" của Thuê tủ.
+class _BoxCard extends StatelessWidget {
+  const _BoxCard({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    super.key,
   });
 
-  final IconData icon;
-  final Color color;
-  final Color background;
-  final String text;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: background,
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(fontSize: 12.5, color: color, height: 1.35),
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFEFF4F8) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? opsPrimary : opsBorder,
+            width: selected ? 1.8 : 1,
           ),
         ),
-      ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  LucideIcons.drone,
+                  size: 22,
+                  color: selected ? opsPrimary : opsMutedText,
+                ),
+                const Spacer(),
+                AnimatedOpacity(
+                  opacity: selected ? 1 : 0,
+                  duration: const Duration(milliseconds: 160),
+                  child: const Icon(
+                    LucideIcons.circleCheck,
+                    size: 18,
+                    color: opsPrimary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: selected ? opsPrimary : opsDark,
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }
 
-/// Điểm lấy hàng đã chọn (hoặc lời mời chọn) — chạm để mở bản đồ.
-class _PickupTile extends StatelessWidget {
-  const _PickupTile({required this.pickup, required this.onTap});
+/// Một tủ trong bảng chọn tủ nhận.
+class _DestinationTile extends StatelessWidget {
+  const _DestinationTile({
+    required this.name,
+    required this.address,
+    required this.reason,
+    required this.enabled,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
 
-  final PickupLocation? pickup;
+  final String name;
+  final String? address;
+
+  /// Số ô trống, hoặc vì sao chưa nhận được.
+  final String reason;
+  final bool enabled;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final pickup = this.pickup;
-    return InkWell(
-      key: const ValueKey('drone-pickup-location'),
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: pickup == null ? const Color(0xFFDC2626) : opsPrimary,
-          ),
+    const faded = Color(0xFF94A3B8);
+    return ListTile(
+      enabled: enabled,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      leading: CircleAvatar(
+        backgroundColor: enabled
+            ? opsPrimary.withValues(alpha: 0.10)
+            : const Color(0xFFF1F5F9),
+        child: Icon(
+          LucideIcons.drone,
+          size: 18,
+          color: enabled ? opsPrimary : faded,
         ),
-        child: Row(
-          children: [
-            Icon(
-              pickup == null
-                  ? Icons.add_location_alt_outlined
-                  : Icons.location_on,
-              color: pickup == null ? const Color(0xFFDC2626) : opsPrimary,
+      ),
+      title: Text(
+        name,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: enabled ? opsDark : faded,
+        ),
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (address != null)
+            Text(address!, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(
+            reason,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: enabled
+                  ? const Color(0xFF15803D)
+                  : const Color(0xFFB91C1C),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: pickup == null
-                  ? Text(
-                      context.l10n.dbChoosePickupHint,
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          pickup.address,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          context.l10n.dbLatLngTap(
-                    pickup.latitude.toStringAsFixed(5),
-                    pickup.longitude.toStringAsFixed(5),
-                  ),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-            ),
-            const Icon(Icons.chevron_right, color: Colors.black38),
-          ],
+          ),
+        ],
+      ),
+      trailing: selected && enabled
+          ? const Icon(LucideIcons.check, color: opsPrimary)
+          : null,
+      onTap: enabled ? onTap : null,
+    );
+  }
+}
+
+/// Thẻ bật/tắt: chạm cả thẻ, bật thì nền và viền xanh.
+class _ToggleCard extends StatelessWidget {
+  const _ToggleCard({
+    required this.active,
+    required this.onTap,
+    required this.child,
+    this.padding = const EdgeInsets.fromLTRB(14, 4, 6, 4),
+  });
+
+  final bool active;
+  final VoidCallback onTap;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(16);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      decoration: BoxDecoration(
+        color: active ? const Color(0xFFEFF4F8) : Colors.white,
+        borderRadius: radius,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: active ? opsPrimary : opsBorder),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
@@ -1460,69 +1711,117 @@ class _QuotePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final quote = this.quote;
     if (problem != null) {
-      return Text(
-        problem!,
+      return OpsBanner(
         key: const ValueKey('drone-quote-problem'),
-        style: const TextStyle(
-          color: Color(0xFFDC2626),
-          fontWeight: FontWeight.w600,
-        ),
-      );
-    }
-    if (!ready) {
-      return Text(
-        context.l10n.dbQuoteHint,
-        style: TextStyle(color: Colors.black54),
+        tone: OpsBannerTone.danger,
+        icon: LucideIcons.circleAlert,
+        text: problem!,
       );
     }
     if (quote == null) {
-      return Row(
-        children: [
-          if (quoting)
-            const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
+      return _card(
+        Row(
+          children: [
+            if (ready && quoting)
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: opsPrimary,
+                ),
+              )
+            else
+              const Icon(LucideIcons.route, size: 18, color: opsMutedText),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                ready
+                    ? context.l10n.dbCalculatingRoute
+                    : context.l10n.dbQuoteHint,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: opsMutedText,
+                ),
+              ),
             ),
-          const SizedBox(width: 8),
-          Text(context.l10n.dbCalculatingRoute),
-        ],
+          ],
+        ),
       );
     }
-    return Column(
+    return _card(
       key: const ValueKey('drone-quote'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.dbSystemStation(quote.sourceLockerName),
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        if (quote.sourceLockerAddress != null)
-          Text(
-            quote.sourceLockerAddress!,
-            style: const TextStyle(fontSize: 12, color: Colors.black54),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const OpsIconTile(LucideIcons.drone),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.dbSystemStation(quote.sourceLockerName),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.5,
+                        color: opsDark,
+                      ),
+                    ),
+                    if (quote.sourceLockerAddress != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(
+                          quote.sourceLockerAddress!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: opsMutedText,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        const SizedBox(height: 6),
-        Text(
-          context.l10n.dbRouteSummary(
+          const SizedBox(height: 12),
+          Text(
+            context.l10n.dbRouteSummary(
               droneDistanceLabel(quote.pickupDistanceMeters),
               droneDistanceLabel(quote.routeDistanceMeters),
             ),
-          style: const TextStyle(fontSize: 12.5),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          context.l10n.dbFeeValue(fmtPrice(fee)),
-          style: const TextStyle(
-            color: Color(0xFF15803D),
-            fontWeight: FontWeight.w800,
+            style: const TextStyle(fontSize: 12.5, height: 1.4, color: opsDark),
           ),
-        ),
-        const SizedBox(height: 10),
-        _QuoteWeather(quote: quote, onRefresh: onRefresh),
-      ],
+          const SizedBox(height: 8),
+          Text(
+            context.l10n.dbFeeValue(fmtPrice(fee)),
+            style: const TextStyle(
+              color: Color(0xFF15803D),
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _QuoteWeather(quote: quote, onRefresh: onRefresh),
+        ],
+      ),
     );
   }
+
+  Widget _card(Widget child, {Key? key}) => Container(
+    key: key,
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: opsBorder),
+    ),
+    child: child,
+  );
 }
 
 /// Thời tiết 30 phút tới (thời gian giao dự kiến của một đơn) trên cả hành trình: nơi gửi →
@@ -1584,12 +1883,12 @@ class _QuoteWeather extends StatelessWidget {
             children: [
               Icon(
                 checkOff
-                    ? Icons.science_outlined
+                    ? LucideIcons.flaskConical
                     : safe
-                    ? Icons.wb_sunny_outlined
+                    ? LucideIcons.cloudSun
                     : unavailable
-                    ? Icons.cloud_off_outlined
-                    : Icons.thunderstorm_outlined,
+                    ? LucideIcons.cloudOff
+                    : LucideIcons.cloudLightning,
                 size: 18,
                 color: tone,
               ),
@@ -1611,7 +1910,7 @@ class _QuoteWeather extends StatelessWidget {
                 tooltip: context.l10n.dbWeatherRefresh,
                 visualDensity: VisualDensity.compact,
                 onPressed: onRefresh,
-                icon: const Icon(Icons.refresh, size: 20),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
               ),
             ],
           ),
@@ -1659,41 +1958,6 @@ class _QuoteWeather extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Thanh thao tác cố định ở đáy màn (đặt đơn, thanh toán, huỷ…), nằm trên vùng thanh điều hướng
-/// của máy và đẩy lên khi bàn phím mở.
-class _StickyActionBar extends StatelessWidget {
-  const _StickyActionBar({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x14000000),
-              blurRadius: 12,
-              offset: Offset(0, -2),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: SizedBox(width: double.infinity, child: child),
-          ),
-        ),
       ),
     );
   }

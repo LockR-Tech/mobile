@@ -13,7 +13,7 @@ abstract final class AppLottieAssets {
   /// Thùng hàng xếp chồng - thay cho `box_stack_3d.png`.
   static const String box = '$_dir/box.json';
 
-  /// Drone giao hàng / máy bay + kiện hàng.
+  /// Drone chở kiện hàng (tên file giữ theo bộ icon gốc).
   static const String airplaneBox = '$_dir/airplane_box.json';
   static const String drone = '$_dir/airplane_box.json';
 

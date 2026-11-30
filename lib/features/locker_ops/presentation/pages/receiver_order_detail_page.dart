@@ -424,7 +424,7 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
             ),
           if (d.sourceLockerName != null || d.sourceLockerCode != null)
             OpsInfoRow(
-              icon: LucideIcons.planeTakeoff,
+              icon: LucideIcons.drone,
               label: context.l10n.ordFromLocker,
               value: [
                 d.sourceLockerName ?? context.l10n.ordLockrLocker,
@@ -543,7 +543,7 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
       if (d.isDrone)
         OrderDetailSection(
           title: context.l10n.recvDroneJourney,
-          icon: LucideIcons.plane,
+          icon: LucideIcons.drone,
           rows: [
             if ((o.deliveryStage ?? '').isNotEmpty)
               OpsInfoRow(
@@ -733,7 +733,7 @@ class _Header extends StatelessWidget {
                     ? AppLottieAssets.airplaneBox
                     : AppLottieAssets.box,
                 fallback: (context) => Icon(
-                  detail.isDrone ? LucideIcons.plane : typeIcon(o.type),
+                  detail.isDrone ? LucideIcons.drone : typeIcon(o.type),
                   color: statusColor(status),
                   size: 24,
                 ),

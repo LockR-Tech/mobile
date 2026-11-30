@@ -1119,7 +1119,7 @@ class _CreateReportPageState extends State<CreateReportPage> {
                   bg: const Color(0xFF00B4D8),
                 ),
                 _buildBoxLegendItem(
-                  icon: Icons.flight_rounded,
+                  icon: LucideIcons.drone,
                   label: 'Drone',
                   bg: const Color(0xFF6366F1),
                 ),

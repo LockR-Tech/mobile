@@ -213,6 +213,7 @@ class BrandCircleIconButton extends StatelessWidget {
 enum HeroArt {
   none,
   locker,
+  drone,
   order,
   parcel,
   report,
@@ -349,6 +350,7 @@ class BrandHeroHeader extends StatelessWidget {
         final colors = BrandHeroColors.maybeOf(context)!;
         final hasArt = art != HeroArt.none;
         return Container(
+          width: double.infinity,
           decoration: BoxDecoration(
             color: backgroundColor ?? colors.background,
             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
@@ -441,8 +443,8 @@ class BrandHeroHeader extends StatelessWidget {
   }
 }
 
-/// Thẻ minh hoạ nghiêng ở góc header: tủ = lưới ô, còn lại = ô icon + vài vạch
-/// chữ giả, cùng một tông màu để các trang trông đồng bộ.
+/// Thẻ minh hoạ nghiêng ở góc header: tủ = lưới ô, drone = drone bay trên hàng ô,
+/// còn lại = ô icon + vài vạch chữ giả, cùng một tông màu để các trang trông đồng bộ.
 class _HeroArtwork extends StatelessWidget {
   const _HeroArtwork({required this.art, required this.colors});
 
@@ -463,7 +465,7 @@ class _HeroArtwork extends StatelessWidget {
         HeroArt.security => LucideIcons.shieldCheck,
         HeroArt.location => LucideIcons.mapPin,
         HeroArt.chat => LucideIcons.messageCircle,
-        HeroArt.locker || HeroArt.none => LucideIcons.box,
+        HeroArt.locker || HeroArt.drone || HeroArt.none => LucideIcons.box,
       };
 
   @override
@@ -477,7 +479,11 @@ class _HeroArtwork extends StatelessWidget {
           color: colors.artCard,
           borderRadius: BorderRadius.circular(18),
         ),
-        child: art == HeroArt.locker ? _lockerGrid() : _iconCard(),
+        child: switch (art) {
+          HeroArt.locker => _lockerGrid(),
+          HeroArt.drone => _droneOverCells(),
+          _ => _iconCard(),
+        },
       ),
     );
   }
@@ -507,6 +513,35 @@ class _HeroArtwork extends StatelessWidget {
         row(const [false, false, false]),
         const SizedBox(height: 6),
         row(const [false, false, false]),
+      ],
+    );
+  }
+
+  /// Drone bay trên hàng ô tủ, ô giữa là ô nhận.
+  Widget _droneOverCells() {
+    return Column(
+      children: [
+        Icon(LucideIcons.drone, size: 56, color: colors.artAccent),
+        const SizedBox(height: 6),
+        for (var i = 0; i < 2; i++)
+          Container(
+            width: 4,
+            height: 4,
+            margin: const EdgeInsets.only(bottom: 4),
+            decoration: BoxDecoration(
+              color: colors.artAccent.withValues(alpha: 0.5),
+              shape: BoxShape.circle,
+            ),
+          ),
+        Row(
+          children: [
+            Expanded(child: _cell()),
+            const SizedBox(width: 6),
+            Expanded(child: _cell(color: colors.artAccent)),
+            const SizedBox(width: 6),
+            Expanded(child: _cell()),
+          ],
+        ),
       ],
     );
   }

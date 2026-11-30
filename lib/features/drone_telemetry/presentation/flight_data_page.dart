@@ -547,7 +547,7 @@ class _FlightDataPageState extends State<FlightDataPage> {
                   action(FlightCommand.guided)),
               _cmd('AUTO', LucideIcons.play, AISLShadcnTheme.navyAccent,
                   action(FlightCommand.auto)),
-              _cmd('TAKEOFF', LucideIcons.planeTakeoff, const Color(0xFFF59E0B),
+              _cmd('TAKEOFF', LucideIcons.drone, const Color(0xFFF59E0B),
                   action(FlightCommand.takeoff)),
             ],
           ),

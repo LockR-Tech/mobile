@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/network/api_client.dart';
@@ -1577,7 +1578,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     ),
                     const SizedBox(width: 4),
                     _droneHudChip(
-                      Icons.flight_outlined,
+                      LucideIcons.drone,
                       '${_myDrones.length}',
                       context.l10n.dtHudFleet,
                       const Color(0xFF34D399),
@@ -2034,7 +2035,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           if (launching.isNotEmpty) ...[
             OpsSectionLabel(
               context.l10n.dtSecLaunching(launching.length),
-              icon: Icons.flight_takeoff,
+              icon: LucideIcons.drone,
             ),
             const SizedBox(height: 8),
             for (final order in launching)
@@ -2044,7 +2045,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           if (inFlight.isNotEmpty) ...[
             OpsSectionLabel(
               context.l10n.dtSecInFlight(inFlight.length),
-              icon: Icons.flight,
+              icon: LucideIcons.drone,
             ),
             const SizedBox(height: 8),
             for (final order in inFlight)
@@ -2244,7 +2245,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         Icons.build_circle_outlined,
         const Color(0xFFD97706),
       ),
-      ('FLYING', context.l10n.dtFilterFlying, Icons.flight_outlined, const Color(0xFF2563EB)),
+      ('FLYING', context.l10n.dtFilterFlying, LucideIcons.drone, const Color(0xFF2563EB)),
       ('DONE', context.l10n.dtFilterDelivered, Icons.check_circle_outline, const Color(0xFF16A34A)),
       ('CANCELED', context.l10n.dtFilterCanceled, Icons.cancel_outlined, const Color(0xFF64748B)),
     ];
@@ -2478,7 +2479,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               tone: openCount > 0 ? OpsBannerTone.warning : OpsBannerTone.info,
               icon: openCount > 0
                   ? Icons.warning_amber_rounded
-                  : Icons.flight_outlined,
+                  : LucideIcons.drone,
               text: openCount > 0
                   ? context.l10n.dtIncidentsWaitingBanner(openCount)
                   : context.l10n.dtIncidentsQueueBanner,
@@ -3059,7 +3060,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               runSpacing: 6,
               children: [
                 _MiniPill(
-                  icon: Icons.flight_outlined,
+                  icon: LucideIcons.drone,
                   text: droneCode?.isNotEmpty == true
                       ? droneCode!
                       : 'Drone #${report['droneUnitId'] ?? '—'}',
@@ -3195,7 +3196,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         children: [
           TourAnchor('drone-fleet-banner', child: OpsBanner(
             tone: OpsBannerTone.info,
-            icon: Icons.flight_outlined,
+            icon: LucideIcons.drone,
             text: context.l10n.dtFleetBanner,
           )),
           if (_dronesLoadError != null) ...[
@@ -3210,7 +3211,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           const SizedBox(height: 12),
           if (_myDrones.isEmpty && _dronesLoadError == null)
             TourAnchor('drone-fleet-empty', child: OpsEmptyState(
-              icon: Icons.flight_outlined,
+              icon: LucideIcons.drone,
               title: context.l10n.dtFleetEmptyTitle,
               subtitle: _unassignedDrones.isEmpty
                   ? context.l10n.dtFleetEmptyAssigned
@@ -3406,7 +3407,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           )),
           const SizedBox(height: 10),
           TourAnchor('drone-tools-flight', child: _droneToolCard(
-            icon: Icons.flight_takeoff,
+            icon: LucideIcons.drone,
             title: context.l10n.dtToolFlightTitle,
             subtitle: context.l10n.dtToolFlightSubtitle,
             onTap: () => context.push(AppRouter.droneFlightData),
@@ -3466,7 +3467,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               spacing: 8,
               runSpacing: 6,
               children: [
-                _MiniPill(icon: Icons.flight_takeoff, text: droneLabel),
+                _MiniPill(icon: LucideIcons.drone, text: droneLabel),
                 _MiniPill(
                   icon: Icons.repeat,
                   text: (_asInt(s['intervalDays']) ?? 0) <= 0
@@ -3732,7 +3733,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
-                      Icons.flight,
+                      LucideIcons.drone,
                       color: Color(0xFF6366F1),
                       size: 18,
                     ),
@@ -5311,7 +5312,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           ),
           title: Row(
             children: [
-              Icon(Icons.flight, color: Color(0xFF6366F1)),
+              Icon(LucideIcons.drone, color: Color(0xFF6366F1)),
               SizedBox(width: 8),
               Text(context.l10n.dtAssignDroneTitle),
             ],

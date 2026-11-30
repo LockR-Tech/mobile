@@ -3,6 +3,7 @@ import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/core/routing/role_switch.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -832,7 +833,7 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
                       children: [
                         Icon(
                           _isDrone
-                              ? Icons.flight_rounded
+                              ? LucideIcons.drone
                               : Icons.precision_manufacturing_rounded,
                           size: 12,
                           color: const Color(0xFF7DD3FC),

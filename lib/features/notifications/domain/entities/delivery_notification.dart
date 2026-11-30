@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 
 /// 6 mốc trạng thái của một chuyến giao hàng (drone) mà backend sẽ bắn xuống
@@ -81,7 +82,7 @@ enum DeliveryStatus {
   IconData get icon {
     switch (this) {
       case DeliveryStatus.dispatched:
-        return Icons.flight_takeoff;
+        return LucideIcons.drone;
       case DeliveryStatus.approaching:
         return Icons.near_me;
       case DeliveryStatus.arrived:
