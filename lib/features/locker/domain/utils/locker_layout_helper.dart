@@ -157,7 +157,7 @@ class LockerLayoutHelper {
 
   /// Icon nhận diện cho ô
   static IconData cellIcon(Map<String, dynamic> cell) {
-    if (isDrone(cell)) return Icons.flight_rounded;
+    if (isDrone(cell)) return LucideIcons.drone;
     if (isXl(cell)) return LucideIcons.luggage;
     return LucideIcons.box;
   }

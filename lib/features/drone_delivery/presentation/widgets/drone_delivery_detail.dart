@@ -401,7 +401,7 @@ class _HeaderCard extends StatelessWidget {
                 ),
               if ((status.droneCode ?? '').isNotEmpty)
                 _InfoChip(
-                  icon: LucideIcons.planeTakeoff,
+                  icon: LucideIcons.drone,
                   label: status.droneCode!,
                 ),
               // ETA chỉ có nghĩa khi drone đang bay (server trả null trước khi phóng).

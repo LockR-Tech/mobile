@@ -12,6 +12,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/busi
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_picker.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/loyalty_redeem_toggle.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_form.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_extras.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_payment_sheet.dart';
@@ -649,23 +650,7 @@ class _RentLockerPageState extends State<RentLockerPage>
 
   Widget? _buildBottomBar() {
     if (_order == null) {
-      return Container(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.of(context).padding.bottom + 16,
-        ),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
+      return OpsBottomBar(
         child: TourAnchor(
           'rent-bottom',
           child: Column(
@@ -836,81 +821,25 @@ class _RentLockerPageState extends State<RentLockerPage>
     );
   }
 
-  Widget _priceCard() {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [opsDark, AISLShadcnTheme.navySecondary],
+  Widget _priceCard() => OpsPriceCard(
+    caption: '${typeLabel('RENTAL')} · $_durationLabel',
+    total: _netPrice,
+    original: _price,
+    lines: [
+      if (_discount > 0)
+        (
+          text: context.l10n.rentDiscountValue(fmtPrice(_discount)),
+          color: const Color(0xFF86EFAC),
         ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          const Icon(LucideIcons.wallet, color: Colors.white70, size: 22),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.commonSubtotal,
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-                Text(
-                  '${typeLabel('RENTAL')} · $_durationLabel',
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
-                if (_discount > 0)
-                  Text(
-                    context.l10n.rentDiscountValue(fmtPrice(_discount)),
-                    style: const TextStyle(
-                      color: Color(0xFF86EFAC),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                if (_pointsDiscount > 0)
-                  Text(
-                    context.l10n.rentPointsValue(
-                      loyaltyPointsDiscountText(_pointsToUse, _pointsDiscount),
-                    ),
-                    style: const TextStyle(
-                      color: Color(0xFFFDE68A),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-              ],
-            ),
+      if (_pointsDiscount > 0)
+        (
+          text: context.l10n.rentPointsValue(
+            loyaltyPointsDiscountText(_pointsToUse, _pointsDiscount),
           ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (_netPrice != _price)
-                Text(
-                  fmtPrice(_price),
-                  style: const TextStyle(
-                    color: Colors.white60,
-                    fontSize: 13,
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ),
-              Text(
-                fmtPrice(_netPrice),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 22,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+          color: const Color(0xFFFDE68A),
+        ),
+    ],
+  );
 
   Widget _modeToggle() {
     return SizedBox(
@@ -1043,22 +972,11 @@ class _RentLockerPageState extends State<RentLockerPage>
     );
   }
 
-  Widget _quickChip(int h, String label) {
-    final selected = _hours.round() == h;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      backgroundColor: Colors.white,
-      selectedColor: opsPrimary,
-      side: BorderSide(color: selected ? opsPrimary : opsBorder),
-      labelStyle: TextStyle(
-        color: selected ? Colors.white : opsDark,
-        fontWeight: FontWeight.w700,
-      ),
-      onSelected: (_) => _setHours(h),
-    );
-  }
+  Widget _quickChip(int h, String label) => OpsChoiceChip(
+    label: label,
+    selected: _hours.round() == h,
+    onSelected: () => _setHours(h),
+  );
 
   Widget _cellCard({
     required String value,

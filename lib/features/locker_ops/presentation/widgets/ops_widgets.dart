@@ -118,6 +118,7 @@ IconData typeIcon(String? type) => switch (type) {
   'SEND' => LucideIcons.packagePlus,
   'RENTAL' => LucideIcons.lockKeyhole,
   'PARCEL' => LucideIcons.packageCheck,
+  'DRONE_DELIVERY' => LucideIcons.drone,
   _ => LucideIcons.package,
 };
 

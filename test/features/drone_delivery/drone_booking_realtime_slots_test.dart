@@ -96,13 +96,30 @@ void main() {
       )
       .data!;
 
-  /// Mục tủ chỉ được dựng khi mở danh sách tủ nhận: mở, đọc, rồi đóng lại.
-  Future<bool> lockerOptionShows(WidgetTester tester, String text) async {
+  Future<void> openLockers(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey('drone-destination-locker')));
     await tester.pumpAndSettle();
-    final shown = find.textContaining(text).evaluate().isNotEmpty;
+  }
+
+  bool optionShows(int lockerId, String text) => find
+      .descendant(
+        of: find.byKey(ValueKey('drone-locker-option-$lockerId')),
+        matching: find.textContaining(text),
+      )
+      .evaluate()
+      .isNotEmpty;
+
+  /// Mục tủ chỉ được dựng khi mở danh sách tủ nhận: mở, đọc, rồi đóng lại.
+  Future<bool> lockerOptionShows(
+    WidgetTester tester,
+    int lockerId,
+    String text,
+  ) async {
+    await openLockers(tester);
+    final shown = optionShows(lockerId, text);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('drone-locker-option-$lockerId')), findsNothing);
     return shown;
   }
 
@@ -134,7 +151,7 @@ void main() {
   ) async {
     await pump(tester);
     expect(
-      await lockerOptionShows(tester, 'Locker C · Hết ô drone trống'),
+      await lockerOptionShows(tester, 6, 'Hết ô drone trống'),
       isTrue,
     );
 
@@ -148,11 +165,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      await lockerOptionShows(tester, 'Locker C · 1 ô drone trống'),
+      await lockerOptionShows(tester, 6, '1 ô drone trống'),
       isTrue,
     );
     expect(loads.where((id) => id == 6), hasLength(2));
     expect(messages, isEmpty);
+  });
+
+  testWidgets('số ô trống đổi khi bảng chọn tủ đang mở: bảng tự cập nhật', (
+    tester,
+  ) async {
+    await pump(tester);
+    await openLockers(tester);
+    expect(optionShows(6, 'Hết ô drone trống'), isTrue);
+
+    free[6] = [_box(9101, 4)];
+    changes.add(6);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(optionShows(6, '1 ô drone trống'), isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('drone-locker-option-6')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('drone-box-9101')), findsOneWidget);
   });
 
   testWidgets('socket rớt: vẫn tự tải lại ô trống theo chu kỳ', (tester) async {

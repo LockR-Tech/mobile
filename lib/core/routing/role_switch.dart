@@ -26,7 +26,7 @@ String _roleDescription(BuildContext context, AppRole role) => switch (role) {
 IconData _roleIcon(AppRole role) => switch (role) {
   AppRole.customer => LucideIcons.user,
   AppRole.lockerTechnician => LucideIcons.wrench,
-  AppRole.droneTechnician => LucideIcons.plane,
+  AppRole.droneTechnician => LucideIcons.drone,
   AppRole.admin => LucideIcons.shieldCheck,
 };
 

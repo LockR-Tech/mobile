@@ -6003,8 +6003,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dbTitle => 'Gửi hàng bằng drone';
 
   @override
+  String get dbSubtitle => 'Chọn điểm lấy, tủ nhận & kiện hàng';
+
+  @override
   String get dbIntro =>
-      'Đặt và thanh toán xong, kỹ thuật viên drone gần bạn nhất sẽ tới lấy kiện, mang tới drone tại tủ bay để nạp trực tiếp lên drone (không bỏ vào ô tủ), rồi drone bay tới ô nhận bạn đã chọn. Người nhận lấy hàng bằng mã mở ô gửi qua email.';
+      'Kỹ thuật viên drone gần nhất tới lấy kiện tận nơi, nạp lên drone rồi bay tới ô bạn chọn. Người nhận mở ô bằng mã gửi qua email.';
 
   @override
   String get dbSuspended =>
@@ -6114,9 +6117,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Tôi cam kết kiện không chứa hàng cấm bay: pin rời, chất lỏng, chất dễ cháy nổ, hàng cấm theo pháp luật. *';
 
   @override
-  String dbCreateAndPay(Object amount) {
-    return 'Tạo đơn và thanh toán $amount';
-  }
+  String get dbCreateAndPay => 'Tạo đơn và thanh toán';
 
   @override
   String get dbCreateFree => 'Tạo đơn (ưu đãi đã trừ hết phí)';
@@ -6127,8 +6128,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get dbChoosePickupHint =>
-      'Chọn điểm lấy hàng * — dùng vị trí hiện tại hoặc tự nhập/ghim trên bản đồ';
+  String get dbPickupHint =>
+      'Dùng vị trí hiện tại, nhập địa chỉ hoặc ghim trên bản đồ';
 
   @override
   String dbLatLngTap(Object lat, Object lng) {
