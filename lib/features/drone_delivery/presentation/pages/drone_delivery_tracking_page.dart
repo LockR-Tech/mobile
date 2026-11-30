@@ -290,6 +290,17 @@ class _DroneDeliveryTrackingPageState
 
   /// Khách không đồng ý phụ thu cân lệch: huỷ đơn, hoàn phần đã trả, đội bay trả kiện.
   Future<void> _declineSurcharge(DroneDeliveryStatus status) async {
+    // F1-G15: phụ phí cân tại nhà — kỹ thuật viên chưa nhận kiện nên không có kiện phải trả lại.
+    if (status.needsPickupSurchargePayment) {
+      await _confirmThen(
+        title: context.l10n.dtDeclinePickupSurchargeTitle,
+        body: context.l10n.dtDeclinePickupSurchargeBody(status.orderCode ?? ''),
+        confirmLabel: context.l10n.dtDeclinePickupSurchargeConfirm,
+        action: (orderId) => LockerOpsService().declineDroneSurcharge(orderId),
+        done: context.l10n.dtDeclinePickupSurchargeDone,
+      );
+      return;
+    }
     await _confirmThen(
       title: context.l10n.dtCancelSurchargeTitle,
       body:
