@@ -16,6 +16,8 @@ import 'package:smart_laundry_locker/features/drone_delivery/presentation/widget
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_delivery_timeline.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_order_cancel.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_route_geometry.dart';
+import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/drone_pickup_checklist_page.dart'
+    show dronePickupAnomalyLabel;
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_route_map_card.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
@@ -627,6 +629,20 @@ class _UnpaidBanner extends StatelessWidget {
   /// Đơn nợ phần phí chênh vì đội bay cân kiện nặng hơn khai báo.
   String _surchargeText() {
     final amount = fmtPrice(status.payableAmount ?? status.weightSurcharge);
+    // F1-G15: kỹ thuật viên cân tại nhà người gửi — chờ trả để nhận kiện, chưa phải chờ phóng.
+    if (status.needsPickupSurchargePayment) {
+      final weights = L10n.current.ddWeightOver(
+        droneWeightLabel(status.pickup?.weighedGrams),
+        droneWeightLabel(status.expectedWeightGrams),
+      );
+      if (forOperator) {
+        return '$weights ${L10n.current.ddPickupSurchargeOperator(amount)}';
+      }
+      if (!viewerIsBooker) {
+        return '$weights ${L10n.current.ddPickupSurchargeReceiver(amount)}';
+      }
+      return '$weights ${L10n.current.ddPickupSurchargeSender(amount)}';
+    }
     final weights =
         L10n.current.ddWeightOver(
       droneWeightLabel(status.payloadWeightGrams),
@@ -805,6 +821,28 @@ class _PickupCard extends StatelessWidget {
         : L10n.current.ddTechAfterPayment;
   }
 
+  /// Kết quả checklist tại nhà người gửi: cân, phụ phí, người ký, điểm bất thường.
+  List<String> _checklistLines(BuildContext context) {
+    final pickup = status.pickup;
+    if (pickup == null || pickup.weighedGrams == null) return const [];
+    return [
+      context.l10n.pcSummaryWeight(
+        droneWeightLabel(pickup.weighedGrams),
+        droneWeightLabel(status.expectedWeightGrams),
+      ),
+      if ((pickup.weightSurcharge ?? 0) > 0)
+        context.l10n.pcSummarySurcharge(fmtPrice(pickup.weightSurcharge)),
+      if (pickup.signerName != null)
+        context.l10n.pcSummarySigner(pickup.signerName!),
+      if (pickup.isPickedUp)
+        pickup.anomalies.isEmpty
+            ? context.l10n.pcSummaryNoAnomalies
+            : context.l10n.pcSummaryAnomalies(
+                pickup.anomalies.map(dronePickupAnomalyLabel).join(', '),
+              ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final pickup = status.pickup!;
@@ -881,7 +919,34 @@ class _PickupCard extends StatelessWidget {
               ),
             if (pickup.technicianNote != null)
               (context.l10n.ddPickupNote, pickup.technicianNote!),
+            // F1-G15 — checklist tại nhà người gửi.
+            if (_checklistLines(context).isNotEmpty)
+              (context.l10n.pcSummaryTitle, _checklistLines(context).join('\n')),
           ]),
+          if (pickup.signatureUrl case final signatureUrl?) ...[
+            const SizedBox(height: 12),
+            Text(
+              context.l10n.pcSignatureLabel,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              key: const ValueKey('drone-pickup-signature'),
+              height: 72,
+              constraints: const BoxConstraints(maxWidth: 220),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Image.network(
+                signatureUrl,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.broken_image_outlined),
+              ),
+            ),
+          ],
           if (pickup.pickupPhotoUrl case final photoUrl?) ...[
             const SizedBox(height: 12),
             Text(
