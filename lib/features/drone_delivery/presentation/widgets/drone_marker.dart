@@ -6,6 +6,8 @@ import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
 
 /// Marker drone trên live map: chấm tròn navy + icon drone xoay theo heading.
 /// [headingDeg] = 0 là hướng Bắc; xoay theo chiều kim đồng hồ.
+///
+/// Icon drone đối xứng nên tự nó không chỉ được hướng bay — mũi nhọn ở đầu chấm tròn chỉ hướng.
 class DroneMarker extends StatelessWidget {
   final double headingDeg;
   final bool signalLost;
@@ -23,26 +25,68 @@ class DroneMarker extends StatelessWidget {
         : AISLShadcnTheme.navyPrimary;
     return Transform.rotate(
       angle: headingDeg * math.pi / 180,
-      child: Container(
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2.5),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.4),
-              blurRadius: 8,
-              spreadRadius: 1,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.4),
+                  blurRadius: 8,
+                  spreadRadius: 1,
+                ),
+              ],
             ),
-          ],
-        ),
-        padding: const EdgeInsets.all(7),
-        child: const Icon(
-          LucideIcons.plane,
-          color: Colors.white,
-          size: 20,
-        ),
+            padding: const EdgeInsets.all(7),
+            child: const Icon(
+              LucideIcons.drone,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+          Positioned(
+            top: -7,
+            child: CustomPaint(
+              size: const Size(14, 9),
+              painter: _HeadingPainter(color),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Mũi nhọn viền trắng chỉ hướng bay.
+class _HeadingPainter extends CustomPainter {
+  const _HeadingPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width / 2, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas
+      ..drawPath(
+        path,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeJoin = StrokeJoin.round,
+      )
+      ..drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_HeadingPainter old) => old.color != color;
 }

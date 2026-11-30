@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/media/media.dart';
@@ -404,7 +405,7 @@ class _DroneReportDetailSheetState extends State<DroneReportDetailSheet> {
                       runSpacing: 6,
                       children: [
                         _Badge(
-                          icon: Icons.flight_outlined,
+                          icon: LucideIcons.drone,
                           label: droneCode.isNotEmpty
                               ? droneCode
                               : 'Drone #${_report['droneUnitId'] ?? '—'}',

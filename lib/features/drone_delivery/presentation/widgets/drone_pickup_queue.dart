@@ -4,8 +4,8 @@ import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:smart_laundry_locker/core/media/media_upload.dart';
 import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
 import 'package:smart_laundry_locker/core/media/widgets/photo_picker_field.dart';
@@ -906,6 +906,23 @@ class _DronePickupQueueState extends State<DronePickupQueue>
     );
   }
 
+  /// Chỉ đường trong app; thiếu cả toạ độ lẫn địa chỉ thì báo rõ lý do.
+  void _openDirections({
+    double? latitude,
+    double? longitude,
+    String? address,
+    String? title,
+  }) {
+    final opened = openLockerDirections(
+      context,
+      latitude: latitude,
+      longitude: longitude,
+      address: address,
+      title: title,
+    );
+    if (!opened) SmartDialog.showToast(context.l10n.dtPqNoLocation);
+  }
+
   Widget _acceptedCard(Map<String, dynamic> order) {
     final orderId = _asInt(order['orderId']);
     final pickup = _pickup(order)!;
@@ -929,7 +946,7 @@ class _DronePickupQueueState extends State<DronePickupQueue>
           runSpacing: 8,
           children: [
             OutlinedButton.icon(
-              onPressed: () => openLockerDirections(
+              onPressed: () => _openDirections(
                 latitude: (pickup['latitude'] as num?)?.toDouble(),
                 longitude: (pickup['longitude'] as num?)?.toDouble(),
                 address: pickup['address']?.toString(),
@@ -979,10 +996,11 @@ class _DronePickupQueueState extends State<DronePickupQueue>
           children: [
             if (source is Map)
               OutlinedButton.icon(
-                onPressed: () => openLockerDirections(
+                onPressed: () => _openDirections(
                   latitude: (source['latitude'] as num?)?.toDouble(),
                   longitude: (source['longitude'] as num?)?.toDouble(),
                   address: sourceAddress,
+                  title: sourceName,
                 ),
                 icon: const Icon(Icons.directions, size: 16),
                 label: Text(context.l10n.dtPqDirectionsToDrone),
@@ -990,7 +1008,7 @@ class _DronePickupQueueState extends State<DronePickupQueue>
             FilledButton.icon(
               key: ValueKey('drone-assign-drone-$orderId'),
               onPressed: _acting ? null : () => widget.onAssignDrone(order),
-              icon: const Icon(Icons.flight, size: 16),
+              icon: const Icon(LucideIcons.drone, size: 16),
               label: Text(context.l10n.dtAssignDrone),
             ),
             OutlinedButton(

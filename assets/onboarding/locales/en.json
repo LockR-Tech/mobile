@@ -106,19 +106,15 @@
     },
     "admin-maintenance-schedules": {
       "title": "Kiosk preventive schedules",
-      "summary": "Plan preventive locker checks, assign technicians and record results."
+      "summary": "Locker check plans, filtered by status, and confirming the results technicians submit."
     },
     "admin-maintenance-schedules-drone": {
       "title": "Drone maintenance schedules",
       "summary": "Preventive maintenance plans for each drone."
     },
-    "admin-maintenance-history": {
-      "title": "Completed maintenance history",
-      "summary": "Resolved incidents and each preventive check, with real results."
-    },
     "admin-maintenance-inspect": {
       "title": "Record an inspection",
-      "summary": "The acceptance record of one preventive check."
+      "summary": "The admin reviews and confirms the results a technician submitted for one preventive check."
     },
     "admin-maintenance-schedule-detail": {
       "title": "Plan details",
@@ -130,7 +126,7 @@
     },
     "admin-maintenance-schedule-edit": {
       "title": "Edit an inspection plan",
-      "summary": "Change a plan's name, interval, due date, slot, position, checklist and SOP."
+      "summary": "Change a plan's name, interval, priority, next due date, end date, position and criteria."
     },
     "admin-drones-form": {
       "title": "Add a drone",
@@ -853,8 +849,8 @@
       "summary": "Change PIN, recipient email, report a box, cancel, directions and refunds."
     },
     "customer-qr-scan": {
-      "title": "Kiosk login by QR",
-      "summary": "Scan the kiosk screen code to use your account at the locker."
+      "title": "Scan QR code",
+      "summary": "Scan the sticker on a box to open your order’s box, or the sign-in code when the kiosk screen shows one."
     },
     "customer-qr-manual": {
       "title": "Enter the kiosk code",
@@ -1122,7 +1118,7 @@
     },
     "admin-locker-maintenance-mode": {
       "title": "Put a locker into maintenance",
-      "summary": "Stop the whole locker from taking new orders and optionally create a fault ticket for the assigned technician."
+      "summary": "Stop the whole locker from taking new orders, optionally with a maintenance ticket for the assigned technician."
     },
     "admin-locker-maintenance-history": {
       "title": "Locker repair & maintenance history",
@@ -1139,6 +1135,10 @@
     "admin-locker-audit": {
       "title": "Locker activity log",
       "summary": "On the locker page: who put this locker in maintenance, activated it, assigned / removed its technician, or faulted / reopened its boxes, and when."
+    },
+    "admin-maintenance-schedule-create": {
+      "title": "Create an inspection plan",
+      "summary": "The preventive inspection plan form for a locker or a drone."
     }
   },
   "steps": {
@@ -1195,8 +1195,8 @@
       "body": "“Drop-off points” lists stores with lockers, “Rent a locker” opens the Lockers tab, “Locker orders” opens your orders, “Utilities” shows more services."
     },
     "customer-home-scan": {
-      "title": "Scan at the kiosk",
-      "body": "In front of a locker, tap here to scan the QR code on the kiosk screen: your account signs in on the kiosk so you can open your boxes."
+      "title": "Scan at the locker",
+      "body": "In front of a locker, tap here to scan: the kiosk screen code signs you in on the kiosk; the sticker on a box opens your order’s box."
     },
     "customer-home-notifications": {
       "title": "Notifications",
@@ -1555,108 +1555,76 @@
       "body": "Switch between locker inspection plans and drone maintenance plans; the number counts plans."
     },
     "admin-maintenance-schedules-kpis": {
-      "title": "Inspection figures",
-      "body": "Lockers with a plan, due today, overdue and on-time rate."
-    },
-    "admin-maintenance-schedules-form": {
-      "title": "New plan",
-      "body": "Choose the locker (*), name (*), technician, interval in days (*), priority, position in the building, first date & time and time slot."
-    },
-    "admin-maintenance-schedules-checklist": {
-      "title": "Inspection checklist",
-      "body": "One item per line, graded Pass / Fail / N/A by the technician; click sample items to add or remove quickly."
+      "title": "Plan figures",
+      "body": "Plans that need recording (a technician submitted results awaiting your confirmation), active, not started, ended, and the total."
     },
     "admin-maintenance-schedules-create": {
-      "title": "Create the plan",
-      "body": "Add SOP notes if needed, then click \"Create Kiosk Plan\"; it appears in the list and the technician's app."
+      "title": "New plan",
+      "body": "Click \"Thiết lập kế hoạch mới\" (new plan) to open the plan form (see \"Create an inspection plan\")."
     },
     "admin-maintenance-schedules-filters": {
-      "title": "Search and filter plans",
-      "body": "Search by locker name, code or technician; filter by technician and status: overdue, due today, upcoming."
+      "title": "Search and filter",
+      "body": "Search by plan name, locker or technician; filter by device, assigned technician and status: needs recording, active, not started, ended. Each option shows its count."
     },
     "admin-maintenance-schedules-row": {
-      "title": "A plan",
-      "body": "Name (click for details), priority, time left, last result, \"Awaiting report RPT-…\" after a failed check; location, slot, interval and technician — click the technician or \"Unassigned (Assign now)\" to assign."
+      "title": "One plan",
+      "body": "Name (click for details), priority, status, due date, last result and \"Chờ phiếu RPT-…\" when the last check failed; place, validity period, interval and assigned technician."
     },
     "admin-maintenance-schedules-actions": {
-      "title": "Plan actions",
-      "body": "\"Assign Technician / Change Technician\", \"Details & History\", \"Record Inspection\" (locked while a ticket is pending), the pen to edit and the bin to delete the plan."
+      "title": "Actions",
+      "body": "\"Ghi nhận kiểm tra\" (record, shown only when a technician submitted results awaiting confirmation), \"Chi tiết & Lịch sử\" (details), \"Phân công\" / \"Đổi KTV\" (assign / change technician), the pen to edit and the bin to delete. Unavailable buttons are hidden."
     },
     "admin-maintenance-schedules-drone-tab": {
       "title": "Drone section",
       "body": "In \"Schedules & Logs\", click \"Drone (n)\"."
     },
     "admin-maintenance-schedules-drone-kpis": {
-      "title": "Drone maintenance figures",
-      "body": "Drones with a plan, due today, overdue and on-time rate."
-    },
-    "admin-maintenance-schedules-drone-form": {
-      "title": "New drone plan",
-      "body": "Pick the drone, name, interval, technician, priority, start date & time, landing spot, slot, checklist and SOP. Note: creating a plan puts the drone \"Under maintenance\" until the first check PASSES."
+      "title": "Drone plan figures",
+      "body": "The same cards as the Kiosk section: needs recording, active, not started, ended, and the total of drone plans."
     },
     "admin-maintenance-schedules-drone-create": {
-      "title": "Create drone plan",
-      "body": "Click \"Create Drone Plan\" to save."
+      "title": "New drone plan",
+      "body": "Click \"Thiết lập kế hoạch mới\" (new plan) to open the form (see \"Create an inspection plan\"). A drone plan keeps the drone \"under maintenance\" until its first check PASSES."
     },
     "admin-maintenance-schedules-drone-list": {
       "title": "Drone plans",
       "body": "Each row shows the landing pad from the linked locker, due date, technician and the same buttons as the Kiosk section."
     },
-    "admin-maintenance-history-asset": {
-      "title": "Kiosk or Drone",
-      "body": "Choose locker or drone fleet history."
-    },
-    "admin-maintenance-history-type": {
-      "title": "Record type",
-      "body": "\"All\", \"Resolved incidents\" or \"Periodic inspections\", with counts."
-    },
-    "admin-maintenance-history-list": {
-      "title": "Records",
-      "body": "Newest first: device, completion time, owner, Pass / Fail result and notes. Incident records have a \"Log\" button."
-    },
     "admin-maintenance-inspect-open": {
       "title": "Open the record",
-      "body": "Click \"Record Inspection\" on the plan."
+      "body": "Click \"Ghi nhận kiểm tra\" (record) on a plan that needs recording (the technician has submitted results)."
     },
     "admin-maintenance-inspect-place": {
-      "title": "Place and time",
-      "body": "Device, location, position in the building, slot and record time."
-    },
-    "admin-maintenance-inspect-tech": {
-      "title": "Technician",
-      "body": "Choose who did the check (admin records on their behalf); empty means the signed-in account."
+      "title": "Plan information",
+      "body": "Device, address (map opens right here), interval, start – end dates, due date and assigned technician. Below it, the result the technician recorded: notes and site photos."
     },
     "admin-maintenance-inspect-result": {
-      "title": "Grade the result",
-      "body": "Grade each checklist item Pass / Fail / N/A (one Fail ⇒ the check fails); plans without a checklist take a single Pass or Fail."
+      "title": "Confirm each criterion",
+      "body": "Each criterion shows the technician's rating (with notes and photos); pick Pass / Fail / Not applicable to confirm, optionally with a note. One failed criterion ⇒ the check fails. A plan without criteria just takes \"Đạt yêu cầu\" (pass) or \"Không đạt\" (fail)."
     },
     "admin-maintenance-inspect-note": {
-      "title": "Notes",
-      "body": "Describe the work done and the on-site condition."
+      "title": "Acceptance note",
+      "body": "Your remarks for this acceptance (optional)."
     },
     "admin-maintenance-inspect-photos": {
       "title": "Evidence photos",
-      "body": "Paste photo links, one per line."
+      "body": "Upload photos directly, up to 6 (optional)."
     },
     "admin-maintenance-inspect-fail": {
       "title": "When it fails",
-      "body": "An incident ticket opens automatically (drone plans: the drone goes to Fault). You can pick the faulty cell on the locker map and add a reason; the next due date moves only after the ticket closes."
+      "body": "A failed check with no ticket from the technician yet: the system opens an incident ticket for the failed criteria and assigns it to the plan's technician. You can pick the broken compartment on the locker map (or \"Toàn bộ tủ\", the whole locker) and describe the fault."
     },
     "admin-maintenance-inspect-save": {
-      "title": "Save the record",
-      "body": "\"Save Inspection Record\" once every item is graded; it goes to history and the plan moves to its next due date."
+      "title": "Save",
+      "body": "Click \"Xác nhận ghi nhận kiểm tra\" (confirm) once every criterion is marked; the check goes into the plan's history."
     },
     "admin-maintenance-schedule-detail-open": {
       "title": "Open details",
       "body": "Click \"Details & History\" or the plan name."
     },
     "admin-maintenance-schedule-detail-params": {
-      "title": "Key data",
-      "body": "Device, repeat interval, next due date and technician."
-    },
-    "admin-maintenance-schedule-detail-location": {
-      "title": "Location",
-      "body": "Locker or landing pad address, building, position, recommended slot and a \"Directions in Google Maps\" button."
+      "title": "General information",
+      "body": "Device, address (click to see the map right here), interval, start – end dates, due date and assigned technician."
     },
     "admin-maintenance-schedule-detail-checklist": {
       "title": "SOP and checklist",
@@ -1691,12 +1659,12 @@
       "body": "Click the pen button on the plan."
     },
     "admin-maintenance-schedule-edit-fields": {
-      "title": "Plan fields",
-      "body": "Name, interval (days), priority, next due date and time (Vietnam time), slot and position. Use \"Change Technician\" to switch technician."
+      "title": "Plan details",
+      "body": "Name, repeat interval (days), priority, next due date, end date and position. Change the technician with \"Đổi KTV\"."
     },
     "admin-maintenance-schedule-edit-checklist": {
-      "title": "Checklist and SOP",
-      "body": "One checklist item per line; edit the technician guidance just below."
+      "title": "Criteria",
+      "body": "Add, remove or edit the criteria the technician must mark."
     },
     "admin-maintenance-schedule-edit-save": {
       "title": "Save changes",
@@ -3024,7 +2992,7 @@
     },
     "admin-locker-operations-gps": {
       "title": "Location & GPS",
-      "body": "Saved coordinates and address, \"Located\" / \"No GPS\"; \"Open Google Maps\" to check it."
+      "body": "Saved coordinates and address, \"Located\" / \"No GPS\"; the pin button opens the map right on the page."
     },
     "admin-locker-operations-location": {
       "title": "Edit map",
@@ -3516,7 +3484,7 @@
     },
     "admin-technicians-card-shift": {
       "title": "Shift and location",
-      "body": "A green dot means \"On shift\". Click the GPS coordinates to open the latest position in Google Maps; without coordinates it shows \"No location yet\"."
+      "body": "A green dot means \"On shift\". Click the GPS coordinates to see the latest position on a map right on the page; without coordinates it shows \"No location yet\"."
     },
     "admin-technicians-card-metrics": {
       "title": "Report counts",
@@ -3568,7 +3536,7 @@
     },
     "admin-technicians-profile-presence": {
       "title": "Shift & field location",
-      "body": "Shift start, GPS coordinates, accuracy and update time; \"Open in Google Maps\" shows the spot. Location exists only while the technician is on shift in the app."
+      "body": "Shift start, GPS coordinates, accuracy and update time; \"View on the map\" opens a map right on the page. Location exists only while the technician is on shift in the app."
     },
     "admin-technicians-profile-devices": {
       "title": "Assigned devices",
@@ -4005,6 +3973,10 @@
     "admin-settings-actions": {
       "title": "\"Change History\" / \"Refresh\"",
       "body": "See who changed what and when in this group, or reload the latest values from the server."
+    },
+    "admin-settings-filter": {
+      "title": "Quick filter by section",
+      "body": "Pick a section to see only its rules; pick it again or use “Clear filter” to see all. The number is the rule count, orange means unsaved changes."
     },
     "admin-settings-group": {
       "title": "Rules by section",
@@ -4980,7 +4952,7 @@
     },
     "customer-store-detail-directions": {
       "title": "Directions",
-      "body": "Open in-app navigation to the store; without coordinates it searches the address in your maps app."
+      "body": "Open in-app navigation to the store; without coordinates the app finds the spot from its address."
     },
     "customer-store-detail-lockers": {
       "title": "View lockers",
@@ -5000,15 +4972,11 @@
     },
     "customer-directions-card": {
       "title": "Route",
-      "body": "Name, address, distance and estimated time; during navigation it shows the remaining distance."
+      "body": "Name, address, distance and estimated time; shows the remaining distance while navigating. If no route could be drawn, tap “Try again”."
     },
     "customer-directions-start": {
       "title": "Navigate",
       "body": "“Start navigation” follows your position, “Stop navigation” ends it. Without a fix, tap “Get your location”."
-    },
-    "customer-directions-external": {
-      "title": "Google Maps",
-      "body": "Open the same destination in Google Maps (or Apple Maps)."
     },
     "customer-directions-recenter": {
       "title": "Back to you",
@@ -5188,7 +5156,7 @@
     },
     "customer-drone-book-receiver": {
       "title": "Recipient & locker",
-      "body": "Recipient name, phone and email, then pick the “Receiving locker” and “Receiving drone compartment”; the line below shows free drone boxes."
+      "body": "Recipient name, phone and email, then tap “Receiving locker” to choose a locker and tap a card under “Receiving drone compartment”; the line below the locker shows free drone boxes."
     },
     "customer-drone-book-parcel": {
       "title": "Parcel",
@@ -5200,7 +5168,7 @@
     },
     "customer-drone-book-offers": {
       "title": "Offers",
-      "body": "A discount code (valid for the chosen launch locker) and reward points, with the subtotal after discounts."
+      "body": "A discount code (valid for the chosen launch locker) and reward points; the amount after discounts shows in the “Subtotal” bar at the bottom."
     },
     "customer-drone-book-declare": {
       "title": "No prohibited items",
@@ -5208,7 +5176,7 @@
     },
     "customer-drone-book-submit": {
       "title": "Create the order",
-      "body": "Tap “Create order and pay …” to book and pay by VietQR. It is disabled when flights are paused, the weather is bad or the route is out of range; unpaid orders cancel automatically."
+      "body": "The “Subtotal” bar shows the amount to pay; tap “Create order and pay” to book and pay by VietQR. If something is missing, the page scrolls to it. It is disabled when flights are paused, the weather is bad or the route is out of range; unpaid orders cancel automatically."
     },
     "customer-drone-pickup-map-search": {
       "title": "Search address",
@@ -5488,7 +5456,11 @@
     },
     "customer-qr-scan-intro": {
       "title": "Scan at the kiosk",
-      "body": "Point the frame at the QR code on the kiosk screen. The app asks “Log in on the kiosk?” and only signs in once you confirm."
+      "body": "Only when the kiosk shows a sign-in QR code: point the frame at it, the app asks “Log in on the kiosk?” and only signs in once you confirm. Kiosks normally sign you in with an OTP."
+    },
+    "customer-qr-scan-sticker": {
+      "title": "Scan the box sticker",
+      "body": "Scan the QR sticker on the box holding your order: the app asks “Open …?” before opening. Scan the wrong box and it tells you the right one."
     },
     "customer-qr-scan-torch": {
       "title": "Flashlight",
@@ -6300,7 +6272,7 @@
     },
     "locker-tech-shift-location-actions": {
       "title": "Location buttons",
-      "body": "\"Open Google Maps\" shows your position on the map and \"Update GPS\" sends it again; with no coordinates the button is \"Get current location\"."
+      "body": "\"View on map\" shows your position right in the app and \"Update GPS\" sends it again; with no coordinates the button is \"Get current location\"."
     },
     "locker-tech-shift-location-privacy": {
       "title": "Privacy",
@@ -6748,7 +6720,7 @@
     },
     "locker-tech-recovery-detail-directions": {
       "title": "Directions to drop location",
-      "body": "Opens Google Maps to the drop coordinates."
+      "body": "Opens the in-app map to the drop coordinates."
     },
     "locker-tech-recovery-detail-evidence": {
       "title": "Existing evidence",
@@ -6895,12 +6867,12 @@
       "body": "A locker in maintenance takes no new orders; parcels already inside can still be collected."
     },
     "admin-locker-maintenance-mode-report": {
-      "title": "Add a fault ticket",
-      "body": "Tick to create a ticket for the locker's assigned technician (or all technicians if none is assigned); enter a title and a description of the fault."
+      "title": "Add a maintenance ticket",
+      "body": "Keep it on: creates a one-time or recurring maintenance ticket for the assigned technician, and the locker reopens once the check passes. Off: maintenance only, nobody is notified and you must press \"Activate\" yourself."
     },
     "admin-locker-maintenance-mode-confirm": {
       "title": "Confirm",
-      "body": "Puts the locker into maintenance (and creates the ticket if ticked). Reactivate it with \"Activate\" in the ⋯ menu."
+      "body": "Puts the locker into maintenance (and creates the ticket if it is on). Reactivate it with \"Activate\" in the ⋯ menu."
     },
     "admin-locker-maintenance-history-detail": {
       "title": "Open the locker",
@@ -6989,6 +6961,22 @@
     "admin-preferences-map-cache": {
       "title": "Map cache",
       "body": "Map tiles you have viewed are kept for 30 days in this browser, so maps open without reloading. See the size and press \"Clear cache\" when needed."
+    },
+    "admin-maintenance-schedule-create-open": {
+      "title": "Open the form",
+      "body": "In the Kiosk or Drone section, click \"Thiết lập kế hoạch mới\" (new plan)."
+    },
+    "admin-maintenance-schedule-create-form": {
+      "title": "Plan details",
+      "body": "Pick the kiosk or drone, plan name, repeat interval (days), priority, first check date, end date and assigned technician (all required); the exact locker / landing spot is optional. A drone plan keeps the drone \"under maintenance\" until its first check PASSES."
+    },
+    "admin-maintenance-schedule-create-checklist": {
+      "title": "Criteria",
+      "body": "Tick or untick the sample criteria the technician marks Pass / Fail / Not applicable; click \"Thêm tiêu chí\" (add criterion) for your own."
+    },
+    "admin-maintenance-schedule-create-save": {
+      "title": "Create the plan",
+      "body": "Click \"Tạo kế hoạch\" (create plan); any missing field is pointed out. The plan appears in the list and in the technician app."
     }
   }
 }

@@ -1021,7 +1021,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qrNotLockrCode =>
-      'This isn\'t a Lock.R kiosk login or compartment code. Scan the QR code shown on the locker screen.';
+      'This isn\'t a Lock.R QR code. Scan the code on the locker screen or the sticker on a compartment.';
+
+  @override
+  String get boxStickerChecking =>
+      'Looking for your order in this compartment...';
+
+  @override
+  String boxStickerOpenQuestion(Object box) {
+    return 'Open $box?';
+  }
+
+  @override
+  String boxStickerOrderAt(Object order, Object locker) {
+    return 'Order $order · $locker';
+  }
+
+  @override
+  String get boxStickerDropNote =>
+      'Opens the compartment so you can place your items. Only open it when you are at the locker.';
+
+  @override
+  String get boxStickerRentalNote =>
+      'Opens the compartment to take or store items; your rental continues. Only open it when you are at the locker.';
+
+  @override
+  String get boxStickerPickupNote =>
+      'Opening confirms the pickup and completes the order. Only open it when you are at the locker.';
+
+  @override
+  String get boxStickerOpenAction => 'Open';
+
+  @override
+  String boxStickerOpened(Object box) {
+    return 'Opened $box';
+  }
+
+  @override
+  String get boxStickerDropNext =>
+      'Place your items and close the door. Then open the order and confirm the drop-off.';
+
+  @override
+  String boxStickerOtherBox(Object orderBox, Object scannedBox) {
+    return 'Your order at this locker is in $orderBox, not $scannedBox. Scan the sticker on the right compartment.';
+  }
+
+  @override
+  String get boxStickerAnotherBox => 'another compartment';
+
+  @override
+  String boxStickerNoOrder(Object box, Object locker) {
+    return 'You have no order that can open $box at $locker.';
+  }
+
+  @override
+  String get boxStickerViewOrders => 'View orders';
 
   @override
   String get qrConfirmingKiosk => 'Confirming kiosk login...';
@@ -1050,11 +1104,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get qrLoginToScan => 'You need to log in to scan QR codes';
 
   @override
-  String get qrKioskLoginByQr => 'Kiosk login by QR';
-
-  @override
   String get qrAimHint =>
-      'Point the frame at the QR code on the kiosk screen. You\'ll be asked to confirm before logging in.';
+      'Scan the code on the kiosk screen to log in, or the sticker on a compartment to open your order\'s compartment. You\'ll always be asked first.';
 
   @override
   String get qrEnterManually => 'Enter code manually';
@@ -1106,9 +1157,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t get your location — showing the locker only.';
 
   @override
-  String get mapCantOpenMaps => 'Couldn\'t open the maps app.';
-
-  @override
   String get mapFindingRoute => 'Finding a route...';
 
   @override
@@ -1126,7 +1174,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapGetMyLocation => 'Get your location';
 
   @override
-  String get mapOpenGoogleMaps => 'Open in Google Maps';
+  String get mapFindingAddress => 'Finding this address...';
+
+  @override
+  String get mapApproximateByAddress =>
+      'Approximate location, based on the address.';
+
+  @override
+  String get mapAddressNotFound =>
+      'Couldn\'t find this address on the map. Check your connection and try again.';
+
+  @override
+  String get mapRouteFailed =>
+      'Couldn\'t draw a route. Check your connection and try again.';
 
   @override
   String get mediaBadResponse =>
@@ -1582,9 +1642,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storeNoLocation => 'This store has no location yet.';
-
-  @override
-  String get storeCantOpenMap => 'Couldn\'t open the map.';
 
   @override
   String get storeDetailTitle => 'Drop-off point details';
@@ -2482,9 +2539,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ordLockerNoLocation =>
       'The locker has no location for directions.';
-
-  @override
-  String get ordCantOpenMapsApp => 'Couldn\'t open a maps app on this device.';
 
   @override
   String ordExtensionPaymentFor(Object id) {
@@ -5783,9 +5837,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This locker has no address or coordinates for directions.';
 
   @override
-  String get ddCantOpenMaps => 'Couldn\'t open a maps app on this device.';
-
-  @override
   String get ddOrderInfo => 'Order information';
 
   @override
@@ -6055,8 +6106,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dbTitle => 'Send by drone';
 
   @override
+  String get dbSubtitle => 'Choose pickup, receiving locker & parcel';
+
+  @override
   String get dbIntro =>
-      'After you book and pay, the nearest drone technician collects your parcel and takes it to the drone at the flight locker to load it directly (not into a compartment). The drone then flies to the receiving compartment you chose. The recipient picks up with an opening code sent by email.';
+      'The nearest drone technician collects your parcel, loads it onto the drone and flies it to the compartment you chose. The recipient opens it with a code sent by email.';
 
   @override
   String get dbSuspended =>
@@ -6166,9 +6220,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'I confirm the parcel contains no items prohibited from flight: loose batteries, liquids, flammable or explosive materials, or items banned by law. *';
 
   @override
-  String dbCreateAndPay(Object amount) {
-    return 'Create order and pay $amount';
-  }
+  String get dbCreateAndPay => 'Create order and pay';
 
   @override
   String get dbCreateFree => 'Create order (fee fully covered by offer)';
@@ -6179,8 +6231,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dbChoosePickupHint =>
-      'Choose the pickup point * — use your current location or type/pin it on the map';
+  String get dbPickupHint =>
+      'Use your current location, type an address or pin it on the map';
 
   @override
   String dbLatLngTap(Object lat, Object lng) {
@@ -6339,7 +6391,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rmLiveCoords =>
-      'Coordinates update whenever the drone reports its position. Tap the coordinates to open Google Maps.';
+      'Coordinates update whenever the drone reports its position. Tap the coordinates to see them on the in-app map.';
 
   @override
   String get rmEstimatedCamera =>
@@ -6566,9 +6618,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lmLiveUpdates => 'live updates';
-
-  @override
-  String get clCantOpenMaps => 'Couldn\'t open Google Maps.';
 
   @override
   String clCopied(Object coords) {
@@ -11085,6 +11134,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get techUiDeviceGpsInfo => 'DEVICE GPS INFO';
 
   @override
+  String get techUiViewOnMap => 'View on map';
+
+  @override
+  String get techUiShiftLocationTitle => 'Your location';
+
+  @override
   String get techUiGpsCoordinates => 'GPS coordinates';
 
   @override
@@ -11097,9 +11152,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get techUiNotYet => 'Not yet';
-
-  @override
-  String get techUiOpenGoogleMaps => 'Open Google Maps';
 
   @override
   String get techUiUpdateGps => 'Update GPS';
@@ -12634,9 +12686,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This schedule has no drone station address.';
 
   @override
-  String get dtCannotOpenMaps => 'Couldn\'t open the maps app.';
-
-  @override
   String get dtSourceLocker => 'Source locker';
 
   @override
@@ -13736,6 +13785,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dtPqDirections => 'Directions';
+
+  @override
+  String get dtPqNoLocation =>
+      'This place has no coordinates or address for directions.';
 
   @override
   String get dtPqCantPickUp => 'Can\'t pick up';
@@ -15550,24 +15603,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankAutofill => 'Fills in account, amount and memo';
 
   @override
-  String bankRetryBannerTitle(String app) {
-    return 'Didn\'t auto-fill in $app?';
-  }
-
-  @override
-  String bankRetryBannerDesc(String app) {
-    return 'If the network was slow or $app asked for FaceID/fingerprint/password, unlock it first then tap Reopen, or scan the saved QR code.';
-  }
-
-  @override
-  String bankReopenApp(String app) {
-    return 'Reopen $app';
-  }
-
-  @override
-  String get bankSaveQrGuide => 'Save QR & scan guide';
-
-  @override
   String get techHomeRoleBadge => 'Locker Tech';
 
   @override
@@ -15588,4 +15623,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get techUiDroneOneTimeNote =>
       'One-time drone maintenance task; inspection results are saved to the operations record.';
+
+  @override
+  String get ordCodeHandedOverNote =>
+      'The locker pickup code has been handed over to the recipient via email. You can only view details, extend storage, or resend the email — you cannot open the box yourself.';
+
+  @override
+  String get ordRentalExtendPaidNote =>
+      'Paid order: you\'ll pay the extension right after this step; your rental deadline extends once payment completes.';
+
+  @override
+  String bankRetryBannerTitle(String app) {
+    return 'Didn\'t auto-fill in $app?';
+  }
+
+  @override
+  String bankRetryBannerDesc(String app) {
+    return 'If the network was slow or $app asked for FaceID/fingerprint/password, unlock it first then tap Reopen, or scan the saved QR code.';
+  }
+
+  @override
+  String bankReopenApp(String app) {
+    return 'Reopen $app';
+  }
+
+  @override
+  String get bankSaveQrGuide => 'Save QR & scan guide';
 }

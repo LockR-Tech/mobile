@@ -105,20 +105,16 @@
       "summary": "Hộp thoại chỉ xem: thông số vận hành và lịch sử của một drone."
     },
     "admin-maintenance-schedules": {
-      "title": "Lịch kiểm tra định kỳ Kiosk",
-      "summary": "Lập kế hoạch kiểm tra phòng ngừa cho tủ, phân công KTV và ghi nhận kết quả."
+      "title": "Kế hoạch kiểm tra định kỳ Kiosk",
+      "summary": "Danh sách kế hoạch kiểm tra tủ, lọc theo trạng thái và xác nhận kết quả KTV gửi lên."
     },
     "admin-maintenance-schedules-drone": {
       "title": "Lịch bảo dưỡng Drone",
       "summary": "Kế hoạch bảo dưỡng định kỳ cho từng drone."
     },
-    "admin-maintenance-history": {
-      "title": "Lịch sử hoàn tất bảo trì",
-      "summary": "Sự cố đã xử lý và từng lần kiểm tra định kỳ, kèm kết quả thật."
-    },
     "admin-maintenance-inspect": {
-      "title": "Ghi nhận kết quả kiểm tra",
-      "summary": "Biên bản nghiệm thu một lần kiểm tra định kỳ."
+      "title": "Ghi nhận kiểm tra",
+      "summary": "Quản trị viên đối chiếu và xác nhận kết quả KTV đã nộp cho một lần kiểm tra định kỳ."
     },
     "admin-maintenance-schedule-detail": {
       "title": "Chi tiết kế hoạch",
@@ -130,7 +126,7 @@
     },
     "admin-maintenance-schedule-edit": {
       "title": "Sửa kế hoạch kiểm tra",
-      "summary": "Chỉnh tên, chu kỳ, hạn, ca, vị trí, checklist và SOP của kế hoạch."
+      "summary": "Đổi tên, chu kỳ, ưu tiên, hạn kế tiếp, ngày kết thúc, vị trí và bộ tiêu chí."
     },
     "admin-drones-form": {
       "title": "Thêm drone",
@@ -526,10 +522,10 @@
     },
     "admin-notifications": {
       "title": "Quản lý thông báo",
-      "summary": "Mọi thông báo đã gửi tới người dùng: số liệu đọc, tìm lọc, gửi lại, xoá, soạn thông báo mới và broadcast."
+      "summary": "Mọi thông báo đã gửi tới người dùng: số liệu đọc, tìm lọc, gửi lại, xoá, soạn thông báo mới và gửi hàng loạt."
     },
     "admin-notifications-broadcast": {
-      "title": "Gửi broadcast",
+      "title": "Gửi hàng loạt",
       "summary": "Gửi cùng một thông báo cho mọi người dùng hoặc một nhóm ID người dùng, gửi ngay."
     },
     "admin-notifications-create": {
@@ -853,8 +849,8 @@
       "summary": "Đổi PIN, email người nhận, báo ô lỗi, huỷ đơn, chỉ đường và hoàn tiền."
     },
     "customer-qr-scan": {
-      "title": "Đăng nhập kiosk bằng QR",
-      "summary": "Quét mã trên màn hình kiosk để dùng tài khoản của bạn tại tủ."
+      "title": "Quét mã QR",
+      "summary": "Quét tem dán trên ô để mở ô đơn của bạn, hoặc mã đăng nhập khi màn hình kiosk có hiện."
     },
     "customer-qr-manual": {
       "title": "Nhập mã kiosk",
@@ -1122,7 +1118,7 @@
     },
     "admin-locker-maintenance-mode": {
       "title": "Chuyển tủ sang bảo trì",
-      "summary": "Tạm ngừng nhận đơn mới ở cả tủ, kèm tạo phiếu sự cố giao cho KTV phụ trách."
+      "summary": "Tạm ngừng nhận đơn mới ở cả tủ, có thể kèm phiếu bảo trì giao cho KTV phụ trách."
     },
     "admin-locker-maintenance-history": {
       "title": "Lịch sử sửa chữa & bảo trì của tủ",
@@ -1139,6 +1135,10 @@
     "admin-locker-audit": {
       "title": "Nhật ký thao tác của tủ",
       "summary": "Trong trang chi tiết tủ: ai bật bảo trì, kích hoạt, gán / bỏ KTV, báo hỏng hay mở lại ô của tủ này, lúc nào."
+    },
+    "admin-maintenance-schedule-create": {
+      "title": "Tạo kế hoạch kiểm tra",
+      "summary": "Biểu mẫu kế hoạch kiểm tra định kỳ cho tủ hoặc drone."
     }
   },
   "steps": {
@@ -1195,8 +1195,8 @@
       "body": "“Điểm gửi” mở các cửa hàng có tủ, “Thuê tủ” sang tab Tủ, “Đơn tủ” mở đơn của bạn, “Tiện ích” mở thêm dịch vụ."
     },
     "customer-home-scan": {
-      "title": "Quét mã ở kiosk",
-      "body": "Đứng trước tủ, bấm đây để quét mã QR trên màn hình kiosk: tài khoản của bạn đăng nhập vào kiosk để mở ô các đơn của mình."
+      "title": "Quét mã ở tủ",
+      "body": "Đứng trước tủ, bấm đây để quét: mã trên màn hình kiosk thì đăng nhập vào kiosk; tem dán trên ô thì mở ô đơn của bạn."
     },
     "customer-home-notifications": {
       "title": "Thông báo",
@@ -1555,108 +1555,76 @@
       "body": "Chuyển giữa lịch kiểm tra tủ và lịch bảo dưỡng drone; số trong ngoặc là số kế hoạch."
     },
     "admin-maintenance-schedules-kpis": {
-      "title": "Chỉ số kiểm tra",
-      "body": "Tổng tủ có lịch, đến hạn hôm nay, quá hạn kiểm định và tỷ lệ đúng hạn."
-    },
-    "admin-maintenance-schedules-form": {
-      "title": "Thiết lập kế hoạch mới",
-      "body": "Chọn tủ (*), đặt tên (*), KTV phụ trách, chu kỳ ngày (*), mức ưu tiên, vị trí trong toà nhà, ngày & giờ kiểm tra đầu tiên và ca kiểm tra."
-    },
-    "admin-maintenance-schedules-checklist": {
-      "title": "Checklist kiểm định",
-      "body": "Mỗi dòng một mục KTV phải chấm Đạt / Không đạt / Không áp dụng; bấm mục mẫu để thêm hoặc bỏ nhanh."
+      "title": "Số liệu kế hoạch",
+      "body": "Số kế hoạch Cần ghi nhận (KTV đã nộp kết quả, chờ bạn xác nhận), Đang hiệu lực, Chưa bắt đầu, Đã kết thúc và tổng số."
     },
     "admin-maintenance-schedules-create": {
-      "title": "Tạo kế hoạch",
-      "body": "Ghi thêm hướng dẫn SOP nếu cần rồi bấm \"Thiết lập Kế hoạch Kiosk\"; lịch xuất hiện trong danh sách và ứng dụng của KTV."
+      "title": "Thiết lập kế hoạch mới",
+      "body": "Bấm \"Thiết lập kế hoạch mới\" để mở biểu mẫu tạo kế hoạch (xem mục \"Tạo kế hoạch kiểm tra\")."
     },
     "admin-maintenance-schedules-filters": {
-      "title": "Tìm và lọc kế hoạch",
-      "body": "Tìm theo tên tủ, mã tủ, KTV; lọc theo KTV phụ trách và trạng thái: quá hạn, đến hạn hôm nay, sắp tới."
+      "title": "Tìm và lọc",
+      "body": "Tìm theo tên kế hoạch, tủ, KTV; lọc theo thiết bị, KTV phụ trách và trạng thái: Cần ghi nhận, Đang hiệu lực, Chưa bắt đầu, Đã kết thúc. Mỗi lựa chọn kèm số lượng."
     },
     "admin-maintenance-schedules-row": {
       "title": "Một kế hoạch",
-      "body": "Tên (bấm để xem chi tiết), ưu tiên, hạn còn lại, kết quả lần gần nhất, \"Chờ phiếu RPT-…\" nếu lần trước không đạt; địa điểm, ca, chu kỳ và KTV — bấm tên KTV hoặc \"Chưa gán (Gán ngay)\" để phân công."
+      "body": "Tên (bấm để xem chi tiết), ưu tiên, trạng thái, hạn kiểm tra, kết quả lần gần nhất và \"Chờ phiếu RPT-…\" nếu lần trước không đạt; địa điểm, thời gian hiệu lực, chu kỳ và KTV phụ trách."
     },
     "admin-maintenance-schedules-actions": {
-      "title": "Thao tác trên kế hoạch",
-      "body": "\"Gán KTV / Đổi KTV\", \"Chi tiết & Lịch sử\", \"Ghi nhận kiểm tra\" (khoá khi còn phiếu chưa xong), nút bút để sửa và thùng rác để xoá kế hoạch."
+      "title": "Thao tác",
+      "body": "\"Ghi nhận kiểm tra\" (chỉ hiện khi KTV đã nộp kết quả chờ xác nhận), \"Chi tiết & Lịch sử\", \"Phân công\" / \"Đổi KTV\", nút bút để sửa và thùng rác để xoá. Nút không dùng được thì ẩn."
     },
     "admin-maintenance-schedules-drone-tab": {
       "title": "Phần Drone",
       "body": "Trong tab \"Lịch bảo trì & Nhật ký\", bấm \"Phần Drone\"."
     },
     "admin-maintenance-schedules-drone-kpis": {
-      "title": "Chỉ số bảo dưỡng drone",
-      "body": "Tổng drone có lịch, đến hạn hôm nay, quá hạn và tỷ lệ đúng hạn."
-    },
-    "admin-maintenance-schedules-drone-form": {
-      "title": "Thiết lập kế hoạch Drone",
-      "body": "Chọn drone, tên, chu kỳ, KTV, ưu tiên, ngày & giờ bắt đầu, vị trí bãi đáp, ca, checklist và SOP. Lưu ý: tạo lịch đưa drone vào \"Đang bảo dưỡng\" tới khi lần kiểm tra đầu ĐẠT."
+      "title": "Số liệu kế hoạch drone",
+      "body": "Cùng các thẻ như phần Kiosk: Cần ghi nhận, Đang hiệu lực, Chưa bắt đầu, Đã kết thúc và tổng số kế hoạch drone."
     },
     "admin-maintenance-schedules-drone-create": {
-      "title": "Tạo kế hoạch Drone",
-      "body": "Bấm \"Thiết lập Kế hoạch Drone\" để lưu."
+      "title": "Thiết lập kế hoạch drone",
+      "body": "Bấm \"Thiết lập kế hoạch mới\" để mở biểu mẫu (xem mục \"Tạo kế hoạch kiểm tra\"). Lịch drone đưa drone vào \"Đang bảo dưỡng\" tới khi lần kiểm tra đầu ĐẠT."
     },
     "admin-maintenance-schedules-drone-list": {
       "title": "Kế hoạch của drone",
       "body": "Mỗi dòng có bãi đáp lấy từ tủ liên kết, hạn kiểm tra, KTV và cùng các nút như phần Kiosk."
     },
-    "admin-maintenance-history-asset": {
-      "title": "Kiosk hoặc Drone",
-      "body": "Chọn xem lịch sử của tủ hay của đội drone."
-    },
-    "admin-maintenance-history-type": {
-      "title": "Loại hồ sơ",
-      "body": "\"Tất cả\", \"Sự cố đã xử lý\" hoặc \"Kiểm tra định kỳ\", kèm số lượng."
-    },
-    "admin-maintenance-history-list": {
-      "title": "Danh sách hồ sơ",
-      "body": "Mới nhất trước: thiết bị, thời điểm hoàn tất, người phụ trách, kết quả Đạt / Không đạt và biên bản. Hồ sơ sự cố có nút \"Nhật ký\"."
-    },
     "admin-maintenance-inspect-open": {
       "title": "Mở biên bản",
-      "body": "Bấm \"Ghi nhận kiểm tra\" ở kế hoạch cần nghiệm thu."
+      "body": "Bấm \"Ghi nhận kiểm tra\" ở kế hoạch Cần ghi nhận (KTV đã nộp kết quả)."
     },
     "admin-maintenance-inspect-place": {
-      "title": "Địa điểm và thời điểm",
-      "body": "Thiết bị, địa điểm, vị trí trong toà nhà, ca kiểm tra và mốc giờ nghiệm thu."
-    },
-    "admin-maintenance-inspect-tech": {
-      "title": "KTV thực hiện",
-      "body": "Chọn KTV đã kiểm tra (quản trị viên ghi hộ); bỏ trống thì ghi tài khoản đang đăng nhập."
+      "title": "Thông tin kế hoạch",
+      "body": "Thiết bị, địa chỉ (xem bản đồ ngay trong trang), chu kỳ, ngày bắt đầu – kết thúc, hạn kỳ kiểm tra và KTV phụ trách. Bên dưới là kết quả KTV đã ghi: ghi chú và ảnh hiện trường."
     },
     "admin-maintenance-inspect-result": {
-      "title": "Chấm kết quả",
-      "body": "Chấm Đạt / Không đạt / Không áp dụng cho từng mục checklist (một mục Không đạt ⇒ cả lần Không đạt); lịch không có checklist thì chọn Đạt hoặc Không đạt."
+      "title": "Xác nhận từng tiêu chí",
+      "body": "Mỗi tiêu chí hiện KTV đánh giá (kèm ghi chú, ảnh); bạn chọn Đạt / Không đạt / Không áp dụng để xác nhận, có thể ghi chú. Một tiêu chí Không đạt ⇒ kết luận Không đạt. Lịch không có tiêu chí thì chọn \"Đạt yêu cầu\" hoặc \"Không đạt\"."
     },
     "admin-maintenance-inspect-note": {
-      "title": "Ghi chú biên bản",
-      "body": "Mô tả việc đã làm và tình trạng hiện trường."
+      "title": "Ghi chú nghiệm thu",
+      "body": "Nhận xét hoặc lưu ý của quản trị viên khi nghiệm thu (tuỳ chọn)."
     },
     "admin-maintenance-inspect-photos": {
       "title": "Ảnh minh chứng",
-      "body": "Dán đường dẫn ảnh, mỗi dòng một link."
+      "body": "Tải ảnh lên trực tiếp, tối đa 6 ảnh (tuỳ chọn)."
     },
     "admin-maintenance-inspect-fail": {
-      "title": "Khi Không đạt",
-      "body": "Hệ thống tự mở phiếu sự cố (lịch drone: drone chuyển Lỗi). Có thể chọn ô hỏng trên sơ đồ tủ và ghi lý do; hạn kế tiếp chỉ dời khi phiếu hoàn tất."
+      "title": "Khi không đạt",
+      "body": "Kết luận Không đạt mà KTV chưa mở phiếu: hệ thống tự mở phiếu sự cố theo tiêu chí không đạt và giao KTV phụ trách. Có thể chọn ô hỏng trên sơ đồ tủ (hoặc \"Toàn bộ tủ\") và mô tả lỗi."
     },
     "admin-maintenance-inspect-save": {
-      "title": "Lưu biên bản",
-      "body": "\"Lưu biên bản kiểm tra\" khi đã chấm đủ mục; lần kiểm tra vào lịch sử và lịch dời hạn kế tiếp."
+      "title": "Lưu",
+      "body": "Bấm \"Xác nhận ghi nhận kiểm tra\" khi đã chấm đủ tiêu chí; lần kiểm tra vào lịch sử của kế hoạch."
     },
     "admin-maintenance-schedule-detail-open": {
       "title": "Mở chi tiết",
       "body": "Bấm \"Chi tiết & Lịch sử\" hoặc tên kế hoạch."
     },
     "admin-maintenance-schedule-detail-params": {
-      "title": "Thông số chính",
-      "body": "Thiết bị, chu kỳ lặp lại, hạn kiểm tra tới và KTV phụ trách."
-    },
-    "admin-maintenance-schedule-detail-location": {
-      "title": "Địa điểm",
-      "body": "Địa chỉ tủ hoặc bãi đáp, toà nhà, vị trí đặt tủ, ca khuyến nghị và nút \"Chỉ đường Google Maps\"."
+      "title": "Thông tin chung",
+      "body": "Thiết bị, địa chỉ (bấm xem bản đồ ngay trong trang), chu kỳ, ngày bắt đầu – kết thúc, hạn kiểm tra và KTV phụ trách."
     },
     "admin-maintenance-schedule-detail-checklist": {
       "title": "SOP và checklist",
@@ -1692,11 +1660,11 @@
     },
     "admin-maintenance-schedule-edit-fields": {
       "title": "Thông tin kế hoạch",
-      "body": "Tên, chu kỳ (ngày), ưu tiên, hạn kiểm tra kế tiếp và giờ (giờ Việt Nam), ca, vị trí đặt tủ. Đổi KTV dùng nút \"Đổi KTV\"."
+      "body": "Tên, chu kỳ lặp (ngày), mức ưu tiên, ngày đến hạn kế tiếp, ngày kết thúc lịch và vị trí. Đổi KTV dùng nút \"Đổi KTV\"."
     },
     "admin-maintenance-schedule-edit-checklist": {
-      "title": "Checklist và SOP",
-      "body": "Mỗi dòng một mục checklist; sửa hướng dẫn nghiệp vụ cho KTV ngay bên dưới."
+      "title": "Bộ tiêu chí",
+      "body": "Thêm, bỏ hoặc sửa tiêu chí KTV phải chấm."
     },
     "admin-maintenance-schedule-edit-save": {
       "title": "Lưu thay đổi",
@@ -3024,7 +2992,7 @@
     },
     "admin-locker-operations-gps": {
       "title": "Vị trí & tọa độ GPS",
-      "body": "Tọa độ, địa chỉ đã lưu và trạng thái \"Đã định vị\" / \"Chưa có GPS\"; \"Mở Google Maps\" để xem vị trí."
+      "body": "Tọa độ, địa chỉ đã lưu và trạng thái \"Đã định vị\" / \"Chưa có GPS\"; nút ghim mở bản đồ ngay trong trang."
     },
     "admin-locker-operations-location": {
       "title": "Chỉnh sửa bản đồ",
@@ -3516,7 +3484,7 @@
     },
     "admin-technicians-card-shift": {
       "title": "Ca trực và vị trí",
-      "body": "Đèn xanh là \"Đang trong ca\". Bấm tọa độ GPS để mở vị trí mới nhất trên Google Maps; chưa có tọa độ thì hiện \"Chưa có vị trí\"."
+      "body": "Đèn xanh là \"Đang trong ca\". Bấm tọa độ GPS để xem vị trí mới nhất trên bản đồ ngay trong trang; chưa có tọa độ thì hiện \"Chưa có vị trí\"."
     },
     "admin-technicians-card-metrics": {
       "title": "Số phiếu",
@@ -3568,7 +3536,7 @@
     },
     "admin-technicians-profile-presence": {
       "title": "Ca trực & vị trí hiện trường",
-      "body": "Giờ vào ca, tọa độ GPS, độ chính xác và giờ cập nhật; \"Mở trên Google Maps\" để xem vị trí. Vị trí chỉ có khi KTV bật ca trên app."
+      "body": "Giờ vào ca, tọa độ GPS, độ chính xác và giờ cập nhật; \"Xem trên bản đồ\" mở bản đồ ngay trong trang. Vị trí chỉ có khi KTV bật ca trên app."
     },
     "admin-technicians-profile-devices": {
       "title": "Thiết bị phụ trách",
@@ -3815,8 +3783,8 @@
       "body": "Đóng hộp. Ngôn ngữ và giao diện đã lưu ngay khi chọn, trên trình duyệt này."
     },
     "admin-notifications-actions": {
-      "title": "\"Broadcast\" / \"Tạo thông báo\"",
-      "body": "\"Broadcast\" gửi cùng một thông báo cho mọi người dùng hoặc một danh sách ID; \"Tạo thông báo\" gửi cho một người."
+      "title": "\"Gửi hàng loạt\" / \"Tạo thông báo\"",
+      "body": "\"Gửi hàng loạt\" gửi cùng một thông báo cho mọi người dùng hoặc một danh sách ID; \"Tạo thông báo\" gửi cho một người."
     },
     "admin-notifications-stats": {
       "title": "Số liệu",
@@ -3859,7 +3827,7 @@
       "body": "\"Tất cả người dùng\", hoặc \"Cụ thể\" rồi nhập các ID người dùng cách nhau bởi dấu phẩy."
     },
     "admin-notifications-broadcast-submit": {
-      "title": "\"Gửi broadcast\"",
+      "title": "\"Gửi hàng loạt\"",
       "body": "Gửi ngay và báo số người đã nhận; \"Hủy\" đóng hộp mà không gửi."
     },
     "admin-notifications-create-type": {
@@ -4005,6 +3973,10 @@
     "admin-settings-actions": {
       "title": "\"Lịch sử thay đổi\" / \"Làm mới\"",
       "body": "Xem ai đổi gì, lúc nào trong nhóm này, hoặc tải lại giá trị mới nhất từ máy chủ."
+    },
+    "admin-settings-filter": {
+      "title": "Lọc nhanh theo mục",
+      "body": "Bấm một mục để chỉ xem quy tắc của mục đó; bấm lại hoặc “Bỏ lọc” để xem tất cả. Số bên cạnh là số quy tắc, số cam là thay đổi chưa lưu."
     },
     "admin-settings-group": {
       "title": "Quy tắc theo mục",
@@ -4980,7 +4952,7 @@
     },
     "customer-store-detail-directions": {
       "title": "Chỉ đường",
-      "body": "Mở bản đồ dẫn đường tới cửa hàng; cửa hàng chưa có toạ độ thì mở ứng dụng bản đồ theo địa chỉ."
+      "body": "Mở bản đồ dẫn đường trong app tới cửa hàng; cửa hàng chưa có toạ độ thì app tự tìm vị trí theo địa chỉ."
     },
     "customer-store-detail-lockers": {
       "title": "Xem tủ",
@@ -5000,15 +4972,11 @@
     },
     "customer-directions-card": {
       "title": "Lộ trình",
-      "body": "Tên, địa chỉ, quãng đường và thời gian ước tính; khi đang dẫn đường hiện quãng còn lại."
+      "body": "Tên, địa chỉ, quãng đường và thời gian ước tính; khi đang dẫn đường hiện quãng còn lại. Chưa vẽ được đường thì bấm “Thử lại”."
     },
     "customer-directions-start": {
       "title": "Dẫn đường",
       "body": "“Bắt đầu dẫn đường” bám theo vị trí của bạn, “Dừng dẫn đường” để thôi. Chưa có vị trí thì bấm “Lấy vị trí của bạn”."
-    },
-    "customer-directions-external": {
-      "title": "Google Maps",
-      "body": "Mở cùng điểm đến trong Google Maps (hoặc Apple Maps)."
     },
     "customer-directions-recenter": {
       "title": "Về vị trí của bạn",
@@ -5188,7 +5156,7 @@
     },
     "customer-drone-book-receiver": {
       "title": "Người nhận & tủ nhận",
-      "body": "Tên, số điện thoại, email người nhận, rồi chọn “Tủ nhận” và “Ô drone nhận”; dòng dưới báo số ô drone còn trống."
+      "body": "Tên, số điện thoại, email người nhận, rồi chạm “Tủ nhận” để chọn tủ và chạm một thẻ ở “Ô drone nhận”; dòng dưới tủ báo số ô drone còn trống."
     },
     "customer-drone-book-parcel": {
       "title": "Kiện hàng",
@@ -5200,7 +5168,7 @@
     },
     "customer-drone-book-offers": {
       "title": "Ưu đãi",
-      "body": "Mã giảm giá (chỉ dùng cho tủ bay đã chọn) và điểm thưởng, kèm tạm tính sau giảm."
+      "body": "Mã giảm giá (chỉ dùng cho tủ bay đã chọn) và điểm thưởng; số tiền sau giảm hiện ở thanh “Tạm tính” dưới cùng."
     },
     "customer-drone-book-declare": {
       "title": "Cam kết hàng cấm",
@@ -5208,7 +5176,7 @@
     },
     "customer-drone-book-submit": {
       "title": "Tạo đơn",
-      "body": "Bấm “Tạo đơn và thanh toán …” để đặt và trả bằng VietQR. Nút khoá khi tạm dừng bay, thời tiết xấu hoặc tuyến không phục vụ; đơn chưa trả sẽ tự huỷ."
+      "body": "Thanh “Tạm tính” hiện số tiền phải trả; bấm “Tạo đơn và thanh toán” để đặt và trả bằng VietQR. Còn thiếu thông tin thì trang tự cuộn tới chỗ thiếu. Nút khoá khi tạm dừng bay, thời tiết xấu hoặc tuyến không phục vụ; đơn chưa trả sẽ tự huỷ."
     },
     "customer-drone-pickup-map-search": {
       "title": "Tìm địa chỉ",
@@ -5488,7 +5456,11 @@
     },
     "customer-qr-scan-intro": {
       "title": "Quét mã ở kiosk",
-      "body": "Đưa khung vào mã QR trên màn hình kiosk. App hỏi lại “Đăng nhập kiosk?” và chỉ đăng nhập khi bạn xác nhận."
+      "body": "Chỉ khi kiosk hiện mã QR đăng nhập: đưa khung vào mã, app hỏi lại “Đăng nhập kiosk?” và chỉ đăng nhập khi bạn xác nhận. Kiosk thường đăng nhập bằng mã OTP."
+    },
+    "customer-qr-scan-sticker": {
+      "title": "Quét tem dán trên ô",
+      "body": "Quét tem QR dán trên ô đang giữ đơn của bạn: app hỏi “Mở ô số …?” rồi mới mở. Quét nhầm ô thì app chỉ ô đúng."
     },
     "customer-qr-scan-torch": {
       "title": "Đèn flash",
@@ -6300,7 +6272,7 @@
     },
     "locker-tech-shift-location-actions": {
       "title": "Nút vị trí",
-      "body": "\"Mở Google Maps\" xem vị trí trên bản đồ, \"Cập nhật GPS\" gửi lại toạ độ; chưa có toạ độ thì là nút \"Lấy vị trí hiện tại\"."
+      "body": "\"Xem trên bản đồ\" xem vị trí của bạn ngay trong app, \"Cập nhật GPS\" gửi lại toạ độ; chưa có toạ độ thì là nút \"Lấy vị trí hiện tại\"."
     },
     "locker-tech-shift-location-privacy": {
       "title": "Quyền riêng tư",
@@ -6748,7 +6720,7 @@
     },
     "locker-tech-recovery-detail-directions": {
       "title": "Chỉ đường tới vị trí rơi",
-      "body": "Mở Google Maps dẫn tới toạ độ drone rơi."
+      "body": "Mở bản đồ trong app, dẫn tới toạ độ drone rơi."
     },
     "locker-tech-recovery-detail-evidence": {
       "title": "Bằng chứng hiện có",
@@ -6895,12 +6867,12 @@
       "body": "Tủ chuyển sang bảo trì thì không nhận đơn mới; đơn đang chứa hàng vẫn lấy được."
     },
     "admin-locker-maintenance-mode-report": {
-      "title": "Kèm phiếu sự cố",
-      "body": "Tick để tạo phiếu giao cho KTV phụ trách tủ (hoặc mọi KTV nếu tủ chưa có người phụ trách); nhập tiêu đề và mô tả lỗi."
+      "title": "Kèm phiếu bảo trì",
+      "body": "Nên bật: tạo phiếu bảo trì (1 lần hoặc định kỳ) cho KTV phụ trách, kiểm tra đạt thì tủ tự mở lại. Tắt: chỉ chuyển bảo trì, không báo KTV, phải tự bấm \"Kích hoạt\"."
     },
     "admin-locker-maintenance-mode-confirm": {
       "title": "Xác nhận",
-      "body": "Chuyển tủ sang bảo trì (và tạo phiếu nếu đã tick). Kích hoạt lại bằng mục \"Kích hoạt\" trong menu ⋯."
+      "body": "Chuyển tủ sang bảo trì (và tạo phiếu nếu đã bật). Kích hoạt lại bằng mục \"Kích hoạt\" trong menu ⋯."
     },
     "admin-locker-maintenance-history-detail": {
       "title": "Mở chi tiết tủ",
@@ -6989,6 +6961,22 @@
     "admin-preferences-map-cache": {
       "title": "Bộ nhớ bản đồ",
       "body": "Ô bản đồ đã xem được giữ 30 ngày trên trình duyệt này nên mở bản đồ không phải tải lại. Xem dung lượng và bấm \"Xoá bộ nhớ\" khi cần."
+    },
+    "admin-maintenance-schedule-create-open": {
+      "title": "Mở biểu mẫu",
+      "body": "Ở \"Phần Kiosk\" hoặc \"Phần Drone\", bấm \"Thiết lập kế hoạch mới\"."
+    },
+    "admin-maintenance-schedule-create-form": {
+      "title": "Thông tin kế hoạch",
+      "body": "Chọn trạm Kiosk hoặc drone, tên kế hoạch, chu kỳ lặp (ngày), mức ưu tiên, ngày bắt đầu kiểm tra, ngày kết thúc lịch và KTV phụ trách (đều bắt buộc); vị trí đặt tủ / bãi đáp tuỳ chọn. Lịch drone đưa drone vào \"Đang bảo dưỡng\" tới khi lần kiểm tra đầu ĐẠT."
+    },
+    "admin-maintenance-schedule-create-checklist": {
+      "title": "Bộ tiêu chí",
+      "body": "Tích hoặc bỏ tích các tiêu chí mẫu KTV phải chấm Đạt / Không đạt / Không áp dụng; bấm \"Thêm tiêu chí\" để thêm tiêu chí riêng."
+    },
+    "admin-maintenance-schedule-create-save": {
+      "title": "Tạo kế hoạch",
+      "body": "Bấm \"Tạo kế hoạch\"; thiếu trường nào sẽ được báo rõ. Kế hoạch hiện trong danh sách và trong app của KTV."
     }
   }
 }

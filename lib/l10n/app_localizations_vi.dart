@@ -1011,7 +1011,60 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get qrNotLockrCode =>
-      'Đây không phải mã đăng nhập kiosk hay mã mở ô Lock.R. Hãy quét mã QR đang hiện trên màn hình tủ.';
+      'Đây không phải mã QR Lock.R. Hãy quét mã trên màn hình tủ hoặc tem dán trên ô tủ.';
+
+  @override
+  String get boxStickerChecking => 'Đang tìm đơn của bạn ở ô này...';
+
+  @override
+  String boxStickerOpenQuestion(Object box) {
+    return 'Mở $box?';
+  }
+
+  @override
+  String boxStickerOrderAt(Object order, Object locker) {
+    return 'Đơn $order · $locker';
+  }
+
+  @override
+  String get boxStickerDropNote =>
+      'Mở ô để bỏ đồ vào. Chỉ mở khi bạn đang đứng trước tủ.';
+
+  @override
+  String get boxStickerRentalNote =>
+      'Mở ô để lấy hoặc cất đồ, lượt thuê vẫn tiếp tục. Chỉ mở khi bạn đang đứng trước tủ.';
+
+  @override
+  String get boxStickerPickupNote =>
+      'Mở ô là xác nhận bạn lấy hàng và đơn sẽ hoàn tất. Chỉ mở khi bạn đang đứng trước tủ.';
+
+  @override
+  String get boxStickerOpenAction => 'Mở ô';
+
+  @override
+  String boxStickerOpened(Object box) {
+    return 'Đã mở $box';
+  }
+
+  @override
+  String get boxStickerDropNext =>
+      'Bỏ đồ vào rồi đóng cửa. Sau đó vào đơn và xác nhận đã bỏ đồ.';
+
+  @override
+  String boxStickerOtherBox(Object orderBox, Object scannedBox) {
+    return 'Đơn của bạn ở tủ này nằm ở $orderBox, không phải $scannedBox. Hãy quét tem dán trên đúng ô.';
+  }
+
+  @override
+  String get boxStickerAnotherBox => 'ô khác';
+
+  @override
+  String boxStickerNoOrder(Object box, Object locker) {
+    return 'Bạn không có đơn nào đang mở được $box ở $locker.';
+  }
+
+  @override
+  String get boxStickerViewOrders => 'Xem đơn';
 
   @override
   String get qrConfirmingKiosk => 'Đang xác nhận đăng nhập kiosk...';
@@ -1040,11 +1093,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get qrLoginToScan => 'Bạn cần đăng nhập để quét mã QR';
 
   @override
-  String get qrKioskLoginByQr => 'Đăng nhập kiosk bằng QR';
-
-  @override
   String get qrAimHint =>
-      'Đưa khung vào mã QR trên màn hình kiosk. Bạn sẽ được hỏi lại trước khi đăng nhập.';
+      'Quét mã trên màn hình kiosk để đăng nhập, hoặc tem dán trên ô để mở ô đơn của bạn. App luôn hỏi lại trước.';
 
   @override
   String get qrEnterManually => 'Nhập mã thủ công';
@@ -1096,9 +1146,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không lấy được vị trí của bạn — chỉ hiển thị tủ.';
 
   @override
-  String get mapCantOpenMaps => 'Không mở được ứng dụng bản đồ.';
-
-  @override
   String get mapFindingRoute => 'Đang tìm đường...';
 
   @override
@@ -1116,7 +1163,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mapGetMyLocation => 'Lấy vị trí của bạn';
 
   @override
-  String get mapOpenGoogleMaps => 'Mở trên Google Maps';
+  String get mapFindingAddress => 'Đang tìm vị trí theo địa chỉ...';
+
+  @override
+  String get mapApproximateByAddress => 'Vị trí gần đúng, tìm theo địa chỉ.';
+
+  @override
+  String get mapAddressNotFound =>
+      'Không tìm thấy địa chỉ này trên bản đồ. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get mapRouteFailed =>
+      'Chưa vẽ được đường đi. Kiểm tra mạng rồi thử lại.';
 
   @override
   String get mediaBadResponse =>
@@ -1566,9 +1624,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get storeNoLocation => 'Cửa hàng chưa có vị trí.';
-
-  @override
-  String get storeCantOpenMap => 'Không mở được bản đồ.';
 
   @override
   String get storeDetailTitle => 'Chi tiết điểm gửi';
@@ -2441,10 +2496,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ordLockerNoLocation => 'Tủ chưa có vị trí để chỉ đường.';
-
-  @override
-  String get ordCantOpenMapsApp =>
-      'Không mở được ứng dụng bản đồ trên máy này.';
 
   @override
   String ordExtensionPaymentFor(Object id) {
@@ -5685,9 +5736,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Tủ này chưa có địa chỉ hoặc toạ độ để chỉ đường.';
 
   @override
-  String get ddCantOpenMaps => 'Không mở được ứng dụng bản đồ trên thiết bị.';
-
-  @override
   String get ddOrderInfo => 'Thông tin đơn hàng';
 
   @override
@@ -5955,8 +6003,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dbTitle => 'Gửi hàng bằng drone';
 
   @override
+  String get dbSubtitle => 'Chọn điểm lấy, tủ nhận & kiện hàng';
+
+  @override
   String get dbIntro =>
-      'Đặt và thanh toán xong, kỹ thuật viên drone gần bạn nhất sẽ tới lấy kiện, mang tới drone tại tủ bay để nạp trực tiếp lên drone (không bỏ vào ô tủ), rồi drone bay tới ô nhận bạn đã chọn. Người nhận lấy hàng bằng mã mở ô gửi qua email.';
+      'Kỹ thuật viên drone gần nhất tới lấy kiện tận nơi, nạp lên drone rồi bay tới ô bạn chọn. Người nhận mở ô bằng mã gửi qua email.';
 
   @override
   String get dbSuspended =>
@@ -6066,9 +6117,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Tôi cam kết kiện không chứa hàng cấm bay: pin rời, chất lỏng, chất dễ cháy nổ, hàng cấm theo pháp luật. *';
 
   @override
-  String dbCreateAndPay(Object amount) {
-    return 'Tạo đơn và thanh toán $amount';
-  }
+  String get dbCreateAndPay => 'Tạo đơn và thanh toán';
 
   @override
   String get dbCreateFree => 'Tạo đơn (ưu đãi đã trừ hết phí)';
@@ -6079,8 +6128,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get dbChoosePickupHint =>
-      'Chọn điểm lấy hàng * — dùng vị trí hiện tại hoặc tự nhập/ghim trên bản đồ';
+  String get dbPickupHint =>
+      'Dùng vị trí hiện tại, nhập địa chỉ hoặc ghim trên bản đồ';
 
   @override
   String dbLatLngTap(Object lat, Object lng) {
@@ -6239,7 +6288,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get rmLiveCoords =>
-      'Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để mở Google Maps.';
+      'Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để xem trên bản đồ trong app.';
 
   @override
   String get rmEstimatedCamera =>
@@ -6462,9 +6511,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get lmLiveUpdates => 'cập nhật trực tiếp';
-
-  @override
-  String get clCantOpenMaps => 'Không mở được Google Maps.';
 
   @override
   String clCopied(Object coords) {
@@ -10837,6 +10883,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techUiDeviceGpsInfo => 'THÔNG TIN GPS THIẾT BỊ';
 
   @override
+  String get techUiViewOnMap => 'Xem trên bản đồ';
+
+  @override
+  String get techUiShiftLocationTitle => 'Vị trí của bạn';
+
+  @override
   String get techUiGpsCoordinates => 'Tọa độ GPS';
 
   @override
@@ -10849,9 +10901,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get techUiNotYet => 'Chưa có';
-
-  @override
-  String get techUiOpenGoogleMaps => 'Mở Google Maps';
 
   @override
   String get techUiUpdateGps => 'Cập nhật GPS';
@@ -12318,9 +12367,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dtScheduleNoAddress => 'Lịch này chưa có địa chỉ trạm Drone.';
 
   @override
-  String get dtCannotOpenMaps => 'Không thể mở ứng dụng bản đồ.';
-
-  @override
   String get dtSourceLocker => 'Tủ nguồn';
 
   @override
@@ -13397,6 +13443,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dtPqDirections => 'Chỉ đường';
+
+  @override
+  String get dtPqNoLocation =>
+      'Điểm này chưa có toạ độ hoặc địa chỉ để chỉ đường.';
 
   @override
   String get dtPqCantPickUp => 'Không lấy được';
@@ -15188,24 +15238,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get bankAutofill => 'Tự điền số tài khoản, số tiền, nội dung';
 
   @override
-  String bankRetryBannerTitle(String app) {
-    return 'Chưa tự điền ở $app?';
-  }
-
-  @override
-  String bankRetryBannerDesc(String app) {
-    return 'Nếu mạng chậm hoặc $app yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.';
-  }
-
-  @override
-  String bankReopenApp(String app) {
-    return 'Mở lại $app';
-  }
-
-  @override
-  String get bankSaveQrGuide => 'Lưu QR & hướng dẫn quét';
-
-  @override
   String get techHomeRoleBadge => 'KTV Tủ';
 
   @override
@@ -15226,4 +15258,30 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get techUiDroneOneTimeNote =>
       'Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành.';
+
+  @override
+  String get ordCodeHandedOverNote =>
+      'Mã mở tủ đã được bàn giao cho người nhận qua email. Bạn chỉ có thể xem chi tiết, gia hạn giữ hàng hoặc gửi lại email — không thể tự mở ô.';
+
+  @override
+  String get ordRentalExtendPaidNote =>
+      'Đơn đã thanh toán: bạn trả phần gia hạn ngay sau bước này, trả xong hạn thuê mới được dời.';
+
+  @override
+  String bankRetryBannerTitle(String app) {
+    return 'Chưa tự điền ở $app?';
+  }
+
+  @override
+  String bankRetryBannerDesc(String app) {
+    return 'Nếu mạng chậm hoặc $app yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.';
+  }
+
+  @override
+  String bankReopenApp(String app) {
+    return 'Mở lại $app';
+  }
+
+  @override
+  String get bankSaveQrGuide => 'Lưu QR & hướng dẫn quét';
 }

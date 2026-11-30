@@ -703,13 +703,24 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
     return confirmed == true && mounted;
   }
 
-  Future<void> _extendDialog(int orderId) async {
+  Future<void> _extendDialog(Map<String, dynamic> order) async {
+    final orderId = _asInt(order['id']);
+    if (orderId == null) return;
     // Giới hạn gia hạn do admin cấu hình; làm mới nền để lần sau dùng giá trị
     // mới nhất mà không bắt người dùng chờ mạng.
     businessConfigService.refresh();
     final config = businessConfig;
     final maxHours = config.extendMaxHours;
+    final current = _asInt(order['rentalDurationHours']) ?? config.rentalDefaultHours;
+    final rawCellType = order['rentalCellType']?.toString().trim().toUpperCase();
+    final cellType =
+        (rawCellType == null || rawCellType.isEmpty) ? 'STANDARD' : rawCellType;
+    final paid = (_asDouble(order['paidAmount']) ?? 0) > 0 ||
+        '${order['paymentStatus']}'.toUpperCase() == 'PAID';
     var hours = config.extendDefaultHours.clamp(1, maxHours).toDouble();
+    int feeFor(double h) =>
+        config.rentalPriceFor(cellType, current + h.round()) -
+        config.rentalPriceFor(cellType, current);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -740,10 +751,30 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
                   onChanged: (v) => setSheet(() => hours = v),
                 ),
               Text(
+                context.l10n.ordSendExtendFee(fmtPrice(feeFor(hours))),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: opsPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
                 context.l10n.ordMaxHoursPerExtension(maxHours),
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 12, color: opsMutedText),
               ),
+              if (paid) ...[
+                const SizedBox(height: 6),
+                Text(
+                  context.l10n.ordRentalExtendPaidNote,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: opsMutedText,
+                    height: 1.4,
+                  ),
+                ),
+              ],
             ],
           ),
           actions: [
@@ -759,11 +790,23 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
         ),
       ),
     );
-    if (confirmed == true) {
-      await _runAction(
-        () => _service.extendRental(orderId, hours.round()),
-        L10n.current.ordExtended(hours.round()),
-      );
+    if (confirmed != true || !mounted) return;
+    try {
+      final res = await _service.extendRental(orderId, hours.round());
+      if (!mounted) return;
+      final merged = {...order, ...res};
+      final hasPending = (_asInt(merged['pendingExtensionHours']) ?? 0) > 0;
+      final due = orderAmountDue(merged);
+      if (hasPending || due > 0) {
+        await _load();
+        if (!mounted) return;
+        await _payDialog(merged);
+      } else {
+        _snack(L10n.current.ordExtended(hours.round()));
+        await _load();
+      }
+    } catch (e) {
+      _snack(LockerOpsService.errorMessage(e));
     }
   }
 
@@ -1000,19 +1043,15 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
     try {
       // Dùng bản ghi đã tải nếu có; chỉ gọi mạng khi cache chưa có tủ này.
       final locker = _lockersMap[lockerId] ?? await _service.locker(lockerId);
-      final result = await openLockerDirectionsResult(
+      if (!mounted) return;
+      final opened = openLockerDirections(
+        context,
         latitude: _asDouble(locker['latitude']),
         longitude: _asDouble(locker['longitude']),
         address: locker['address']?.toString(),
+        title: locker['name']?.toString() ?? _lockerNameOf(order),
       );
-      switch (result) {
-        case DirectionsResult.opened:
-          break;
-        case DirectionsResult.noLocation:
-          _snack(L10n.current.ordLockerNoLocation);
-        case DirectionsResult.launchFailed:
-          _snack(L10n.current.ordCantOpenMapsApp);
-      }
+      if (!opened) _snack(L10n.current.ordLockerNoLocation);
     } catch (e) {
       _snack(LockerOpsService.errorMessage(e));
     }
@@ -1653,11 +1692,13 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
             await _showRentalCompletionGuide(order);
           },
           onExtend: (id) async {
+            final latest =
+                _orders.where((o) => _asInt(o['id']) == id).firstOrNull ?? order;
             Navigator.pop(ctx);
-            if ('${order['type']}'.toUpperCase() == 'SEND') {
-              await _extendSendDialog(order);
+            if ('${latest['type']}'.toUpperCase() == 'SEND') {
+              await _extendSendDialog(latest);
             } else {
-              await _extendDialog(id);
+              await _extendDialog(latest);
             }
           },
           // Báo lỗi / ủy quyền / đổi PIN làm ngay trên trang chi tiết (hộp thoại mở
@@ -1702,31 +1743,52 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
             AppEventBus.instance.emit(OrderChangedEvent(orderId: id.toString()));
           },
           onDirections: () => _openLockerDirections(order),
-          onPay: (_) async {
+          onPay: (id) async {
+            final latest =
+                _orders.where((o) => _asInt(o['id']) == id).firstOrNull ?? order;
             Navigator.pop(ctx);
-            await _payDialog(order);
+            await _payDialog(latest);
           },
           onPayOvertime: (id, fee) async {
+            final latest =
+                _orders.where((o) => _asInt(o['id']) == id).firstOrNull ?? order;
             Navigator.pop(ctx);
-            await _payOvertimeFlow(order, fee);
+            await _payOvertimeFlow(latest, fee);
           },
           onPayAndComplete: (id) async {
+            final latest =
+                _orders.where((o) => _asInt(o['id']) == id).firstOrNull ?? order;
             Navigator.pop(ctx);
-            await _payAndCompleteFlow(order);
+            await _payAndCompleteFlow(latest);
           },
           onOpenLocker: () {
+            final id = _asInt(order['id']);
+            final latest = id == null
+                ? order
+                : _orders.where((o) => _asInt(o['id']) == id).firstOrNull ??
+                    order;
             Navigator.pop(ctx);
-            _openLockerFlow(order);
+            _openLockerFlow(latest);
           },
           onTrackDrone: (id) {
             Navigator.pop(ctx);
             context.go(AppRouter.droneDeliveryTracking, extra: '$id');
           },
           onResetPin: () async {
-            await _resetPin(order);
+            final id = _asInt(order['id']);
+            final latest = id == null
+                ? order
+                : _orders.where((o) => _asInt(o['id']) == id).firstOrNull ??
+                    order;
+            await _resetPin(latest);
           },
           onReceiverEmail: () async {
-            await _receiverEmail(order);
+            final id = _asInt(order['id']);
+            final latest = id == null
+                ? order
+                : _orders.where((o) => _asInt(o['id']) == id).firstOrNull ??
+                    order;
+            await _receiverEmail(latest);
           },
           onChanged: _load,
         ),
@@ -2649,6 +2711,21 @@ class _OrderCard extends StatelessWidget {
                           ),
                           Builder(
                             builder: (ctx) {
+                              final upperType = (type ?? '').toUpperCase();
+                              final ownerId = _asInt(order['userId']);
+                              final receiverId = _asInt(order['receiverId']);
+                              final selfRecipient = ownerId != null &&
+                                  receiverId != null &&
+                                  ownerId == receiverId;
+                              final delegated = order['delegatedAt'] != null ||
+                                  (order['delegatePhone'] ?? '')
+                                      .toString()
+                                      .trim()
+                                      .isNotEmpty;
+                              final handedOverInBox = rawStatus == 'STORING' &&
+                                  (upperType == 'SEND' ||
+                                      upperType == 'DRONE_DELIVERY') &&
+                                  (!selfRecipient || delegated);
                               final due = orderAmountDue(order);
                               final paymentStatus = (order['paymentStatus']
                                           as String? ??
@@ -2703,7 +2780,7 @@ class _OrderCard extends StatelessWidget {
                                   color: AislBrand.navy,
                                   width: 1.2,
                                 );
-                              } else if (overdue) {
+                              } else if (overdue && !handedOverInBox) {
                                 actionLabel = needsPay
                                     ? context.l10n.ordPayAndPickup
                                     : context.l10n.ordPickupNow;
@@ -2728,7 +2805,8 @@ class _OrderCard extends StatelessWidget {
                               return GestureDetector(
                                 onTap: () {
                                   if (!boxIncident &&
-                                      (rawStatus == 'EXPIRED' || overdue) &&
+                                      (rawStatus == 'EXPIRED' ||
+                                          (overdue && !handedOverInBox)) &&
                                       onPayAndComplete != null) {
                                     onPayAndComplete!();
                                   } else {
@@ -4287,8 +4365,25 @@ class _DetailSheet extends StatelessWidget {
         totalNum > 0 &&
         rawStatus != 'CANCELED' &&
         rawStatus != 'COMPLETED';
+    final ownerId = _asInt(order['userId']);
+    final receiverId = _asInt(order['receiverId']);
+    final isSelfRecipient =
+        ownerId != null && receiverId != null && ownerId == receiverId;
+    final isDelegated =
+        order['delegatedAt'] != null ||
+        (order['delegatePhone'] ?? '').toString().trim().isNotEmpty;
+    // Đơn gửi hàng (SEND / DRONE_DELIVERY) giao cho người khác: khi hàng đã vào tủ
+    // (STORING), mã mở tủ đã bàn giao cho người nhận qua email nên người tạo đơn chỉ
+    // xem chi tiết, gia hạn hoặc gửi lại email — không mở ô lấy hàng.
+    final isHandedOverSend =
+        (type == 'SEND' || isDroneDelivery) &&
+        (!isSelfRecipient || isDelegated);
     final canUsePickupActions =
         !boxIncident && (!isDroneDelivery || paymentStatus == 'PAID');
+    final canCreatorOpenToPickup =
+        canUsePickupActions &&
+        (rawStatus == 'RETURNED' ||
+            (rawStatus == 'STORING' && !isRental && !isHandedOverSend));
     final boxLabel = _orderBoxLabel(
       sendBoxNumber: sendBoxNumber,
       receiveBoxNumber: receiveBoxNumber,
@@ -4524,9 +4619,7 @@ class _DetailSheet extends StatelessWidget {
           onTap: () => onConfirmDrop(id),
           ),
         ),
-      if (canUsePickupActions &&
-          (rawStatus == 'RETURNED' ||
-              (rawStatus == 'STORING' && !isRental))) ...[
+      if (canCreatorOpenToPickup) ...[
         if (needsPayOvertime) ...[
           TourAnchor(
             'order-act-overtime',
@@ -4594,7 +4687,7 @@ class _DetailSheet extends StatelessWidget {
             ),
           ),
         ],
-        if (!feePaused)
+        if (!feePaused && pendingExtensionHours == 0)
           TourAnchor(
             'order-act-extend',
             child: OpsSheetAction(
@@ -4641,14 +4734,22 @@ class _DetailSheet extends StatelessWidget {
           onTap: () => onExtend(id),
           ),
         ),
-      // Đơn gửi hàng: gửi lại mã cho người nhận qua email (hoặc thêm / đổi email khi chưa bỏ hàng). Đơn đã
-      // ủy quyền trước khi gỡ tính năng (F3-G15) thì không gửi: PIN mới thuộc người được ủy quyền.
+      // Đơn gửi hàng (tủ / drone): gửi lại mã cho người nhận qua email (hoặc thêm / đổi email).
+      // Đơn đã ủy quyền trước khi gỡ tính năng (F3-G15) thì không gửi: PIN mới thuộc người lấy hộ.
       if (onReceiverEmail != null &&
-          type == 'SEND' &&
+          (type == 'SEND' || isDroneDelivery) &&
           (order['delegatedAt'] == null && (order['delegatePhone'] ?? '').toString().isEmpty) &&
-          (rawStatus == 'INITIALIZED' ||
-              rawStatus == 'STORING' ||
-              rawStatus == 'RETURNED'))
+          (isDroneDelivery
+              ? const {
+                  'AWAITING_DISPATCH',
+                  'ACCEPTED',
+                  'IN_TRANSIT',
+                  'STORING',
+                  'RETURNED',
+                }.contains(rawStatus)
+              : (rawStatus == 'INITIALIZED' ||
+                  rawStatus == 'STORING' ||
+                  rawStatus == 'RETURNED')))
         TourAnchor(
           'order-act-email',
           child: OpsSheetAction(
@@ -4837,6 +4938,15 @@ class _DetailSheet extends StatelessWidget {
               text:
                   context.l10n.ordUnpaidHold(config.autoCancelUnpaidMinutes),
             ),
+          )
+        else if (isHandedOverSend && rawStatus == 'STORING')
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OpsBanner(
+              tone: OpsBannerTone.info,
+              icon: LucideIcons.mailCheck,
+              text: context.l10n.ordCodeHandedOverNote,
+            ),
           ),
 
         // Khối Card Hồ Sơ Điều Chuyển Ô Kỹ Thuật (nếu có)
@@ -4927,7 +5037,12 @@ class _DetailSheet extends StatelessWidget {
                 OpsInfoRow(
                   icon: LucideIcons.timer,
                   label: context.l10n.ordRentalDuration,
-                  value: context.l10n.hoursValue(rentalHours),
+                  value: pendingExtensionHours > 0
+                      ? context.l10n.ordSendStoragePending(
+                          rentalHours,
+                          pendingExtensionHours,
+                        )
+                      : context.l10n.hoursValue(rentalHours),
                 ),
               if (type == 'SEND' && rentalHours != null)
                 OpsInfoRow(
@@ -5021,7 +5136,7 @@ class _DetailSheet extends StatelessWidget {
                 ),
               if (isDroneDelivery && sourceLockerName != null)
                 OpsInfoRow(
-                  icon: LucideIcons.planeTakeoff,
+                  icon: LucideIcons.drone,
                   label: context.l10n.ordFromLocker,
                   value: sourceLockerName!,
                 ),
@@ -5178,56 +5293,58 @@ class _DetailSheet extends StatelessWidget {
           ],
         ),
         if (order['pinCode'] != null && canUsePickupActions) ...[
-          if (relocation.isRelocated)
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF86EFAC)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(LucideIcons.keyRound, size: 14, color: Color(0xFF15803D)),
-                    const SizedBox(width: 6),
-                    Text(
-                      context.l10n.ordNewBoxPinUpper(relocation.newBoxNumber ?? '4'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF15803D),
+          if (!(isHandedOverSend && rawStatus == 'STORING')) ...[
+            if (relocation.isRelocated)
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFF86EFAC)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(LucideIcons.keyRound, size: 14, color: Color(0xFF15803D)),
+                      const SizedBox(width: 6),
+                      Text(
+                        context.l10n.ordNewBoxPinUpper(relocation.newBoxNumber ?? '4'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF15803D),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          Center(
-            child: TourAnchor(
-              'order-detail-pin',
-              child: AccessCredentials(
-              pin: order['pinCode'] as String?,
-              qrToken: order['qrToken'] as String?,
-              ),
-            ),
-          ),
-          if (relocation.isRelocated)
-            Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: Center(
-                child: Text(
-                  context.l10n.ordOldPinDisabledNote,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF64748B),
-                    fontStyle: FontStyle.italic,
+                    ],
                   ),
                 ),
               ),
+            Center(
+              child: TourAnchor(
+                'order-detail-pin',
+                child: AccessCredentials(
+                pin: order['pinCode'] as String?,
+                qrToken: order['qrToken'] as String?,
+                ),
+              ),
             ),
+            if (relocation.isRelocated)
+              Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Center(
+                  child: Text(
+                    context.l10n.ordOldPinDisabledNote,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF64748B),
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+              ),
+          ],
           if (receiverShare != null) ...[
             const SizedBox(height: 14),
             TourAnchor(

@@ -52,7 +52,7 @@ void main() {
       expect(Uri.parse(url).queryParameters['bn'], 'CONG TY LOCKR');
     });
 
-    test('mã hoá ký tự đặc biệt trong nội dung', () {
+    test('nội dung trong link chỉ còn chữ, số, khoảng trắng', () {
       final url = buildVietQrPayDeeplink(
         appId: 'tcb',
         accountNo: '123',
@@ -60,8 +60,64 @@ void main() {
         amount: 5000,
         transferContent: 'LKR 42&x',
       );
-      expect(url, contains('&tn=LKR+42%26x&'));
-      expect(Uri.parse(url).queryParameters['tn'], 'LKR 42&x');
+      expect(url, contains('&tn=LKR+42+x&'));
+    });
+
+    test('nội dung đơn thật (có gạch ngang) được bỏ gạch trước khi gửi', () {
+      final url = buildVietQrPayDeeplink(
+        appId: 'mb',
+        accountNo: '0123456789',
+        bankCode: 'mb',
+        amount: 15000,
+        transferContent: 'PAY-85-ORD-20261130-AB12CD',
+      );
+      expect(url, contains('&tn=PAY85ORD20261130AB12CD&'));
+    });
+  });
+
+  group('bankAppTransferNote', () {
+    test('bỏ gạch, giữ mã đơn khi còn vừa 25 ký tự', () {
+      expect(
+        bankAppTransferNote('PAY-85-ORD-20261130-AB12CD'),
+        'PAY85ORD20261130AB12CD',
+      );
+      // 5 chữ số: đúng 25 ký tự.
+      expect(
+        bankAppTransferNote('PAY-12345-ORD-20261130-AB12CD'),
+        'PAY12345ORD20261130AB12CD',
+      );
+    });
+
+    test('quá 25 ký tự ⇒ chỉ còn PAY + số đơn (đủ để webhook khớp)', () {
+      expect(bankAppTransferNote('PAY-950123-ORD-20261130-AB12CD'), 'PAY950123');
+    });
+
+    test('phần sau là số ⇒ bỏ hẳn, không dính vào số đơn', () {
+      expect(bankAppTransferNote('PAY-83-1791877232939'), 'PAY83');
+      expect(bankAppTransferNote('PAY-83-12'), 'PAY83');
+    });
+
+    test('PAY-{id}, chữ thường, dấu cách', () {
+      expect(bankAppTransferNote('PAY-85'), 'PAY85');
+      expect(bankAppTransferNote('pay 85'), 'PAY85');
+    });
+
+    test('mẫu khác ⇒ giữ nội dung, chỉ bỏ ký tự đặc biệt', () {
+      expect(bankAppTransferNote('LKR81'), 'LKR81');
+      expect(bankAppTransferNote('ORD-20261130-AB12CD'), 'ORD 20261130 AB12CD');
+    });
+
+    test('chuỗi gửi đi luôn khớp lại đúng số đơn theo mẫu của webhook SePay', () {
+      // Cùng mẫu với PAY_PATTERN của backend SepayService.
+      final webhook = RegExp(r'PAY[-_\s]?([0-9]+)', caseSensitive: false);
+      for (final id in ['1', '85', '4096', '12345', '950123', '1234567890']) {
+        for (final tail in ['', '-ORD-20261130-AB12CD', '-ORD-20261130-1', '-1791877232939']) {
+          final note = bankAppTransferNote('PAY-$id$tail');
+          expect(webhook.firstMatch(note)!.group(1), id, reason: 'PAY-$id$tail → $note');
+          expect(note.length, lessThanOrEqualTo(bankAppNoteMaxLength));
+          expect(note, matches(RegExp(r'^[A-Z0-9 ]+$')));
+        }
+      }
     });
   });
 

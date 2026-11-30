@@ -376,7 +376,48 @@
       "box": {}
     }
   },
-  "qrNotLockrCode": "Đây không phải mã đăng nhập kiosk hay mã mở ô Lock.R. Hãy quét mã QR đang hiện trên màn hình tủ.",
+  "qrNotLockrCode": "Đây không phải mã QR Lock.R. Hãy quét mã trên màn hình tủ hoặc tem dán trên ô tủ.",
+  "boxStickerChecking": "Đang tìm đơn của bạn ở ô này...",
+  "boxStickerOpenQuestion": "Mở {box}?",
+  "@boxStickerOpenQuestion": {
+    "placeholders": {
+      "box": {}
+    }
+  },
+  "boxStickerOrderAt": "Đơn {order} · {locker}",
+  "@boxStickerOrderAt": {
+    "placeholders": {
+      "order": {},
+      "locker": {}
+    }
+  },
+  "boxStickerDropNote": "Mở ô để bỏ đồ vào. Chỉ mở khi bạn đang đứng trước tủ.",
+  "boxStickerRentalNote": "Mở ô để lấy hoặc cất đồ, lượt thuê vẫn tiếp tục. Chỉ mở khi bạn đang đứng trước tủ.",
+  "boxStickerPickupNote": "Mở ô là xác nhận bạn lấy hàng và đơn sẽ hoàn tất. Chỉ mở khi bạn đang đứng trước tủ.",
+  "boxStickerOpenAction": "Mở ô",
+  "boxStickerOpened": "Đã mở {box}",
+  "@boxStickerOpened": {
+    "placeholders": {
+      "box": {}
+    }
+  },
+  "boxStickerDropNext": "Bỏ đồ vào rồi đóng cửa. Sau đó vào đơn và xác nhận đã bỏ đồ.",
+  "boxStickerOtherBox": "Đơn của bạn ở tủ này nằm ở {orderBox}, không phải {scannedBox}. Hãy quét tem dán trên đúng ô.",
+  "@boxStickerOtherBox": {
+    "placeholders": {
+      "orderBox": {},
+      "scannedBox": {}
+    }
+  },
+  "boxStickerAnotherBox": "ô khác",
+  "boxStickerNoOrder": "Bạn không có đơn nào đang mở được {box} ở {locker}.",
+  "@boxStickerNoOrder": {
+    "placeholders": {
+      "box": {},
+      "locker": {}
+    }
+  },
+  "boxStickerViewOrders": "Xem đơn",
   "qrConfirmingKiosk": "Đang xác nhận đăng nhập kiosk...",
   "qrAtLocker": " tại {name}",
   "@qrAtLocker": {
@@ -394,8 +435,7 @@
   "qrKioskLoginFailed": "Không xác nhận được đăng nhập kiosk. Vui lòng thử lại.",
   "qrScan": "Quét mã QR",
   "qrLoginToScan": "Bạn cần đăng nhập để quét mã QR",
-  "qrKioskLoginByQr": "Đăng nhập kiosk bằng QR",
-  "qrAimHint": "Đưa khung vào mã QR trên màn hình kiosk. Bạn sẽ được hỏi lại trước khi đăng nhập.",
+  "qrAimHint": "Quét mã trên màn hình kiosk để đăng nhập, hoặc tem dán trên ô để mở ô đơn của bạn. App luôn hỏi lại trước.",
   "qrEnterManually": "Nhập mã thủ công",
   "qrCameraPermission": "Ứng dụng chưa được cấp quyền camera. Hãy cấp quyền trong cài đặt máy hoặc nhập mã thủ công.",
   "qrCameraUnsupported": "Thiết bị không hỗ trợ quét mã bằng camera. Hãy nhập mã thủ công.",
@@ -410,7 +450,6 @@
   "qrSessionCode": "Mã phiên",
   "qrConfirmCode": "Mã xác nhận",
   "mapNoLocation": "Không lấy được vị trí của bạn — chỉ hiển thị tủ.",
-  "mapCantOpenMaps": "Không mở được ứng dụng bản đồ.",
   "mapFindingRoute": "Đang tìm đường...",
   "mapRemaining": "{distance} còn lại",
   "@mapRemaining": {
@@ -421,7 +460,10 @@
   "mapStopNavigation": "Dừng dẫn đường",
   "mapStartNavigation": "Bắt đầu dẫn đường",
   "mapGetMyLocation": "Lấy vị trí của bạn",
-  "mapOpenGoogleMaps": "Mở trên Google Maps",
+  "mapFindingAddress": "Đang tìm vị trí theo địa chỉ...",
+  "mapApproximateByAddress": "Vị trí gần đúng, tìm theo địa chỉ.",
+  "mapAddressNotFound": "Không tìm thấy địa chỉ này trên bản đồ. Kiểm tra mạng rồi thử lại.",
+  "mapRouteFailed": "Chưa vẽ được đường đi. Kiểm tra mạng rồi thử lại.",
   "mediaBadResponse": "Máy chủ ảnh trả về dữ liệu không hợp lệ, vui lòng thử lại",
   "mediaUploadCancelled": "Đã huỷ tải ảnh",
   "mediaCannotConnect": "Không kết nối được máy chủ, kiểm tra mạng rồi thử lại",
@@ -621,7 +663,6 @@
   "storeRatingsLoadFailed": "Không tải được đánh giá.",
   "storeInfoLoadFailed": "Không tải được thông tin cửa hàng.",
   "storeNoLocation": "Cửa hàng chưa có vị trí.",
-  "storeCantOpenMap": "Không mở được bản đồ.",
   "storeDetailTitle": "Chi tiết điểm gửi",
   "storeDetailSubtitle": "Điểm tủ & đối tác liên kết",
   "storeInfoLoading": "Đang tải thông tin...",
@@ -1092,7 +1133,6 @@
   "ordRentalEnded": "Đã kết thúc kỳ thuê",
   "ordNoLockerInfo": "Đơn chưa có thông tin tủ.",
   "ordLockerNoLocation": "Tủ chưa có vị trí để chỉ đường.",
-  "ordCantOpenMapsApp": "Không mở được ứng dụng bản đồ trên máy này.",
   "ordExtensionPaymentFor": "Thanh toán gia hạn thời gian đơn #{id}",
   "@ordExtensionPaymentFor": {
     "placeholders": {
@@ -2856,7 +2896,6 @@
   "ddNotReceived": "Chưa nhận",
   "ddDirectionsToReceiver": "Chỉ đường tới tủ nhận",
   "ddLockerNoAddress": "Tủ này chưa có địa chỉ hoặc toạ độ để chỉ đường.",
-  "ddCantOpenMaps": "Không mở được ứng dụng bản đồ trên thiết bị.",
   "ddOrderInfo": "Thông tin đơn hàng",
   "ddOrderCode": "Mã đơn",
   "ddOrderStatus": "Trạng thái đơn",
@@ -2994,7 +3033,8 @@
     }
   },
   "dbTitle": "Gửi hàng bằng drone",
-  "dbIntro": "Đặt và thanh toán xong, kỹ thuật viên drone gần bạn nhất sẽ tới lấy kiện, mang tới drone tại tủ bay để nạp trực tiếp lên drone (không bỏ vào ô tủ), rồi drone bay tới ô nhận bạn đã chọn. Người nhận lấy hàng bằng mã mở ô gửi qua email.",
+  "dbSubtitle": "Chọn điểm lấy, tủ nhận & kiện hàng",
+  "dbIntro": "Kỹ thuật viên drone gần nhất tới lấy kiện tận nơi, nạp lên drone rồi bay tới ô bạn chọn. Người nhận mở ô bằng mã gửi qua email.",
   "dbSuspended": "Dịch vụ giao drone đang tạm dừng (thời tiết hoặc sự cố vận hành). Vui lòng thử lại sau.",
   "dbPickupAt": "Lấy hàng tại",
   "dbTechInstructions": "Chỉ dẫn cho kỹ thuật viên (tuỳ chọn)",
@@ -3060,12 +3100,7 @@
     }
   },
   "dbNoProhibitedCheckbox": "Tôi cam kết kiện không chứa hàng cấm bay: pin rời, chất lỏng, chất dễ cháy nổ, hàng cấm theo pháp luật. *",
-  "dbCreateAndPay": "Tạo đơn và thanh toán {amount}",
-  "@dbCreateAndPay": {
-    "placeholders": {
-      "amount": {}
-    }
-  },
+  "dbCreateAndPay": "Tạo đơn và thanh toán",
   "dbCreateFree": "Tạo đơn (ưu đãi đã trừ hết phí)",
   "dbLockerCodeOnly": "Mã riêng của tủ chỉ dùng được khi drone cất cánh tại {locker}.",
   "@dbLockerCodeOnly": {
@@ -3073,7 +3108,7 @@
       "locker": {}
     }
   },
-  "dbChoosePickupHint": "Chọn điểm lấy hàng * — dùng vị trí hiện tại hoặc tự nhập/ghim trên bản đồ",
+  "dbPickupHint": "Dùng vị trí hiện tại, nhập địa chỉ hoặc ghim trên bản đồ",
   "dbLatLngTap": "Vĩ độ {lat} · kinh độ {lng} · chạm để đổi",
   "@dbLatLngTap": {
     "placeholders": {
@@ -3191,7 +3226,7 @@
       "distance": {}
     }
   },
-  "rmLiveCoords": "Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để mở Google Maps.",
+  "rmLiveCoords": "Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để xem trên bản đồ trong app.",
   "rmEstimatedCamera": "Vị trí drone ước theo chặng bay hiện tại. Số đo bay thật (GPS, pin, chế độ bay) xem ở khung camera phía trên.",
   "rmEstimatedOpenMap": "Vị trí drone ước theo chặng bay hiện tại. Mở \"Theo dõi trên bản đồ\" để xem vị trí {mode}.",
   "@rmEstimatedOpenMap": {
@@ -3295,7 +3330,6 @@
   "lmSpeed": "Tốc độ",
   "lmLiveSimulated": "mô phỏng · cập nhật trực tiếp",
   "lmLiveUpdates": "cập nhật trực tiếp",
-  "clCantOpenMaps": "Không mở được Google Maps.",
   "clCopied": "Đã copy toạ độ {coords}",
   "@clCopied": {
     "placeholders": {
@@ -5813,6 +5847,8 @@
   "techUiOnShiftLocationNote": "Vị trí được truy cập để điều phối công việc gần bạn nhất",
   "techUiOffShiftLocationNote": "Định vị GPS đã ngắt kết nối hoàn toàn",
   "techUiDeviceGpsInfo": "THÔNG TIN GPS THIẾT BỊ",
+  "techUiViewOnMap": "Xem trên bản đồ",
+  "techUiShiftLocationTitle": "Vị trí của bạn",
   "techUiGpsCoordinates": "Tọa độ GPS",
   "techUiGpsAccuracy": "Độ chính xác GPS",
   "techUiAccuracyMeters": "±{meters} mét",
@@ -5824,7 +5860,6 @@
     }
   },
   "techUiNotYet": "Chưa có",
-  "techUiOpenGoogleMaps": "Mở Google Maps",
   "techUiUpdateGps": "Cập nhật GPS",
   "techUiNoGpsYet": "Chưa ghi nhận tọa độ GPS. Hãy bật ca trực hoặc nhấn Cập nhật vị trí.",
   "techUiGetCurrentLocation": "Lấy vị trí hiện tại",
@@ -6735,7 +6770,6 @@
   "dtInspectionFailedSnack": "Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố đã được hệ thống mở.",
   "dtInspectionPassedSnack": "Đã ghi nhận bảo trì ĐẠT và cập nhật chu kỳ tiếp theo.",
   "dtScheduleNoAddress": "Lịch này chưa có địa chỉ trạm Drone.",
-  "dtCannotOpenMaps": "Không thể mở ứng dụng bản đồ.",
   "dtSourceLocker": "Tủ nguồn",
   "dtDestinationLocker": "Tủ đích",
   "dtReceiveBoxNumber": "Ô nhận số {number}",
@@ -7413,6 +7447,7 @@
     }
   },
   "dtPqDirections": "Chỉ đường",
+  "dtPqNoLocation": "Điểm này chưa có toạ độ hoặc địa chỉ để chỉ đường.",
   "dtPqCantPickUp": "Không lấy được",
   "dtPqSendingLockerNumber": "Tủ gửi #{id}",
   "@dtPqSendingLockerNumber": {
@@ -8374,7 +8409,9 @@
   "techHomeMaintenanceNote": "Nội dung ghi nhận bảo trì:",
   "techUiDroneOneTime": "Bảo trì 1 lần",
   "techUiDroneOneTimePlan": "Phiếu bảo trì Drone (1 lần)",
-  "techUiDroneOneTimeNote": "Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành."
+  "techUiDroneOneTimeNote": "Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành.",
+  "ordCodeHandedOverNote": "Mã mở tủ đã được bàn giao cho người nhận qua email. Bạn chỉ có thể xem chi tiết, gia hạn giữ hàng hoặc gửi lại email — không thể tự mở ô.",
+  "ordRentalExtendPaidNote": "Đơn đã thanh toán: bạn trả phần gia hạn ngay sau bước này, trả xong hạn thuê mới được dời.",
   "bankRetryBannerTitle": "Chưa tự điền ở {app}?",
   "@bankRetryBannerTitle": {"placeholders": {"app": {"type": "String"}}},
   "bankRetryBannerDesc": "Nếu mạng chậm hoặc {app} yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.",

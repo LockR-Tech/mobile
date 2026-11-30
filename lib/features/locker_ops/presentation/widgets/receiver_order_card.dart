@@ -76,25 +76,16 @@ Future<bool> openReceiverOrderBox(
   }
 }
 
-/// Chỉ đường tới tủ của đơn bằng toạ độ/địa chỉ server trả về.
-Future<void> openReceiverOrderDirections(
-  BuildContext context,
-  ReceiverOrder order,
-) async {
-  final result = await openLockerDirectionsResult(
+/// Chỉ đường (trong app) tới tủ của đơn bằng toạ độ/địa chỉ server trả về.
+void openReceiverOrderDirections(BuildContext context, ReceiverOrder order) {
+  final opened = openLockerDirections(
+    context,
     latitude: order.lockerLatitude,
     longitude: order.lockerLongitude,
     address: order.lockerAddress,
+    title: order.lockerName ?? order.lockerCode,
   );
-  final msg = switch (result) {
-    DirectionsResult.opened => null,
-    DirectionsResult.noLocation => L10n.current.ordLockerNoLocation,
-    DirectionsResult.launchFailed =>
-      L10n.current.ordCantOpenMapsApp,
-  };
-  if (msg != null) {
-    SmartDialog.showToast(msg);
-  }
+  if (!opened) SmartDialog.showToast(L10n.current.ordLockerNoLocation);
 }
 
 /// Thẻ một đơn phía người nhận: đồng bộ phong cách với _OrderCard của "Đơn của tôi",

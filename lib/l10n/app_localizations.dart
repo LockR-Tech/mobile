@@ -1925,8 +1925,86 @@ abstract class AppLocalizations {
   /// No description provided for @qrNotLockrCode.
   ///
   /// In vi, this message translates to:
-  /// **'Đây không phải mã đăng nhập kiosk hay mã mở ô Lock.R. Hãy quét mã QR đang hiện trên màn hình tủ.'**
+  /// **'Đây không phải mã QR Lock.R. Hãy quét mã trên màn hình tủ hoặc tem dán trên ô tủ.'**
   String get qrNotLockrCode;
+
+  /// No description provided for @boxStickerChecking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tìm đơn của bạn ở ô này...'**
+  String get boxStickerChecking;
+
+  /// No description provided for @boxStickerOpenQuestion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở {box}?'**
+  String boxStickerOpenQuestion(Object box);
+
+  /// No description provided for @boxStickerOrderAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn {order} · {locker}'**
+  String boxStickerOrderAt(Object order, Object locker);
+
+  /// No description provided for @boxStickerDropNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô để bỏ đồ vào. Chỉ mở khi bạn đang đứng trước tủ.'**
+  String get boxStickerDropNote;
+
+  /// No description provided for @boxStickerRentalNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô để lấy hoặc cất đồ, lượt thuê vẫn tiếp tục. Chỉ mở khi bạn đang đứng trước tủ.'**
+  String get boxStickerRentalNote;
+
+  /// No description provided for @boxStickerPickupNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô là xác nhận bạn lấy hàng và đơn sẽ hoàn tất. Chỉ mở khi bạn đang đứng trước tủ.'**
+  String get boxStickerPickupNote;
+
+  /// No description provided for @boxStickerOpenAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô'**
+  String get boxStickerOpenAction;
+
+  /// No description provided for @boxStickerOpened.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mở {box}'**
+  String boxStickerOpened(Object box);
+
+  /// No description provided for @boxStickerDropNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ đồ vào rồi đóng cửa. Sau đó vào đơn và xác nhận đã bỏ đồ.'**
+  String get boxStickerDropNext;
+
+  /// No description provided for @boxStickerOtherBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn của bạn ở tủ này nằm ở {orderBox}, không phải {scannedBox}. Hãy quét tem dán trên đúng ô.'**
+  String boxStickerOtherBox(Object orderBox, Object scannedBox);
+
+  /// No description provided for @boxStickerAnotherBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'ô khác'**
+  String get boxStickerAnotherBox;
+
+  /// No description provided for @boxStickerNoOrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không có đơn nào đang mở được {box} ở {locker}.'**
+  String boxStickerNoOrder(Object box, Object locker);
+
+  /// No description provided for @boxStickerViewOrders.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem đơn'**
+  String get boxStickerViewOrders;
 
   /// No description provided for @qrConfirmingKiosk.
   ///
@@ -1970,16 +2048,10 @@ abstract class AppLocalizations {
   /// **'Bạn cần đăng nhập để quét mã QR'**
   String get qrLoginToScan;
 
-  /// No description provided for @qrKioskLoginByQr.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đăng nhập kiosk bằng QR'**
-  String get qrKioskLoginByQr;
-
   /// No description provided for @qrAimHint.
   ///
   /// In vi, this message translates to:
-  /// **'Đưa khung vào mã QR trên màn hình kiosk. Bạn sẽ được hỏi lại trước khi đăng nhập.'**
+  /// **'Quét mã trên màn hình kiosk để đăng nhập, hoặc tem dán trên ô để mở ô đơn của bạn. App luôn hỏi lại trước.'**
   String get qrAimHint;
 
   /// No description provided for @qrEnterManually.
@@ -2066,12 +2138,6 @@ abstract class AppLocalizations {
   /// **'Không lấy được vị trí của bạn — chỉ hiển thị tủ.'**
   String get mapNoLocation;
 
-  /// No description provided for @mapCantOpenMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được ứng dụng bản đồ.'**
-  String get mapCantOpenMaps;
-
   /// No description provided for @mapFindingRoute.
   ///
   /// In vi, this message translates to:
@@ -2102,11 +2168,29 @@ abstract class AppLocalizations {
   /// **'Lấy vị trí của bạn'**
   String get mapGetMyLocation;
 
-  /// No description provided for @mapOpenGoogleMaps.
+  /// No description provided for @mapFindingAddress.
   ///
   /// In vi, this message translates to:
-  /// **'Mở trên Google Maps'**
-  String get mapOpenGoogleMaps;
+  /// **'Đang tìm vị trí theo địa chỉ...'**
+  String get mapFindingAddress;
+
+  /// No description provided for @mapApproximateByAddress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí gần đúng, tìm theo địa chỉ.'**
+  String get mapApproximateByAddress;
+
+  /// No description provided for @mapAddressNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy địa chỉ này trên bản đồ. Kiểm tra mạng rồi thử lại.'**
+  String get mapAddressNotFound;
+
+  /// No description provided for @mapRouteFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa vẽ được đường đi. Kiểm tra mạng rồi thử lại.'**
+  String get mapRouteFailed;
 
   /// No description provided for @mediaBadResponse.
   ///
@@ -2923,12 +3007,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Cửa hàng chưa có vị trí.'**
   String get storeNoLocation;
-
-  /// No description provided for @storeCantOpenMap.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được bản đồ.'**
-  String get storeCantOpenMap;
 
   /// No description provided for @storeDetailTitle.
   ///
@@ -4435,12 +4513,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tủ chưa có vị trí để chỉ đường.'**
   String get ordLockerNoLocation;
-
-  /// No description provided for @ordCantOpenMapsApp.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được ứng dụng bản đồ trên máy này.'**
-  String get ordCantOpenMapsApp;
 
   /// No description provided for @ordExtensionPaymentFor.
   ///
@@ -9908,12 +9980,6 @@ abstract class AppLocalizations {
   /// **'Tủ này chưa có địa chỉ hoặc toạ độ để chỉ đường.'**
   String get ddLockerNoAddress;
 
-  /// No description provided for @ddCantOpenMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được ứng dụng bản đồ trên thiết bị.'**
-  String get ddCantOpenMaps;
-
   /// No description provided for @ddOrderInfo.
   ///
   /// In vi, this message translates to:
@@ -10394,10 +10460,16 @@ abstract class AppLocalizations {
   /// **'Gửi hàng bằng drone'**
   String get dbTitle;
 
+  /// No description provided for @dbSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn điểm lấy, tủ nhận & kiện hàng'**
+  String get dbSubtitle;
+
   /// No description provided for @dbIntro.
   ///
   /// In vi, this message translates to:
-  /// **'Đặt và thanh toán xong, kỹ thuật viên drone gần bạn nhất sẽ tới lấy kiện, mang tới drone tại tủ bay để nạp trực tiếp lên drone (không bỏ vào ô tủ), rồi drone bay tới ô nhận bạn đã chọn. Người nhận lấy hàng bằng mã mở ô gửi qua email.'**
+  /// **'Kỹ thuật viên drone gần nhất tới lấy kiện tận nơi, nạp lên drone rồi bay tới ô bạn chọn. Người nhận mở ô bằng mã gửi qua email.'**
   String get dbIntro;
 
   /// No description provided for @dbSuspended.
@@ -10583,8 +10655,8 @@ abstract class AppLocalizations {
   /// No description provided for @dbCreateAndPay.
   ///
   /// In vi, this message translates to:
-  /// **'Tạo đơn và thanh toán {amount}'**
-  String dbCreateAndPay(Object amount);
+  /// **'Tạo đơn và thanh toán'**
+  String get dbCreateAndPay;
 
   /// No description provided for @dbCreateFree.
   ///
@@ -10598,11 +10670,11 @@ abstract class AppLocalizations {
   /// **'Mã riêng của tủ chỉ dùng được khi drone cất cánh tại {locker}.'**
   String dbLockerCodeOnly(Object locker);
 
-  /// No description provided for @dbChoosePickupHint.
+  /// No description provided for @dbPickupHint.
   ///
   /// In vi, this message translates to:
-  /// **'Chọn điểm lấy hàng * — dùng vị trí hiện tại hoặc tự nhập/ghim trên bản đồ'**
-  String get dbChoosePickupHint;
+  /// **'Dùng vị trí hiện tại, nhập địa chỉ hoặc ghim trên bản đồ'**
+  String get dbPickupHint;
 
   /// No description provided for @dbLatLngTap.
   ///
@@ -10841,7 +10913,7 @@ abstract class AppLocalizations {
   /// No description provided for @rmLiveCoords.
   ///
   /// In vi, this message translates to:
-  /// **'Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để mở Google Maps.'**
+  /// **'Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để xem trên bản đồ trong app.'**
   String get rmLiveCoords;
 
   /// No description provided for @rmEstimatedCamera.
@@ -11233,12 +11305,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'cập nhật trực tiếp'**
   String get lmLiveUpdates;
-
-  /// No description provided for @clCantOpenMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được Google Maps.'**
-  String get clCantOpenMaps;
 
   /// No description provided for @clCopied.
   ///
@@ -18565,6 +18631,18 @@ abstract class AppLocalizations {
   /// **'THÔNG TIN GPS THIẾT BỊ'**
   String get techUiDeviceGpsInfo;
 
+  /// No description provided for @techUiViewOnMap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trên bản đồ'**
+  String get techUiViewOnMap;
+
+  /// No description provided for @techUiShiftLocationTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí của bạn'**
+  String get techUiShiftLocationTitle;
+
   /// No description provided for @techUiGpsCoordinates.
   ///
   /// In vi, this message translates to:
@@ -18588,12 +18666,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa có'**
   String get techUiNotYet;
-
-  /// No description provided for @techUiOpenGoogleMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Mở Google Maps'**
-  String get techUiOpenGoogleMaps;
 
   /// No description provided for @techUiUpdateGps.
   ///
@@ -21031,12 +21103,6 @@ abstract class AppLocalizations {
   /// **'Lịch này chưa có địa chỉ trạm Drone.'**
   String get dtScheduleNoAddress;
 
-  /// No description provided for @dtCannotOpenMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không thể mở ứng dụng bản đồ.'**
-  String get dtCannotOpenMaps;
-
   /// No description provided for @dtSourceLocker.
   ///
   /// In vi, this message translates to:
@@ -22788,6 +22854,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chỉ đường'**
   String get dtPqDirections;
+
+  /// No description provided for @dtPqNoLocation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm này chưa có toạ độ hoặc địa chỉ để chỉ đường.'**
+  String get dtPqNoLocation;
 
   /// No description provided for @dtPqCantPickUp.
   ///
@@ -25837,30 +25909,6 @@ abstract class AppLocalizations {
   /// **'Tự điền số tài khoản, số tiền, nội dung'**
   String get bankAutofill;
 
-  /// No description provided for @bankRetryBannerTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chưa tự điền ở {app}?'**
-  String bankRetryBannerTitle(String app);
-
-  /// No description provided for @bankRetryBannerDesc.
-  ///
-  /// In vi, this message translates to:
-  /// **'Nếu mạng chậm hoặc {app} yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.'**
-  String bankRetryBannerDesc(String app);
-
-  /// No description provided for @bankReopenApp.
-  ///
-  /// In vi, this message translates to:
-  /// **'Mở lại {app}'**
-  String bankReopenApp(String app);
-
-  /// No description provided for @bankSaveQrGuide.
-  ///
-  /// In vi, this message translates to:
-  /// **'Lưu QR & hướng dẫn quét'**
-  String get bankSaveQrGuide;
-
   /// No description provided for @techHomeRoleBadge.
   ///
   /// In vi, this message translates to:
@@ -25902,6 +25950,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành.'**
   String get techUiDroneOneTimeNote;
+
+  /// No description provided for @ordCodeHandedOverNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã mở tủ đã được bàn giao cho người nhận qua email. Bạn chỉ có thể xem chi tiết, gia hạn giữ hàng hoặc gửi lại email — không thể tự mở ô.'**
+  String get ordCodeHandedOverNote;
+
+  /// No description provided for @ordRentalExtendPaidNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã thanh toán: bạn trả phần gia hạn ngay sau bước này, trả xong hạn thuê mới được dời.'**
+  String get ordRentalExtendPaidNote;
+
+  /// No description provided for @bankRetryBannerTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tự điền ở {app}?'**
+  String bankRetryBannerTitle(String app);
+
+  /// No description provided for @bankRetryBannerDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nếu mạng chậm hoặc {app} yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.'**
+  String bankRetryBannerDesc(String app);
+
+  /// No description provided for @bankReopenApp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lại {app}'**
+  String bankReopenApp(String app);
+
+  /// No description provided for @bankSaveQrGuide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu QR & hướng dẫn quét'**
+  String get bankSaveQrGuide;
 }
 
 class _AppLocalizationsDelegate
