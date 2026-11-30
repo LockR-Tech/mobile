@@ -1146,9 +1146,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không lấy được vị trí của bạn — chỉ hiển thị tủ.';
 
   @override
-  String get mapCantOpenMaps => 'Không mở được ứng dụng bản đồ.';
-
-  @override
   String get mapFindingRoute => 'Đang tìm đường...';
 
   @override
@@ -1166,7 +1163,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mapGetMyLocation => 'Lấy vị trí của bạn';
 
   @override
-  String get mapOpenGoogleMaps => 'Mở trên Google Maps';
+  String get mapFindingAddress => 'Đang tìm vị trí theo địa chỉ...';
+
+  @override
+  String get mapApproximateByAddress => 'Vị trí gần đúng, tìm theo địa chỉ.';
+
+  @override
+  String get mapAddressNotFound =>
+      'Không tìm thấy địa chỉ này trên bản đồ. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get mapRouteFailed =>
+      'Chưa vẽ được đường đi. Kiểm tra mạng rồi thử lại.';
 
   @override
   String get mediaBadResponse =>
@@ -1616,9 +1624,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get storeNoLocation => 'Cửa hàng chưa có vị trí.';
-
-  @override
-  String get storeCantOpenMap => 'Không mở được bản đồ.';
 
   @override
   String get storeDetailTitle => 'Chi tiết điểm gửi';
@@ -2491,10 +2496,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ordLockerNoLocation => 'Tủ chưa có vị trí để chỉ đường.';
-
-  @override
-  String get ordCantOpenMapsApp =>
-      'Không mở được ứng dụng bản đồ trên máy này.';
 
   @override
   String ordExtensionPaymentFor(Object id) {
@@ -5735,9 +5736,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Tủ này chưa có địa chỉ hoặc toạ độ để chỉ đường.';
 
   @override
-  String get ddCantOpenMaps => 'Không mở được ứng dụng bản đồ trên thiết bị.';
-
-  @override
   String get ddOrderInfo => 'Thông tin đơn hàng';
 
   @override
@@ -6289,7 +6287,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get rmLiveCoords =>
-      'Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để mở Google Maps.';
+      'Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để xem trên bản đồ trong app.';
 
   @override
   String get rmEstimatedCamera =>
@@ -6512,9 +6510,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get lmLiveUpdates => 'cập nhật trực tiếp';
-
-  @override
-  String get clCantOpenMaps => 'Không mở được Google Maps.';
 
   @override
   String clCopied(Object coords) {
@@ -10887,6 +10882,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techUiDeviceGpsInfo => 'THÔNG TIN GPS THIẾT BỊ';
 
   @override
+  String get techUiViewOnMap => 'Xem trên bản đồ';
+
+  @override
+  String get techUiShiftLocationTitle => 'Vị trí của bạn';
+
+  @override
   String get techUiGpsCoordinates => 'Tọa độ GPS';
 
   @override
@@ -10899,9 +10900,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get techUiNotYet => 'Chưa có';
-
-  @override
-  String get techUiOpenGoogleMaps => 'Mở Google Maps';
 
   @override
   String get techUiUpdateGps => 'Cập nhật GPS';
@@ -12368,9 +12366,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dtScheduleNoAddress => 'Lịch này chưa có địa chỉ trạm Drone.';
 
   @override
-  String get dtCannotOpenMaps => 'Không thể mở ứng dụng bản đồ.';
-
-  @override
   String get dtSourceLocker => 'Tủ nguồn';
 
   @override
@@ -13447,6 +13442,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dtPqDirections => 'Chỉ đường';
+
+  @override
+  String get dtPqNoLocation =>
+      'Điểm này chưa có toạ độ hoặc địa chỉ để chỉ đường.';
 
   @override
   String get dtPqCantPickUp => 'Không lấy được';

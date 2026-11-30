@@ -450,7 +450,6 @@
   "qrSessionCode": "Mã phiên",
   "qrConfirmCode": "Mã xác nhận",
   "mapNoLocation": "Không lấy được vị trí của bạn — chỉ hiển thị tủ.",
-  "mapCantOpenMaps": "Không mở được ứng dụng bản đồ.",
   "mapFindingRoute": "Đang tìm đường...",
   "mapRemaining": "{distance} còn lại",
   "@mapRemaining": {
@@ -461,7 +460,10 @@
   "mapStopNavigation": "Dừng dẫn đường",
   "mapStartNavigation": "Bắt đầu dẫn đường",
   "mapGetMyLocation": "Lấy vị trí của bạn",
-  "mapOpenGoogleMaps": "Mở trên Google Maps",
+  "mapFindingAddress": "Đang tìm vị trí theo địa chỉ...",
+  "mapApproximateByAddress": "Vị trí gần đúng, tìm theo địa chỉ.",
+  "mapAddressNotFound": "Không tìm thấy địa chỉ này trên bản đồ. Kiểm tra mạng rồi thử lại.",
+  "mapRouteFailed": "Chưa vẽ được đường đi. Kiểm tra mạng rồi thử lại.",
   "mediaBadResponse": "Máy chủ ảnh trả về dữ liệu không hợp lệ, vui lòng thử lại",
   "mediaUploadCancelled": "Đã huỷ tải ảnh",
   "mediaCannotConnect": "Không kết nối được máy chủ, kiểm tra mạng rồi thử lại",
@@ -661,7 +663,6 @@
   "storeRatingsLoadFailed": "Không tải được đánh giá.",
   "storeInfoLoadFailed": "Không tải được thông tin cửa hàng.",
   "storeNoLocation": "Cửa hàng chưa có vị trí.",
-  "storeCantOpenMap": "Không mở được bản đồ.",
   "storeDetailTitle": "Chi tiết điểm gửi",
   "storeDetailSubtitle": "Điểm tủ & đối tác liên kết",
   "storeInfoLoading": "Đang tải thông tin...",
@@ -1132,7 +1133,6 @@
   "ordRentalEnded": "Đã kết thúc kỳ thuê",
   "ordNoLockerInfo": "Đơn chưa có thông tin tủ.",
   "ordLockerNoLocation": "Tủ chưa có vị trí để chỉ đường.",
-  "ordCantOpenMapsApp": "Không mở được ứng dụng bản đồ trên máy này.",
   "ordExtensionPaymentFor": "Thanh toán gia hạn thời gian đơn #{id}",
   "@ordExtensionPaymentFor": {
     "placeholders": {
@@ -2896,7 +2896,6 @@
   "ddNotReceived": "Chưa nhận",
   "ddDirectionsToReceiver": "Chỉ đường tới tủ nhận",
   "ddLockerNoAddress": "Tủ này chưa có địa chỉ hoặc toạ độ để chỉ đường.",
-  "ddCantOpenMaps": "Không mở được ứng dụng bản đồ trên thiết bị.",
   "ddOrderInfo": "Thông tin đơn hàng",
   "ddOrderCode": "Mã đơn",
   "ddOrderStatus": "Trạng thái đơn",
@@ -3231,7 +3230,7 @@
       "distance": {}
     }
   },
-  "rmLiveCoords": "Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để mở Google Maps.",
+  "rmLiveCoords": "Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để xem trên bản đồ trong app.",
   "rmEstimatedCamera": "Vị trí drone ước theo chặng bay hiện tại. Số đo bay thật (GPS, pin, chế độ bay) xem ở khung camera phía trên.",
   "rmEstimatedOpenMap": "Vị trí drone ước theo chặng bay hiện tại. Mở \"Theo dõi trên bản đồ\" để xem vị trí {mode}.",
   "@rmEstimatedOpenMap": {
@@ -3335,7 +3334,6 @@
   "lmSpeed": "Tốc độ",
   "lmLiveSimulated": "mô phỏng · cập nhật trực tiếp",
   "lmLiveUpdates": "cập nhật trực tiếp",
-  "clCantOpenMaps": "Không mở được Google Maps.",
   "clCopied": "Đã copy toạ độ {coords}",
   "@clCopied": {
     "placeholders": {
@@ -5853,6 +5851,8 @@
   "techUiOnShiftLocationNote": "Vị trí được truy cập để điều phối công việc gần bạn nhất",
   "techUiOffShiftLocationNote": "Định vị GPS đã ngắt kết nối hoàn toàn",
   "techUiDeviceGpsInfo": "THÔNG TIN GPS THIẾT BỊ",
+  "techUiViewOnMap": "Xem trên bản đồ",
+  "techUiShiftLocationTitle": "Vị trí của bạn",
   "techUiGpsCoordinates": "Tọa độ GPS",
   "techUiGpsAccuracy": "Độ chính xác GPS",
   "techUiAccuracyMeters": "±{meters} mét",
@@ -5864,7 +5864,6 @@
     }
   },
   "techUiNotYet": "Chưa có",
-  "techUiOpenGoogleMaps": "Mở Google Maps",
   "techUiUpdateGps": "Cập nhật GPS",
   "techUiNoGpsYet": "Chưa ghi nhận tọa độ GPS. Hãy bật ca trực hoặc nhấn Cập nhật vị trí.",
   "techUiGetCurrentLocation": "Lấy vị trí hiện tại",
@@ -6775,7 +6774,6 @@
   "dtInspectionFailedSnack": "Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố đã được hệ thống mở.",
   "dtInspectionPassedSnack": "Đã ghi nhận bảo trì ĐẠT và cập nhật chu kỳ tiếp theo.",
   "dtScheduleNoAddress": "Lịch này chưa có địa chỉ trạm Drone.",
-  "dtCannotOpenMaps": "Không thể mở ứng dụng bản đồ.",
   "dtSourceLocker": "Tủ nguồn",
   "dtDestinationLocker": "Tủ đích",
   "dtReceiveBoxNumber": "Ô nhận số {number}",
@@ -7453,6 +7451,7 @@
     }
   },
   "dtPqDirections": "Chỉ đường",
+  "dtPqNoLocation": "Điểm này chưa có toạ độ hoặc địa chỉ để chỉ đường.",
   "dtPqCantPickUp": "Không lấy được",
   "dtPqSendingLockerNumber": "Tủ gửi #{id}",
   "@dtPqSendingLockerNumber": {

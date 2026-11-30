@@ -1043,19 +1043,15 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
     try {
       // Dùng bản ghi đã tải nếu có; chỉ gọi mạng khi cache chưa có tủ này.
       final locker = _lockersMap[lockerId] ?? await _service.locker(lockerId);
-      final result = await openLockerDirectionsResult(
+      if (!mounted) return;
+      final opened = openLockerDirections(
+        context,
         latitude: _asDouble(locker['latitude']),
         longitude: _asDouble(locker['longitude']),
         address: locker['address']?.toString(),
+        title: locker['name']?.toString() ?? _lockerNameOf(order),
       );
-      switch (result) {
-        case DirectionsResult.opened:
-          break;
-        case DirectionsResult.noLocation:
-          _snack(L10n.current.ordLockerNoLocation);
-        case DirectionsResult.launchFailed:
-          _snack(L10n.current.ordCantOpenMapsApp);
-      }
+      if (!opened) _snack(L10n.current.ordLockerNoLocation);
     } catch (e) {
       _snack(LockerOpsService.errorMessage(e));
     }

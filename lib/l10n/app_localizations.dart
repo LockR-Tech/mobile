@@ -2138,12 +2138,6 @@ abstract class AppLocalizations {
   /// **'Không lấy được vị trí của bạn — chỉ hiển thị tủ.'**
   String get mapNoLocation;
 
-  /// No description provided for @mapCantOpenMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được ứng dụng bản đồ.'**
-  String get mapCantOpenMaps;
-
   /// No description provided for @mapFindingRoute.
   ///
   /// In vi, this message translates to:
@@ -2174,11 +2168,29 @@ abstract class AppLocalizations {
   /// **'Lấy vị trí của bạn'**
   String get mapGetMyLocation;
 
-  /// No description provided for @mapOpenGoogleMaps.
+  /// No description provided for @mapFindingAddress.
   ///
   /// In vi, this message translates to:
-  /// **'Mở trên Google Maps'**
-  String get mapOpenGoogleMaps;
+  /// **'Đang tìm vị trí theo địa chỉ...'**
+  String get mapFindingAddress;
+
+  /// No description provided for @mapApproximateByAddress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí gần đúng, tìm theo địa chỉ.'**
+  String get mapApproximateByAddress;
+
+  /// No description provided for @mapAddressNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy địa chỉ này trên bản đồ. Kiểm tra mạng rồi thử lại.'**
+  String get mapAddressNotFound;
+
+  /// No description provided for @mapRouteFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa vẽ được đường đi. Kiểm tra mạng rồi thử lại.'**
+  String get mapRouteFailed;
 
   /// No description provided for @mediaBadResponse.
   ///
@@ -2995,12 +3007,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Cửa hàng chưa có vị trí.'**
   String get storeNoLocation;
-
-  /// No description provided for @storeCantOpenMap.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được bản đồ.'**
-  String get storeCantOpenMap;
 
   /// No description provided for @storeDetailTitle.
   ///
@@ -4507,12 +4513,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tủ chưa có vị trí để chỉ đường.'**
   String get ordLockerNoLocation;
-
-  /// No description provided for @ordCantOpenMapsApp.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được ứng dụng bản đồ trên máy này.'**
-  String get ordCantOpenMapsApp;
 
   /// No description provided for @ordExtensionPaymentFor.
   ///
@@ -9980,12 +9980,6 @@ abstract class AppLocalizations {
   /// **'Tủ này chưa có địa chỉ hoặc toạ độ để chỉ đường.'**
   String get ddLockerNoAddress;
 
-  /// No description provided for @ddCantOpenMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được ứng dụng bản đồ trên thiết bị.'**
-  String get ddCantOpenMaps;
-
   /// No description provided for @ddOrderInfo.
   ///
   /// In vi, this message translates to:
@@ -10913,7 +10907,7 @@ abstract class AppLocalizations {
   /// No description provided for @rmLiveCoords.
   ///
   /// In vi, this message translates to:
-  /// **'Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để mở Google Maps.'**
+  /// **'Toạ độ cập nhật mỗi khi drone gửi vị trí về. Bấm vào toạ độ để xem trên bản đồ trong app.'**
   String get rmLiveCoords;
 
   /// No description provided for @rmEstimatedCamera.
@@ -11305,12 +11299,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'cập nhật trực tiếp'**
   String get lmLiveUpdates;
-
-  /// No description provided for @clCantOpenMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không mở được Google Maps.'**
-  String get clCantOpenMaps;
 
   /// No description provided for @clCopied.
   ///
@@ -18637,6 +18625,18 @@ abstract class AppLocalizations {
   /// **'THÔNG TIN GPS THIẾT BỊ'**
   String get techUiDeviceGpsInfo;
 
+  /// No description provided for @techUiViewOnMap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem trên bản đồ'**
+  String get techUiViewOnMap;
+
+  /// No description provided for @techUiShiftLocationTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vị trí của bạn'**
+  String get techUiShiftLocationTitle;
+
   /// No description provided for @techUiGpsCoordinates.
   ///
   /// In vi, this message translates to:
@@ -18660,12 +18660,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa có'**
   String get techUiNotYet;
-
-  /// No description provided for @techUiOpenGoogleMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Mở Google Maps'**
-  String get techUiOpenGoogleMaps;
 
   /// No description provided for @techUiUpdateGps.
   ///
@@ -21103,12 +21097,6 @@ abstract class AppLocalizations {
   /// **'Lịch này chưa có địa chỉ trạm Drone.'**
   String get dtScheduleNoAddress;
 
-  /// No description provided for @dtCannotOpenMaps.
-  ///
-  /// In vi, this message translates to:
-  /// **'Không thể mở ứng dụng bản đồ.'**
-  String get dtCannotOpenMaps;
-
   /// No description provided for @dtSourceLocker.
   ///
   /// In vi, this message translates to:
@@ -22860,6 +22848,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chỉ đường'**
   String get dtPqDirections;
+
+  /// No description provided for @dtPqNoLocation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm này chưa có toạ độ hoặc địa chỉ để chỉ đường.'**
+  String get dtPqNoLocation;
 
   /// No description provided for @dtPqCantPickUp.
   ///

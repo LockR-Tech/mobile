@@ -1157,9 +1157,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t get your location — showing the locker only.';
 
   @override
-  String get mapCantOpenMaps => 'Couldn\'t open the maps app.';
-
-  @override
   String get mapFindingRoute => 'Finding a route...';
 
   @override
@@ -1177,7 +1174,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapGetMyLocation => 'Get your location';
 
   @override
-  String get mapOpenGoogleMaps => 'Open in Google Maps';
+  String get mapFindingAddress => 'Finding this address...';
+
+  @override
+  String get mapApproximateByAddress =>
+      'Approximate location, based on the address.';
+
+  @override
+  String get mapAddressNotFound =>
+      'Couldn\'t find this address on the map. Check your connection and try again.';
+
+  @override
+  String get mapRouteFailed =>
+      'Couldn\'t draw a route. Check your connection and try again.';
 
   @override
   String get mediaBadResponse =>
@@ -1633,9 +1642,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storeNoLocation => 'This store has no location yet.';
-
-  @override
-  String get storeCantOpenMap => 'Couldn\'t open the map.';
 
   @override
   String get storeDetailTitle => 'Drop-off point details';
@@ -2533,9 +2539,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ordLockerNoLocation =>
       'The locker has no location for directions.';
-
-  @override
-  String get ordCantOpenMapsApp => 'Couldn\'t open a maps app on this device.';
 
   @override
   String ordExtensionPaymentFor(Object id) {
@@ -5834,9 +5837,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This locker has no address or coordinates for directions.';
 
   @override
-  String get ddCantOpenMaps => 'Couldn\'t open a maps app on this device.';
-
-  @override
   String get ddOrderInfo => 'Order information';
 
   @override
@@ -6390,7 +6390,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rmLiveCoords =>
-      'Coordinates update whenever the drone reports its position. Tap the coordinates to open Google Maps.';
+      'Coordinates update whenever the drone reports its position. Tap the coordinates to see them on the in-app map.';
 
   @override
   String get rmEstimatedCamera =>
@@ -6617,9 +6617,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lmLiveUpdates => 'live updates';
-
-  @override
-  String get clCantOpenMaps => 'Couldn\'t open Google Maps.';
 
   @override
   String clCopied(Object coords) {
@@ -11136,6 +11133,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get techUiDeviceGpsInfo => 'DEVICE GPS INFO';
 
   @override
+  String get techUiViewOnMap => 'View on map';
+
+  @override
+  String get techUiShiftLocationTitle => 'Your location';
+
+  @override
   String get techUiGpsCoordinates => 'GPS coordinates';
 
   @override
@@ -11148,9 +11151,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get techUiNotYet => 'Not yet';
-
-  @override
-  String get techUiOpenGoogleMaps => 'Open Google Maps';
 
   @override
   String get techUiUpdateGps => 'Update GPS';
@@ -12685,9 +12685,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This schedule has no drone station address.';
 
   @override
-  String get dtCannotOpenMaps => 'Couldn\'t open the maps app.';
-
-  @override
   String get dtSourceLocker => 'Source locker';
 
   @override
@@ -13787,6 +13784,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dtPqDirections => 'Directions';
+
+  @override
+  String get dtPqNoLocation =>
+      'This place has no coordinates or address for directions.';
 
   @override
   String get dtPqCantPickUp => 'Can\'t pick up';

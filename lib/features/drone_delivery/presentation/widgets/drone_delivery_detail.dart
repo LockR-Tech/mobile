@@ -18,7 +18,6 @@ import 'package:smart_laundry_locker/features/drone_delivery/presentation/widget
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_route_geometry.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_route_map_card.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
-import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/locker_maps.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
@@ -1233,31 +1232,25 @@ class _RoutePoint extends StatelessWidget {
   final List<String> extras;
   final bool primary;
 
-  /// Có toạ độ ⇒ mở bản đồ chỉ đường trong app; chỉ có địa chỉ ⇒ mở ứng dụng
-  /// bản đồ của máy. Nút luôn bấm được: thiếu cả hai thì báo rõ lý do thay vì
-  /// im lặng (nút bị khoá trước đây trông như không bấm được).
-  Future<void> _openDirections(BuildContext context) async {
+  /// Mở bản đồ chỉ đường trong app (chỉ có địa chỉ ⇒ trang chỉ đường tự tra vị
+  /// trí). Nút luôn bấm được: thiếu cả hai thì báo rõ lý do thay vì im lặng
+  /// (nút bị khoá trước đây trông như không bấm được).
+  void _openDirections(BuildContext context) {
     final target = point;
     if (target == null || !target.canNavigate) {
       SmartDialog.showToast(context.l10n.ddLockerNoAddress);
       return;
     }
-    if (target.hasCoordinates) {
-      context.push(
-        AppRouter.directions,
-        extra: <String, dynamic>{
-          'lat': target.latitude,
-          'lng': target.longitude,
-          'title': target.displayName,
-          'subtitle': target.address,
-        },
-      );
-      return;
-    }
-    final result = await openLockerDirectionsResult(address: target.address);
-    if (result != DirectionsResult.opened) {
-      SmartDialog.showToast(L10n.current.ddCantOpenMaps);
-    }
+    context.push(
+      AppRouter.directions,
+      extra: <String, dynamic>{
+        if (target.hasCoordinates) 'lat': target.latitude,
+        if (target.hasCoordinates) 'lng': target.longitude,
+        'address': target.address,
+        'title': target.displayName,
+        'subtitle': target.address,
+      },
+    );
   }
 
   @override

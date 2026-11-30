@@ -1178,12 +1178,28 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   }
 
   Future<void> _openDirections(Map<String, dynamic> item) async {
-    final opened = await openLockerDirections(
-      latitude: _asDouble(item['lockerLatitude'] ?? item['latitude']),
-      longitude: _asDouble(item['lockerLongitude'] ?? item['longitude']),
+    var latitude = _asDouble(item['lockerLatitude'] ?? item['latitude']);
+    var longitude = _asDouble(item['lockerLongitude'] ?? item['longitude']);
+    final lockerId = _asInt(item['lockerId']);
+    if ((latitude == null || longitude == null) && lockerId != null) {
+      // Lịch kiểm tra chỉ kèm địa chỉ: lấy toạ độ từ bản ghi tủ để ghim đúng chỗ.
+      try {
+        final locker = await _service.locker(lockerId);
+        latitude = _asDouble(locker['latitude']);
+        longitude = _asDouble(locker['longitude']);
+      } catch (_) {
+        // Không tải được tủ ⇒ chỉ đường theo địa chỉ.
+      }
+    }
+    if (!mounted) return;
+    final opened = openLockerDirections(
+      context,
+      latitude: latitude,
+      longitude: longitude,
       address: (item['lockerAddress'] ?? item['address'])?.toString(),
+      title: (item['lockerName'] ?? item['name'])?.toString(),
     );
-    if (!opened && mounted) {
+    if (!opened) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.techHomeLockerNoLocation)),
       );

@@ -341,8 +341,9 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
     return (cleaned, urls);
   }
 
-  Future<void> _openDirections() async {
-    final opened = await openLockerDirections(
+  void _openDirections() {
+    final opened = openLockerDirections(
+      context,
       latitude: _report['lockerLatitude'] is num
           ? (_report['lockerLatitude'] as num).toDouble()
           : null,
@@ -350,8 +351,9 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
           ? (_report['lockerLongitude'] as num).toDouble()
           : null,
       address: _report['lockerAddress']?.toString(),
+      title: _report['lockerName']?.toString(),
     );
-    if (!opened && mounted) {
+    if (!opened) {
       SmartDialog.showToast(context.l10n.urdKioskNoLocation);
     }
   }

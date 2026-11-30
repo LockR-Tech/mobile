@@ -83,8 +83,8 @@
             <data android:mimeType="text/plain"/>
         </intent>
         <!-- Android 11+ (API 30) lọc package: thiếu khai báo này thì
-             `canLaunchUrl` trả false cho mọi link http/https và nút
-             "Chỉ đường tới tủ" không mở được bản đồ. -->
+             `canLaunchUrl` trả false cho mọi link http/https (trang web,
+             app ngân hàng). Chỉ đường mở trong app nên không cần `geo:`. -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
@@ -92,10 +92,6 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="http"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="geo"/>
         </intent>
         <intent>
             <action android:name="android.intent.action.DIAL"/>
