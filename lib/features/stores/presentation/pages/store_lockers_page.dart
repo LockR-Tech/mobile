@@ -400,7 +400,7 @@ class _DroneHintBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.flight_rounded, color: Color(0xFF4F46E5), size: 18),
+          Icon(LucideIcons.drone, color: Color(0xFF4F46E5), size: 18),
           SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1541,7 +1541,7 @@ class _GridLegend extends StatelessWidget {
           _LegendChip(
             color: _CellPalette.drone,
             label: 'Drone',
-            icon: Icons.flight_rounded,
+            icon: LucideIcons.drone,
           ),
           _LegendChip(
             color: _CellPalette.available,
@@ -2278,7 +2278,7 @@ class _CellTile extends StatelessWidget {
   Widget _buildCellContent() {
     final isXl = _isXl;
     final icon = _isDrone
-        ? Icons.flight_rounded
+        ? LucideIcons.drone
         : (isXl ? LucideIcons.luggage : LucideIcons.box);
     final iconSize = _isDrone ? 20.0 : (isXl ? 20.0 : 16.0);
 
@@ -2289,6 +2289,8 @@ class _CellTile extends StatelessWidget {
       statusText = L10n.current.lockerPendingCheck;
     } else if (_isCleaning) {
       statusText = L10n.current.lockerCleaning;
+    } else if (_status == 'OUT_OF_SERVICE') {
+      statusText = L10n.current.cellOutOfService;
     } else if (_status == 'OCCUPIED' || _status == 'IN_USE') {
       statusText = L10n.current.commonInUseShort;
     } else if (_status == 'RESERVED') {
@@ -2301,7 +2303,7 @@ class _CellTile extends StatelessWidget {
       statusText = _status;
     }
 
-    final boxEmoji = _isDrone ? ' 🛸' : (isXl ? ' 🧳' : '');
+    final boxEmoji = isXl ? ' 🧳' : '';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
@@ -2746,7 +2748,7 @@ class _ServiceButton extends StatelessWidget {
                     lottieAsset,
                     fallback: (context) => Icon(
                       lottieAsset == AppLottieAssets.airplaneBox
-                          ? LucideIcons.send
+                          ? LucideIcons.drone
                           : LucideIcons.box,
                       color: Colors.white,
                       size: 28,

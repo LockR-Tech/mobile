@@ -4,6 +4,7 @@ import 'package:smart_laundry_locker/core/config/business_config.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_booking.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/drone_booking_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_payment_sheet.dart';
 
 import '../../helpers/test_helpers.dart';
@@ -326,9 +327,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Báo trước tủ gửi hệ thống chọn, quãng đường và phí theo khối lượng vừa chọn.
-      await tester.tap(find.byKey(const ValueKey('drone-destination-box')));
+      await tester.tap(find.byKey(const ValueKey('drone-box-9002')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ô số 1').last);
+      await tester.tap(find.byKey(const ValueKey('drone-box-9001')));
       await tester.pumpAndSettle();
       expect(find.text('Tủ bay do hệ thống chọn: Locker A'), findsOneWidget);
       expect(find.text('Ô nhận drone còn trống: 3'), findsOneWidget);
@@ -403,7 +404,7 @@ void main() {
 
       expect(find.text('Thời tiết tuyến bay: Tạm ngưng bay'), findsOneWidget);
       expect(find.textContaining('Có mưa dông trên tuyến'), findsOneWidget);
-      final button = tester.widget<FilledButton>(
+      final button = tester.widget<OpsPrimaryButton>(
         find.byKey(const ValueKey('drone-submit')),
       );
       expect(button.onPressed, isNull);
@@ -446,7 +447,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const ValueKey('drone-quote-problem')), findsOneWidget);
-      final button = tester.widget<FilledButton>(
+      final button = tester.widget<OpsPrimaryButton>(
         find.byKey(const ValueKey('drone-submit')),
       );
       expect(button.onPressed, isNull);
@@ -459,17 +460,35 @@ void main() {
     await pump(tester, destination: 5);
     await tester.tap(find.byKey(const ValueKey('drone-destination-locker')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Locker C'), findsWidgets);
-    expect(find.textContaining('Locker D'), findsOneWidget);
-    expect(find.textContaining('Chưa có bãi đáp drone'), findsOneWidget);
-    expect(find.textContaining('Locker E'), findsOneWidget);
-    expect(find.textContaining('Đang bảo trì'), findsOneWidget);
-    expect(find.textContaining('Locker F · Chưa có toạ độ tủ'), findsOneWidget);
-    await tester.tap(find.textContaining('Locker C').last);
+    Finder option(int id) => find.byKey(ValueKey('drone-locker-option-$id'));
+    void expectOption(int id, String name, String note, {bool enabled = false}) {
+      final tile = tester.widget<ListTile>(
+        find.descendant(of: option(id), matching: find.byType(ListTile)),
+      );
+      expect(tile.enabled, enabled, reason: name);
+      for (final text in [name, note]) {
+        expect(
+          find.descendant(of: option(id), matching: find.textContaining(text)),
+          findsOneWidget,
+        );
+      }
+    }
+
+    expectOption(6, 'Locker C', '3 ô drone trống', enabled: true);
+    expectOption(7, 'Locker D', 'Chưa có bãi đáp drone');
+    expectOption(8, 'Locker E', 'Đang bảo trì');
+    expectOption(9, 'Locker F', 'Chưa có toạ độ tủ');
+
+    // Tủ chưa nhận được drone: chạm không chọn, bảng vẫn mở.
+    await tester.tap(option(7));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('drone-destination-box')));
+    expect(option(7), findsOneWidget);
+
+    await tester.tap(option(6));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ô số 1').last);
+    expect(option(6), findsNothing);
+    expect(find.text('Locker C'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('drone-box-9001')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('drone-pickup-location')));
@@ -538,11 +557,13 @@ void main() {
       expect(service.previewTotals.last, 14000);
       await tester.tap(find.byKey(const ValueKey('loyalty-redeem-switch')));
       await tester.pumpAndSettle();
-      expect(find.text('-7.000đ (70 điểm)'), findsOneWidget);
+      expect(find.text('Giảm: -10.000đ (TUA)'), findsOneWidget);
+      expect(find.text('Điểm thưởng: -7.000đ (70 điểm)'), findsOneWidget);
       expect(
-        find.textContaining('Tạo đơn và thanh toán 7.000đ'),
-        findsOneWidget,
+        tester.widget<Text>(find.byKey(const ValueKey('drone-net-fee'))).data,
+        '7.000đ',
       );
+      expect(find.text('Tạo đơn và thanh toán'), findsOneWidget);
 
       await submit(tester);
       final json = created.single.toJson();
@@ -557,6 +578,39 @@ void main() {
     },
   );
 
+  testWidgets('máy thật: bấm đặt khi còn thiếu thì cuộn tới đúng chỗ thiếu', (
+    tester,
+  ) async {
+    await pump(tester);
+    tester.view.physicalSize = const Size(720, 1612);
+    tester.view.devicePixelRatio = 2;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('drone-pickup-location')));
+    await tester.pumpAndSettle();
+    await fillReceiver(tester);
+    await tester.pumpAndSettle();
+    await submit(tester);
+    expect(messages.last, 'Chọn loại hàng');
+    expect(
+      find.byKey(const ValueKey('drone-category-DOCUMENT')).hitTestable(),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('drone-category-DOCUMENT')));
+    await tester.pumpAndSettle();
+
+    await submit(tester);
+    expect(messages.last, contains('cam kết'));
+    expect(
+      find
+          .byKey(const ValueKey('drone-prohibited-declaration'))
+          .hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('tạm dừng bay: báo rõ và không cho tạo đơn', (tester) async {
     useBusinessConfig(
       BusinessConfig.fromPublicMaps(
@@ -568,7 +622,7 @@ void main() {
     expect(find.textContaining('đang tạm dừng'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(find.byKey(const ValueKey('drone-submit')))
+          .widget<OpsPrimaryButton>(find.byKey(const ValueKey('drone-submit')))
           .onPressed,
       isNull,
     );

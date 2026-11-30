@@ -5136,7 +5136,7 @@ class _DetailSheet extends StatelessWidget {
                 ),
               if (isDroneDelivery && sourceLockerName != null)
                 OpsInfoRow(
-                  icon: LucideIcons.planeTakeoff,
+                  icon: LucideIcons.drone,
                   label: context.l10n.ordFromLocker,
                   value: sourceLockerName!,
                 ),

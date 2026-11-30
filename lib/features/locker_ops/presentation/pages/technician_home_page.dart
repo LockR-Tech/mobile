@@ -3,6 +3,7 @@ import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
@@ -2039,7 +2040,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         children: [
           Row(
             children: [
-              const Icon(Icons.flight_land, size: 18, color: opsPrimary),
+              const Icon(LucideIcons.drone, size: 18, color: opsPrimary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -5431,7 +5432,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     return [
       if (category == 'LANDING_PAD')
         _MiniPill(
-          icon: Icons.flight_land,
+          icon: LucideIcons.drone,
           text: context.l10n.techHomeLandingPadPill,
           color: const Color(0xFF7C3AED),
         ),

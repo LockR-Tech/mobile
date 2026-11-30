@@ -10460,10 +10460,16 @@ abstract class AppLocalizations {
   /// **'Gửi hàng bằng drone'**
   String get dbTitle;
 
+  /// No description provided for @dbSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn điểm lấy, tủ nhận & kiện hàng'**
+  String get dbSubtitle;
+
   /// No description provided for @dbIntro.
   ///
   /// In vi, this message translates to:
-  /// **'Đặt và thanh toán xong, kỹ thuật viên drone gần bạn nhất sẽ tới lấy kiện, mang tới drone tại tủ bay để nạp trực tiếp lên drone (không bỏ vào ô tủ), rồi drone bay tới ô nhận bạn đã chọn. Người nhận lấy hàng bằng mã mở ô gửi qua email.'**
+  /// **'Kỹ thuật viên drone gần nhất tới lấy kiện tận nơi, nạp lên drone rồi bay tới ô bạn chọn. Người nhận mở ô bằng mã gửi qua email.'**
   String get dbIntro;
 
   /// No description provided for @dbSuspended.
@@ -10649,8 +10655,8 @@ abstract class AppLocalizations {
   /// No description provided for @dbCreateAndPay.
   ///
   /// In vi, this message translates to:
-  /// **'Tạo đơn và thanh toán {amount}'**
-  String dbCreateAndPay(Object amount);
+  /// **'Tạo đơn và thanh toán'**
+  String get dbCreateAndPay;
 
   /// No description provided for @dbCreateFree.
   ///
@@ -10664,11 +10670,11 @@ abstract class AppLocalizations {
   /// **'Mã riêng của tủ chỉ dùng được khi drone cất cánh tại {locker}.'**
   String dbLockerCodeOnly(Object locker);
 
-  /// No description provided for @dbChoosePickupHint.
+  /// No description provided for @dbPickupHint.
   ///
   /// In vi, this message translates to:
-  /// **'Chọn điểm lấy hàng * — dùng vị trí hiện tại hoặc tự nhập/ghim trên bản đồ'**
-  String get dbChoosePickupHint;
+  /// **'Dùng vị trí hiện tại, nhập địa chỉ hoặc ghim trên bản đồ'**
+  String get dbPickupHint;
 
   /// No description provided for @dbLatLngTap.
   ///

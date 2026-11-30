@@ -3033,7 +3033,8 @@
     }
   },
   "dbTitle": "Gửi hàng bằng drone",
-  "dbIntro": "Đặt và thanh toán xong, kỹ thuật viên drone gần bạn nhất sẽ tới lấy kiện, mang tới drone tại tủ bay để nạp trực tiếp lên drone (không bỏ vào ô tủ), rồi drone bay tới ô nhận bạn đã chọn. Người nhận lấy hàng bằng mã mở ô gửi qua email.",
+  "dbSubtitle": "Chọn điểm lấy, tủ nhận & kiện hàng",
+  "dbIntro": "Kỹ thuật viên drone gần nhất tới lấy kiện tận nơi, nạp lên drone rồi bay tới ô bạn chọn. Người nhận mở ô bằng mã gửi qua email.",
   "dbSuspended": "Dịch vụ giao drone đang tạm dừng (thời tiết hoặc sự cố vận hành). Vui lòng thử lại sau.",
   "dbPickupAt": "Lấy hàng tại",
   "dbTechInstructions": "Chỉ dẫn cho kỹ thuật viên (tuỳ chọn)",
@@ -3099,12 +3100,7 @@
     }
   },
   "dbNoProhibitedCheckbox": "Tôi cam kết kiện không chứa hàng cấm bay: pin rời, chất lỏng, chất dễ cháy nổ, hàng cấm theo pháp luật. *",
-  "dbCreateAndPay": "Tạo đơn và thanh toán {amount}",
-  "@dbCreateAndPay": {
-    "placeholders": {
-      "amount": {}
-    }
-  },
+  "dbCreateAndPay": "Tạo đơn và thanh toán",
   "dbCreateFree": "Tạo đơn (ưu đãi đã trừ hết phí)",
   "dbLockerCodeOnly": "Mã riêng của tủ chỉ dùng được khi drone cất cánh tại {locker}.",
   "@dbLockerCodeOnly": {
@@ -3112,7 +3108,7 @@
       "locker": {}
     }
   },
-  "dbChoosePickupHint": "Chọn điểm lấy hàng * — dùng vị trí hiện tại hoặc tự nhập/ghim trên bản đồ",
+  "dbPickupHint": "Dùng vị trí hiện tại, nhập địa chỉ hoặc ghim trên bản đồ",
   "dbLatLngTap": "Vĩ độ {lat} · kinh độ {lng} · chạm để đổi",
   "@dbLatLngTap": {
     "placeholders": {

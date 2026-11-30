@@ -553,7 +553,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
     final normalized = actionType.trim().toUpperCase().replaceAll('.', '_');
     switch (normalized) {
       case 'DRONE_ORDER_CREATED':
-        return LucideIcons.planeTakeoff;
+        return LucideIcons.drone;
       case 'OPEN_ORDER_DETAIL':
         return LucideIcons.package;
       case 'ORDER_STATUS_CHANGED':

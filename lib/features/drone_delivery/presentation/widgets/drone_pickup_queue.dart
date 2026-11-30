@@ -4,8 +4,8 @@ import 'dart:io';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:smart_laundry_locker/core/media/media_upload.dart';
 import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
 import 'package:smart_laundry_locker/core/media/widgets/photo_picker_field.dart';
@@ -1008,7 +1008,7 @@ class _DronePickupQueueState extends State<DronePickupQueue>
             FilledButton.icon(
               key: ValueKey('drone-assign-drone-$orderId'),
               onPressed: _acting ? null : () => widget.onAssignDrone(order),
-              icon: const Icon(Icons.flight, size: 16),
+              icon: const Icon(LucideIcons.drone, size: 16),
               label: Text(context.l10n.dtAssignDrone),
             ),
             OutlinedButton(
