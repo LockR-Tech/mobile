@@ -10,8 +10,7 @@ import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/services/platform_info.dart';
 
 /// Mở bản đồ chỉ đường TRONG APP tới một toạ độ (giống chỉ đường tới tủ của đơn thuê / gửi) —
-/// không nhảy sang Google Maps (F3-G16). Trang chỉ đường vẫn có nút mở app bản đồ của máy nếu
-/// người dùng muốn dẫn đường từng ngã rẽ.
+/// không nhảy sang Google Maps (F3-G16).
 void openInAppDirections(
   BuildContext context, {
   required double latitude,
@@ -65,7 +64,7 @@ class DroneCoordinatesLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // `vĩ độ, kinh độ` — đúng dạng dán thẳng vào ô tìm kiếm Google Maps.
+    // `vĩ độ, kinh độ` — dạng phổ biến để sao chép gửi cho nhau.
     final text = droneCoordinateLabel(latitude, longitude);
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),

@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:smart_laundry_locker/core/presentation/pages/directions_map_page.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
@@ -482,18 +483,21 @@ class _TechnicianShiftCardState extends State<TechnicianShiftCard> {
                     Expanded(
                       child: OutlinedButton.icon(
                         icon: const Icon(Icons.map_outlined, size: 18),
-                        label: Text(context.l10n.techUiOpenGoogleMaps),
-                        onPressed: () async {
-                          final uri = Uri.parse(
-                            'https://www.google.com/maps/search/?api=1&query=$_latitude,$_longitude',
-                          );
-                          if (await canLaunchUrl(uri)) {
-                            await launchUrl(
-                              uri,
-                              mode: LaunchMode.externalApplication,
-                            );
-                          }
-                        },
+                        label: Text(context.l10n.techUiViewOnMap),
+                        onPressed: () => Navigator.of(
+                          ctx,
+                          rootNavigator: true,
+                        ).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => DirectionsMapPage(
+                              destination: LatLng(_latitude!, _longitude!),
+                              title: context.l10n.techUiShiftLocationTitle,
+                              subtitle:
+                                  '${_latitude!.toStringAsFixed(6)}, ${_longitude!.toStringAsFixed(6)}',
+                              viewOnly: true,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),

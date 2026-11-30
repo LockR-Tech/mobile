@@ -526,13 +526,16 @@ class AppRouter {
               : const <String, dynamic>{};
           final lat = (map['lat'] as num?)?.toDouble();
           final lng = (map['lng'] as num?)?.toDouble();
-          if (lat == null || lng == null) {
+          final address = (map['address'] as String?)?.trim() ?? '';
+          final hasPoint = lat != null && lng != null;
+          if (!hasPoint && address.isEmpty) {
             return Scaffold(
               body: Center(child: Text(context.l10n.routerMissingDestination)),
             );
           }
           return DirectionsMapPage(
-            destination: LatLng(lat, lng),
+            destination: hasPoint ? LatLng(lat, lng) : null,
+            address: address.isEmpty ? null : address,
             title: (map['title'] as String?) ?? context.l10n.routerDestination,
             subtitle: map['subtitle'] as String?,
           );

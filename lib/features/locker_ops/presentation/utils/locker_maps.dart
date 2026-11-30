@@ -1,72 +1,43 @@
-import 'package:flutter/foundation.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/presentation/pages/directions_map_page.dart';
 
-/// Kết quả mở chỉ đường — tách "không có toạ độ" khỏi "không mở được app".
-enum DirectionsResult {
-  opened,
-
-  /// Tủ chưa có toạ độ lẫn địa chỉ.
-  noLocation,
-
-  /// Có đích đến nhưng máy không mở được (không có trình duyệt/bản đồ).
-  launchFailed,
-}
-
-/// Mở Google Maps chỉ đường tới tủ.
+/// Mở bản đồ chỉ đường TRONG APP tới một tủ / trạm / cửa hàng (F3-G16).
 ///
-/// Không dùng `canLaunchUrl` làm cổng chặn: từ Android 11 (API 30) hệ thống lọc
-/// package, nên nếu thiếu khai báo `<queries>` trong AndroidManifest thì hàm đó
-/// trả `false` kể cả khi máy có Chrome/Maps — nút chỉ đường im lặng không làm gì.
-/// Ở đây cứ gọi thẳng `launchUrl` rồi bắt lỗi.
-Future<DirectionsResult> openLockerDirectionsResult({
+/// TUYỆT ĐỐI không nhảy sang Google Maps hay ứng dụng bản đồ khác: có toạ độ thì vẽ
+/// đường ngay, chỉ có địa chỉ thì trang chỉ đường tự tra ra vị trí gần đúng.
+///
+/// Trả `false` khi không có cả toạ độ lẫn địa chỉ — nơi gọi tự báo lý do.
+bool openLockerDirections(
+  BuildContext context, {
   double? latitude,
   double? longitude,
   String? address,
-}) async {
-  final Uri? uri;
-  if (latitude != null && longitude != null) {
-    uri = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1'
-      '&destination=$latitude,$longitude'
-      '&travelmode=driving',
-    );
-  } else if (address != null && address.trim().isNotEmpty) {
-    uri = Uri.parse(
-      'https://www.google.com/maps/search/?api=1'
-      '&query=${Uri.encodeComponent(address.trim())}',
-    );
-  } else {
-    uri = null;
-  }
+  String? title,
+}) {
+  final hasPoint =
+      latitude != null &&
+      longitude != null &&
+      latitude.isFinite &&
+      longitude.isFinite &&
+      latitude.abs() <= 90 &&
+      longitude.abs() <= 180;
+  final text = address?.trim() ?? '';
+  if (!hasPoint && text.isEmpty) return false;
 
-  if (uri == null) return DirectionsResult.noLocation;
-
-  try {
-    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (opened) return DirectionsResult.opened;
-  } catch (error) {
-    debugPrint('openLockerDirections externalApplication failed: $error');
-  }
-
-  // Máy không có app bản đồ/trình duyệt riêng — thử mở trong webview của app.
-  try {
-    final opened = await launchUrl(uri, mode: LaunchMode.platformDefault);
-    return opened ? DirectionsResult.opened : DirectionsResult.launchFailed;
-  } catch (error) {
-    debugPrint('openLockerDirections platformDefault failed: $error');
-    return DirectionsResult.launchFailed;
-  }
+  final name = title?.trim() ?? '';
+  Navigator.of(context, rootNavigator: true).push<void>(
+    MaterialPageRoute(
+      builder: (_) => DirectionsMapPage(
+        destination: hasPoint ? LatLng(latitude, longitude) : null,
+        address: text.isEmpty ? null : text,
+        title: name.isNotEmpty
+            ? name
+            : (text.isNotEmpty ? text : L10n.current.routerDestination),
+        subtitle: name.isNotEmpty && text.isNotEmpty ? text : null,
+      ),
+    ),
+  );
+  return true;
 }
-
-/// Giữ chữ ký cũ cho nơi gọi chỉ cần biết thành công hay không.
-Future<bool> openLockerDirections({
-  double? latitude,
-  double? longitude,
-  String? address,
-}) async =>
-    await openLockerDirectionsResult(
-      latitude: latitude,
-      longitude: longitude,
-      address: address,
-    ) ==
-    DirectionsResult.opened;

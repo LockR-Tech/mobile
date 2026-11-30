@@ -1,35 +1,51 @@
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:smart_laundry_locker/core/presentation/map/app_base_tile_layer.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/presentation/map/app_base_tile_layer.dart';
+import 'package:smart_laundry_locker/core/presentation/map/polyline_codec.dart';
+import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
+import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/pickup_geocoder.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
-/// Reusable in-app directions screen: draws a driving route from the user's
-/// current location to [destination] on an OpenStreetMap map (via the public
-/// OSRM router), with a fallback to the native maps app for turn-by-turn.
+/// Trang bản đồ chỉ đường dùng chung TRONG APP: vẽ đường lái xe từ vị trí người dùng tới
+/// [destination] (OSRM). Không có lối nào nhảy sang Google Maps hay app bản đồ khác (F3-G16).
 ///
-/// Used by the stores and locker flows when the user taps "Chỉ đường".
+/// - Chỉ có [address] (tủ / trạm chưa có toạ độ): tự tra ra vị trí gần đúng và nói rõ là gần đúng.
+/// - [viewOnly]: chỉ xem một điểm trên bản đồ, không vẽ đường, không xin quyền vị trí.
 class DirectionsMapPage extends StatefulWidget {
   const DirectionsMapPage({
-    required this.destination,
+    this.destination,
+    this.address,
     required this.title,
     this.subtitle,
+    this.viewOnly = false,
+    this.geocoder,
+    this.httpClient,
+    this.readPosition,
     super.key,
-  });
+  }) : assert(
+         destination != null || address != null,
+         'Cần toạ độ hoặc địa chỉ điểm đến',
+       );
 
-  final LatLng destination;
+  final LatLng? destination;
+  final String? address;
   final String title;
   final String? subtitle;
+  final bool viewOnly;
+
+  /// Thay dịch vụ tra địa chỉ, gọi mạng và đọc GPS (test).
+  final PickupGeocoder? geocoder;
+  final http.Client? httpClient;
+  final Future<LatLng?> Function()? readPosition;
 
   @override
   State<DirectionsMapPage> createState() => _DirectionsMapPageState();
@@ -37,6 +53,14 @@ class DirectionsMapPage extends StatefulWidget {
 
 class _DirectionsMapPageState extends State<DirectionsMapPage> {
   final MapController _mapController = MapController();
+  late final http.Client _http = widget.httpClient ?? http.Client();
+
+  late LatLng? _destination = widget.destination;
+
+  /// Điểm đến tra từ địa chỉ nên chỉ gần đúng.
+  bool _approximate = false;
+  bool _addressNotFound = false;
+  bool _routeFailed = false;
 
   LatLng? _me;
   List<LatLng> _routePoints = const [];
@@ -58,27 +82,63 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
   @override
   void dispose() {
     _positionSub?.cancel();
+    if (widget.httpClient == null) _http.close();
     super.dispose();
   }
 
+  /// Xác định điểm đến → vị trí người dùng → đường đi. Dùng cho lần mở đầu và nút thử lại.
   Future<void> _init() async {
-    setState(() => _loading = true);
-    final me = await _currentLocation();
-    if (!mounted) return;
-    setState(() => _me = me);
-    if (me != null) {
-      await _fetchRoute(me, widget.destination);
-      _fitBounds(me, widget.destination);
-    } else {
-      setState(
-        () => _hint = context.l10n.mapNoLocation,
-      );
+    setState(() {
+      _loading = true;
+      _hint = null;
+      _addressNotFound = false;
+      _routeFailed = false;
+    });
+    await _resolveDestination();
+    final destination = _destination;
+    if (mounted && destination != null && !widget.viewOnly) {
+      final me = await _currentLocation();
+      if (!mounted) return;
+      setState(() => _me = me);
+      if (me != null) {
+        await _fetchRoute(me, destination);
+        if (!mounted) return;
+        _fitBounds(me, destination);
+      } else {
+        setState(() => _hint = context.l10n.mapNoLocation);
+      }
     }
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<void> _resolveDestination() async {
+    if (_destination != null) return;
+    final found = await (widget.geocoder ?? PickupGeocoder()).search(
+      widget.address ?? '',
+    );
+    if (!mounted) return;
+    if (found.isEmpty) {
+      setState(() => _addressNotFound = true);
+      return;
+    }
+    final point = LatLng(found.first.latitude, found.first.longitude);
+    setState(() {
+      _destination = point;
+      _approximate = true;
+    });
+    _afterFrame(() => _mapController.move(point, 15));
+  }
+
+  /// Chạy sau khi bản đồ đã dựng xong; bỏ qua nếu trang đã đóng.
+  void _afterFrame(VoidCallback action) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) action();
+    });
+  }
+
   void _startNavigation() {
-    if (_me == null) return;
+    final destination = _destination;
+    if (_me == null || destination == null) return;
     setState(() {
       _isNavigating = true;
       _remainingMeters = _distanceMeters;
@@ -93,7 +153,7 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
       if (!mounted) return;
       final newMe = LatLng(pos.latitude, pos.longitude);
       const calc = Distance();
-      final remaining = calc(newMe, widget.destination);
+      final remaining = calc(newMe, destination);
       setState(() {
         _me = newMe;
         _remainingMeters = remaining;
@@ -106,29 +166,12 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
     _positionSub?.cancel();
     _positionSub = null;
     setState(() => _isNavigating = false);
-    if (_me != null) _fitBounds(_me!, widget.destination);
-  }
-
-  Future<void> _retryLocation() async {
-    setState(() {
-      _loading = true;
-      _hint = null;
-    });
-    final me = await _currentLocation();
-    if (!mounted) return;
-    setState(() => _me = me);
-    if (me != null) {
-      await _fetchRoute(me, widget.destination);
-      _fitBounds(me, widget.destination);
-    } else {
-      setState(
-        () => _hint = context.l10n.mapNoLocation,
-      );
-    }
-    if (mounted) setState(() => _loading = false);
+    if (_me != null && _destination != null) _fitBounds(_me!, _destination!);
   }
 
   Future<LatLng?> _currentLocation() async {
+    final read = widget.readPosition;
+    if (read != null) return read();
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) return null;
@@ -140,75 +183,90 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
           permission == LocationPermission.deniedForever) {
         return null;
       }
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 15),
+        ),
+      );
       return LatLng(pos.latitude, pos.longitude);
+    } catch (_) {
+      return _lastKnownLocation();
+    }
+  }
+
+  /// GPS chưa kịp định vị (trong nhà) ⇒ dùng vị trí gần nhất máy còn nhớ.
+  Future<LatLng?> _lastKnownLocation() async {
+    if (kIsWeb) return null;
+    try {
+      final pos = await Geolocator.getLastKnownPosition();
+      return pos == null ? null : LatLng(pos.latitude, pos.longitude);
     } catch (_) {
       return null;
     }
   }
 
+  /// Máy chủ vẽ đường OSRM công cộng; máy chủ sau là dự phòng của máy chủ trước.
+  static const _routeServers = [
+    'https://router.project-osrm.org/route/v1/driving/',
+    'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
+  ];
+
   Future<void> _fetchRoute(LatLng start, LatLng end) async {
+    for (final server in _routeServers) {
+      if (await _fetchRouteFrom(server, start, end)) return;
+      if (!mounted) return;
+    }
+    // Không còn app bản đồ khác để dựa vào ⇒ phải nói rõ và cho tìm lại.
+    setState(() => _routeFailed = true);
+  }
+
+  Future<bool> _fetchRouteFrom(String server, LatLng start, LatLng end) async {
     try {
-      final url =
-          'https://router.project-osrm.org/route/v1/driving/'
-          '${start.longitude},${start.latitude};'
-          '${end.longitude},${end.latitude}'
-          '?overview=full&geometries=polyline';
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body) as Map<String, dynamic>;
-        final routes = data['routes'] as List?;
-        if (routes != null && routes.isNotEmpty) {
-          final route = routes.first as Map<String, dynamic>;
-          final points = _decodePolyline(route['geometry'] as String);
-          if (!mounted) return;
-          setState(() {
-            _routePoints = points;
-            _distanceMeters = (route['distance'] as num?)?.toDouble();
-            _durationSeconds = (route['duration'] as num?)?.toDouble();
-          });
-        }
-      }
+      final response = await _http
+          .get(
+            Uri.parse(
+              '$server'
+              '${start.longitude},${start.latitude};'
+              '${end.longitude},${end.latitude}'
+              '?overview=full&geometries=polyline',
+            ),
+            // Trình duyệt tự gửi User-Agent; đặt tay trên web có thể bị chặn CORS.
+            headers: kIsWeb
+                ? null
+                : const {'User-Agent': 'SmartLaundryLocker/1.0'},
+          )
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return false;
+      final data = json.decode(response.body) as Map<String, dynamic>;
+      final routes = data['routes'] as List?;
+      if (routes == null || routes.isEmpty) return false;
+      final route = routes.first as Map<String, dynamic>;
+      final points = decodePolyline(route['geometry'] as String);
+      if (points.isEmpty) return false;
+      if (!mounted) return true;
+      setState(() {
+        _routePoints = points;
+        _distanceMeters = (route['distance'] as num?)?.toDouble();
+        _durationSeconds = (route['duration'] as num?)?.toDouble();
+      });
+      return true;
     } catch (_) {
-      // Route is best-effort; the destination marker still shows.
+      return false;
     }
   }
 
-  Future<void> _openExternal() async {
-    final lat = widget.destination.latitude;
-    final lng = widget.destination.longitude;
-    final googleMaps = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1'
-      '&destination=$lat,$lng&travelmode=driving',
-    );
-    final appleMaps = Uri.parse(
-      'https://maps.apple.com/?daddr=$lat,$lng&dirflg=d',
-    );
-    if (await canLaunchUrl(googleMaps)) {
-      await launchUrl(googleMaps, mode: LaunchMode.externalApplication);
-    } else if (await canLaunchUrl(appleMaps)) {
-      await launchUrl(appleMaps, mode: LaunchMode.externalApplication);
-    } else if (mounted) {
-      SmartDialog.showToast(context.l10n.mapCantOpenMaps);
-    }
-  }
-
+  /// Thu phóng vừa cả hai điểm và tuyến đường, chừa chỗ cho tiêu đề (trên) và thẻ thông tin (dưới).
   void _fitBounds(LatLng a, LatLng b) {
-    final bounds = LatLngBounds(
-      LatLng(
-        a.latitude < b.latitude ? a.latitude : b.latitude,
-        a.longitude < b.longitude ? a.longitude : b.longitude,
-      ),
-      LatLng(
-        a.latitude > b.latitude ? a.latitude : b.latitude,
-        a.longitude > b.longitude ? a.longitude : b.longitude,
+    final bounds = LatLngBounds.fromPoints([a, b, ..._routePoints]);
+    _afterFrame(
+      () => _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: bounds,
+          padding: const EdgeInsets.fromLTRB(50, 120, 50, 230),
+        ),
       ),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _mapController.fitCamera(
-        CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(60)),
-      );
-    });
   }
 
   @override
@@ -223,8 +281,11 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: widget.destination,
-              initialZoom: 14,
+              // Chưa tra xong địa chỉ thì tạm ở trung tâm TP.HCM.
+              initialCenter: _destination ?? const LatLng(10.7769, 106.7009),
+              initialZoom: _destination == null
+                  ? 11
+                  : (widget.viewOnly ? 16 : 14),
             ),
             children: [
               appBaseTileLayer(),
@@ -251,16 +312,19 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
                         size: 28,
                       ),
                     ),
-                  Marker(
-                    point: widget.destination,
-                    width: 44,
-                    height: 44,
-                    child: const Icon(
-                      Icons.location_on,
-                      color: Colors.red,
-                      size: 40,
+                  if (_destination != null)
+                    Marker(
+                      point: _destination!,
+                      width: 40,
+                      height: 40,
+                      // Mũi ghim chạm đúng toạ độ (mặc định là tâm hình ghim).
+                      alignment: Alignment.topCenter,
+                      child: const Icon(
+                        Icons.location_on,
+                        color: Colors.red,
+                        size: 40,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ],
@@ -368,7 +432,9 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
                       ),
                       SizedBox(width: 8),
                       Text(
-                        context.l10n.mapFindingRoute,
+                        _destination == null
+                            ? context.l10n.mapFindingAddress
+                            : context.l10n.mapFindingRoute,
                         style: TextStyle(fontSize: 12),
                       ),
                     ],
@@ -378,14 +444,14 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
             ),
 
           // ── Re-center FAB ─────────────────────────────────────────────────
-          if (_me != null && !_isNavigating)
+          if ((_me ?? _destination) != null && !_isNavigating)
             Positioned(
               right: 14,
-              bottom: 220 + bottomPad,
+              bottom: (widget.viewOnly ? 120 : 190) + bottomPad,
               child: TourAnchor(
                 'directions-recenter',
                 child: _MapFab(
-                onTap: () => _mapController.move(_me!, 16),
+                onTap: () => _mapController.move((_me ?? _destination)!, 16),
                 child: const Icon(
                   LucideIcons.locate,
                   color: AISLShadcnTheme.navyPrimary,
@@ -435,10 +501,21 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
               style: const TextStyle(fontSize: 13, color: Colors.grey),
             ),
           ],
+          if (_approximate) ...[
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.mapApproximateByAddress,
+              style: const TextStyle(fontSize: 12, color: Colors.orange),
+            ),
+          ],
           const SizedBox(height: 8),
 
           // ── Route info / hint ────────────────────────────────────────────
-          if (_isNavigating && _remainingMeters != null)
+          if (_addressNotFound)
+            _HintText(context.l10n.mapAddressNotFound)
+          else if (_routeFailed && !_isNavigating)
+            _HintText(context.l10n.mapRouteFailed)
+          else if (_isNavigating && _remainingMeters != null)
             _RouteInfoRow(
               icon: LucideIcons.navigation,
               iconColor: Colors.green,
@@ -455,18 +532,28 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
                   '  ·  ~${context.l10n.minutesShort((_durationSeconds! / 60).round())}',
             )
           else if (_hint != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                _hint!,
-                style: const TextStyle(fontSize: 12, color: Colors.orange),
-              ),
-            ),
+            _HintText(_hint!),
 
-          const SizedBox(height: 12),
+          if (!widget.viewOnly || _addressNotFound) const SizedBox(height: 12),
 
           // ── Primary action button ────────────────────────────────────────
-          if (_isNavigating)
+          if (_addressNotFound || (_routeFailed && !_isNavigating))
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const ValueKey('directions-retry'),
+                onPressed: _loading ? null : _init,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AISLShadcnTheme.navyPrimary,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                icon: const Icon(LucideIcons.refreshCw, size: 18),
+                label: Text(context.l10n.commonRetry),
+              ),
+            )
+          else if (widget.viewOnly)
+            const SizedBox.shrink()
+          else if (_isNavigating)
             TourAnchor(
               'directions-start',
               child: Row(
@@ -494,13 +581,15 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
               ],
               ),
             )
-          else ...[
+          else
             TourAnchor(
               'directions-start',
               child: SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _me != null ? _startNavigation : _retryLocation,
+                onPressed: _loading
+                    ? null
+                    : (_me != null ? _startNavigation : _init),
                 style: FilledButton.styleFrom(
                   backgroundColor: AISLShadcnTheme.navyPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -517,71 +606,25 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
               ),
               ),
             ),
-            const SizedBox(height: 8),
-            TourAnchor(
-              'directions-external',
-              child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _openExternal,
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: Colors.grey.shade300),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                ),
-                icon: Icon(
-                  Icons.open_in_new,
-                  size: 15,
-                  color: Colors.grey.shade500,
-                ),
-                label: Text(
-                  context.l10n.mapOpenGoogleMaps,
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
+}
 
-  List<LatLng> _decodePolyline(String encoded) {
-    final points = <LatLng>[];
-    var index = 0;
-    final len = encoded.length;
-    var lat = 0;
-    var lng = 0;
+class _HintText extends StatelessWidget {
+  const _HintText(this.text);
 
-    while (index < len) {
-      int b;
-      var shift = 0;
-      var result = 0;
-      do {
-        b = encoded.codeUnitAt(index++) - 63;
-        result |= (b & 0x1f) << shift;
-        shift += 5;
-      } while (b >= 0x20);
-      final dlat = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
-      lat += dlat;
+  final String text;
 
-      shift = 0;
-      result = 0;
-      do {
-        b = encoded.codeUnitAt(index++) - 63;
-        result |= (b & 0x1f) << shift;
-        shift += 5;
-      } while (b >= 0x20);
-      final dlng = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
-      lng += dlng;
-
-      points.add(LatLng(lat / 1e5, lng / 1e5));
-    }
-    return points;
-  }
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(
+      text,
+      style: const TextStyle(fontSize: 12, color: Colors.orange),
+    ),
+  );
 }
 
 class _RouteInfoRow extends StatelessWidget {

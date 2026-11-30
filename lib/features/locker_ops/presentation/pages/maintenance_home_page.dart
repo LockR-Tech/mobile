@@ -37,7 +37,7 @@ import 'package:smart_laundry_locker/features/profile/presentation/providers/pro
 import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/shared/widgets/controller_disposer.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/locker_maps.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/guide_button.dart';
@@ -3634,23 +3634,30 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   }
 
   Future<void> _openScheduleDirections(Map<String, dynamic> schedule) async {
-    final address = '${schedule['address'] ?? ''}'.trim();
-    if (address.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.dtScheduleNoAddress)),
-        );
+    double? latitude;
+    double? longitude;
+    final lockerId = _asInt(schedule['lockerId']);
+    if (lockerId != null) {
+      // Lịch chỉ kèm địa chỉ: lấy toạ độ từ bản ghi trạm để ghim đúng chỗ.
+      try {
+        final locker = await _service.locker(lockerId);
+        latitude = (locker['latitude'] as num?)?.toDouble();
+        longitude = (locker['longitude'] as num?)?.toDouble();
+      } catch (_) {
+        // Không tải được trạm ⇒ chỉ đường theo địa chỉ.
       }
-      return;
     }
-    final uri = Uri.https('www.google.com', '/maps/search/', {
-      'api': '1',
-      'query': address,
-    });
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
-        mounted) {
+    if (!mounted) return;
+    final opened = openLockerDirections(
+      context,
+      latitude: latitude,
+      longitude: longitude,
+      address: schedule['address']?.toString(),
+      title: schedule['lockerName']?.toString(),
+    );
+    if (!opened) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.dtCannotOpenMaps)),
+        SnackBar(content: Text(context.l10n.dtScheduleNoAddress)),
       );
     }
   }

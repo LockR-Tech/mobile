@@ -14,7 +14,6 @@ import 'package:smart_laundry_locker/features/stores/domain/entities/store.dart'
 import 'package:smart_laundry_locker/features/stores/infrastructure/services/favorite_stores_service.dart';
 import 'package:smart_laundry_locker/features/stores/infrastructure/services/store_service.dart';
 import 'package:smart_laundry_locker/features/stores/presentation/pages/store_lockers_page.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 import 'package:smart_laundry_locker/shared/shared.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
@@ -117,36 +116,24 @@ class _StoreDetailPageState extends State<StoreDetailPage> {
     }
   }
 
-  Future<void> _openDirections() async {
+  /// Chỉ đường trong app; cửa hàng chưa có toạ độ thì trang chỉ đường tự tra theo địa chỉ.
+  void _openDirections() {
     final store = _store;
     if (store == null) return;
-    if (store.hasLocation) {
-      // In-app directions map (route drawn from current location).
-      context.push(
-        AppRouter.directions,
-        extra: {
-          'lat': store.latitude,
-          'lng': store.longitude,
-          'title': store.name,
-          'subtitle': store.address,
-        },
-      );
-      return;
-    }
-    // No coordinates: fall back to an address search in the maps app.
-    if ((store.address ?? '').isEmpty) {
+    if (!store.hasLocation && (store.address ?? '').trim().isEmpty) {
       _toast(context.l10n.storeNoLocation);
       return;
     }
-    final uri = Uri.parse(
-      'https://www.google.com/maps/search/?api=1'
-      '&query=${Uri.encodeComponent(store.address!)}',
+    context.push(
+      AppRouter.directions,
+      extra: <String, dynamic>{
+        if (store.hasLocation) 'lat': store.latitude,
+        if (store.hasLocation) 'lng': store.longitude,
+        'address': store.address,
+        'title': store.name,
+        'subtitle': store.address,
+      },
     );
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } else {
-      _toast(L10n.current.storeCantOpenMap);
-    }
   }
 
   Future<void> _toggleFavorite() async {

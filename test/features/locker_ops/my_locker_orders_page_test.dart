@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:smart_laundry_locker/core/config/business_config.dart';
+import 'package:smart_laundry_locker/core/presentation/pages/directions_map_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/my_locker_orders_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
@@ -453,6 +456,17 @@ class _FakeRentalCompletionLockerOpsService extends LockerOpsService {
   }
 }
 
+class _FakeLocatedOrderService extends _FakeRentalExtendLockerOpsService {
+  @override
+  Future<Map<String, dynamic>> locker(int lockerId) async => {
+    'id': lockerId,
+    'name': 'Tủ thuê',
+    'address': 'Sảnh block S5.02',
+    'latitude': 10.8432,
+    'longitude': 106.8415,
+  };
+}
+
 void main() {
   setUp(() {
     mockSecureStorage({
@@ -877,6 +891,48 @@ void main() {
     expect(find.text('-7.500đ (75 điểm)'), findsOneWidget);
     // Đã trả 7.500đ, tích 10% (1 điểm = 1đ) ⇒ 750 điểm = 750đ.
     expect(find.text('+750đ (10%)'), findsOneWidget);
+  });
+
+  testWidgets('"Chỉ đường tới tủ" mở bản đồ trong app, không gọi app bản đồ ngoài', (
+    tester,
+  ) async {
+    final launched = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async {
+        launched.add(call.method);
+        return true;
+      },
+    );
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: MyLockerOrdersPage(service: _FakeLocatedOrderService()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tủ thuê'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Chỉ đường tới tủ'));
+    await tester.tap(find.text('Chỉ đường tới tủ'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final page = tester.widget<DirectionsMapPage>(
+      find.byType(DirectionsMapPage),
+    );
+    expect(page.destination, const LatLng(10.8432, 106.8415));
+    expect(page.title, 'Tủ thuê');
+    expect(page.subtitle, 'Sảnh block S5.02');
+    expect(launched, isEmpty);
   });
 
   testWidgets('reports fault through the order endpoint from order detail', (
