@@ -15550,24 +15550,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bankAutofill => 'Fills in account, amount and memo';
 
   @override
-  String bankRetryBannerTitle(String app) {
-    return 'Didn\'t auto-fill in $app?';
-  }
-
-  @override
-  String bankRetryBannerDesc(String app) {
-    return 'If the network was slow or $app asked for FaceID/fingerprint/password, unlock it first then tap Reopen, or scan the saved QR code.';
-  }
-
-  @override
-  String bankReopenApp(String app) {
-    return 'Reopen $app';
-  }
-
-  @override
-  String get bankSaveQrGuide => 'Save QR & scan guide';
-
-  @override
   String get techHomeRoleBadge => 'Locker Tech';
 
   @override
@@ -15588,4 +15570,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get techUiDroneOneTimeNote =>
       'One-time drone maintenance task; inspection results are saved to the operations record.';
+
+  @override
+  String get ordCodeHandedOverNote =>
+      'The locker pickup code has been handed over to the recipient via email. You can only view details, extend storage, or resend the email — you cannot open the box yourself.';
+
+  @override
+  String get ordRentalExtendPaidNote =>
+      'Paid order: you\'ll pay the extension right after this step; your rental deadline extends once payment completes.';
+
+  @override
+  String bankRetryBannerTitle(String app) {
+    return 'Didn\'t auto-fill in $app?';
+  }
+
+  @override
+  String bankRetryBannerDesc(String app) {
+    return 'If the network was slow or $app asked for FaceID/fingerprint/password, unlock it first then tap Reopen, or scan the saved QR code.';
+  }
+
+  @override
+  String bankReopenApp(String app) {
+    return 'Reopen $app';
+  }
+
+  @override
+  String get bankSaveQrGuide => 'Save QR & scan guide';
 }

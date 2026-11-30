@@ -25837,30 +25837,6 @@ abstract class AppLocalizations {
   /// **'Tự điền số tài khoản, số tiền, nội dung'**
   String get bankAutofill;
 
-  /// No description provided for @bankRetryBannerTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chưa tự điền ở {app}?'**
-  String bankRetryBannerTitle(String app);
-
-  /// No description provided for @bankRetryBannerDesc.
-  ///
-  /// In vi, this message translates to:
-  /// **'Nếu mạng chậm hoặc {app} yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.'**
-  String bankRetryBannerDesc(String app);
-
-  /// No description provided for @bankReopenApp.
-  ///
-  /// In vi, this message translates to:
-  /// **'Mở lại {app}'**
-  String bankReopenApp(String app);
-
-  /// No description provided for @bankSaveQrGuide.
-  ///
-  /// In vi, this message translates to:
-  /// **'Lưu QR & hướng dẫn quét'**
-  String get bankSaveQrGuide;
-
   /// No description provided for @techHomeRoleBadge.
   ///
   /// In vi, this message translates to:
@@ -25902,6 +25878,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành.'**
   String get techUiDroneOneTimeNote;
+
+  /// No description provided for @ordCodeHandedOverNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã mở tủ đã được bàn giao cho người nhận qua email. Bạn chỉ có thể xem chi tiết, gia hạn giữ hàng hoặc gửi lại email — không thể tự mở ô.'**
+  String get ordCodeHandedOverNote;
+
+  /// No description provided for @ordRentalExtendPaidNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã thanh toán: bạn trả phần gia hạn ngay sau bước này, trả xong hạn thuê mới được dời.'**
+  String get ordRentalExtendPaidNote;
+
+  /// No description provided for @bankRetryBannerTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tự điền ở {app}?'**
+  String bankRetryBannerTitle(String app);
+
+  /// No description provided for @bankRetryBannerDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nếu mạng chậm hoặc {app} yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.'**
+  String bankRetryBannerDesc(String app);
+
+  /// No description provided for @bankReopenApp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở lại {app}'**
+  String bankReopenApp(String app);
+
+  /// No description provided for @bankSaveQrGuide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu QR & hướng dẫn quét'**
+  String get bankSaveQrGuide;
 }
 
 class _AppLocalizationsDelegate

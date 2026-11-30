@@ -15188,24 +15188,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get bankAutofill => 'Tự điền số tài khoản, số tiền, nội dung';
 
   @override
-  String bankRetryBannerTitle(String app) {
-    return 'Chưa tự điền ở $app?';
-  }
-
-  @override
-  String bankRetryBannerDesc(String app) {
-    return 'Nếu mạng chậm hoặc $app yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.';
-  }
-
-  @override
-  String bankReopenApp(String app) {
-    return 'Mở lại $app';
-  }
-
-  @override
-  String get bankSaveQrGuide => 'Lưu QR & hướng dẫn quét';
-
-  @override
   String get techHomeRoleBadge => 'KTV Tủ';
 
   @override
@@ -15226,4 +15208,30 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get techUiDroneOneTimeNote =>
       'Phiếu bảo trì Drone thực hiện 1 lần; kết quả kiểm tra được lưu vào hồ sơ vận hành.';
+
+  @override
+  String get ordCodeHandedOverNote =>
+      'Mã mở tủ đã được bàn giao cho người nhận qua email. Bạn chỉ có thể xem chi tiết, gia hạn giữ hàng hoặc gửi lại email — không thể tự mở ô.';
+
+  @override
+  String get ordRentalExtendPaidNote =>
+      'Đơn đã thanh toán: bạn trả phần gia hạn ngay sau bước này, trả xong hạn thuê mới được dời.';
+
+  @override
+  String bankRetryBannerTitle(String app) {
+    return 'Chưa tự điền ở $app?';
+  }
+
+  @override
+  String bankRetryBannerDesc(String app) {
+    return 'Nếu mạng chậm hoặc $app yêu cầu FaceID/vân tay/mật khẩu lúc mới mở, hãy đăng nhập xong rồi bấm mở lại hoặc quét mã QR đã lưu.';
+  }
+
+  @override
+  String bankReopenApp(String app) {
+    return 'Mở lại $app';
+  }
+
+  @override
+  String get bankSaveQrGuide => 'Lưu QR & hướng dẫn quét';
 }
