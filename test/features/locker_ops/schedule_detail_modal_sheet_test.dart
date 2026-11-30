@@ -96,7 +96,7 @@ void main() {
     expect(find.textContaining('Tầng hầm B1, sảnh tháp A, cạnh thang máy'),
         findsWidgets);
     expect(find.textContaining('208 Nguyễn Hữu Cảnh'), findsWidgets);
-    expect(find.textContaining('Ca sáng (08:00 - 11:30)'), findsWidgets);
+    // Ca làm (scheduledTimeSlot) không còn hiện trên thẻ chi tiết từ bản gom thông tin lịch (cc310f4).
     expect(find.textContaining('Mỗi 30 ngày'), findsWidgets);
     expect(find.textContaining('Cao'), findsWidgets);
     expect(find.textContaining('Kiểm tra kỹ cảm biến quang ngăn số 4'),
@@ -137,7 +137,8 @@ void main() {
       'priority': 'NORMAL',
       'checklistItems': ['Vệ sinh trạm tủ', 'Kiểm tra 4G'],
       'nextDueAt': '2026-09-30T09:00:00',
-      'due': false,
+      // Từ bản gom thông tin lịch: chỉ bắt đầu kiểm tra được khi lịch đến hạn (đang diễn ra).
+      'due': true,
     };
 
     Map<String, dynamic>? startedSchedule;
@@ -165,7 +166,7 @@ void main() {
     expect(find.textContaining('Chưa có dữ liệu kiểm tra lần trước'),
         findsOneWidget);
 
-    final startBtn = find.text('Kiểm tra ngay');
+    final startBtn = find.text('Bắt đầu kiểm tra ngay (Đến hạn)');
     expect(startBtn, findsOneWidget);
     await tester.tap(startBtn);
     expect(startedSchedule?['id'], 15);
