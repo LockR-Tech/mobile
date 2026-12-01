@@ -199,8 +199,8 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
       'thumbnailUrl': a.thumbnailUrl,
       'stage': a.stage,
       'caption': a.caption,
-      'capturedAt': a.capturedAt?.toIso8601String(),
-      'createdAt': a.createdAt?.toIso8601String(),
+      'capturedAt': a.capturedAt?.toUtc().toIso8601String(),
+      'createdAt': a.createdAt?.toUtc().toIso8601String(),
     };
 
     // 1. Kiểm tra hiện trường (INSPECTION)
@@ -212,7 +212,7 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
         'actorUserId': ktvId,
         'actorName': ktvName,
         'createdAt': (first.createdAt ?? first.capturedAt ?? assignedAt)
-            ?.toIso8601String(),
+            ?.toUtc().toIso8601String(),
         'note': cap.isEmpty
             ? '[GHI CHÚ HIỆN TRƯỜNG] ${L10n.current.urdInspectionPhotos}'
             : (cap.startsWith('[') ? cap : '[GHI CHÚ HIỆN TRƯỜNG] $cap'),
@@ -226,7 +226,7 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
       list.add({
         'actorUserId': ktvId,
         'actorName': ktvName,
-        'createdAt': (att.createdAt ?? att.capturedAt)?.toIso8601String(),
+        'createdAt': (att.createdAt ?? att.capturedAt)?.toUtc().toIso8601String(),
         'note': cap.isEmpty
             ? '[TIẾN ĐỘ SỬA CHỮA] ${L10n.current.urdProgressPhotos}'
             : (cap.startsWith('[') ? cap : '[TIẾN ĐỘ SỬA CHỮA] $cap'),
@@ -274,7 +274,7 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
       list.add({
         'actorUserId': _report['resolvedByUserId'] ?? ktvId,
         'actorName': ktvName,
-        'createdAt': resTime?.toIso8601String(),
+        'createdAt': resTime?.toUtc().toIso8601String(),
         'note': resNote,
         'attachments': resolutionAtts.map(attJson).toList(),
       });

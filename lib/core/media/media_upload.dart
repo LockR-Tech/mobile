@@ -154,7 +154,7 @@ class MediaUpload {
       ...toJson(),
       if (trimmed != null && trimmed.isNotEmpty)
         'caption': trimmed.length > 500 ? trimmed.substring(0, 500) : trimmed,
-      if (capturedAt != null) 'capturedAt': formatLocalIsoDateTime(capturedAt),
+      if (capturedAt != null) 'capturedAt': formatUtcIsoDateTime(capturedAt),
       if (latitude != null && longitude != null) ...{
         'latitude': latitude,
         'longitude': longitude,
@@ -163,12 +163,13 @@ class MediaUpload {
   }
 }
 
-/// `yyyy-MM-ddTHH:mm:ss` theo giờ máy (backend dùng LocalDateTime).
-String formatLocalIsoDateTime(DateTime value) {
-  final d = value.toLocal();
+/// `yyyy-MM-ddTHH:mm:ssZ` theo **UTC**. Backend lưu mọi mốc thời gian theo UTC;
+/// gửi giờ máy không kèm múi giờ từng làm "Chụp lúc" lệch 7 tiếng.
+String formatUtcIsoDateTime(DateTime value) {
+  final d = value.toUtc();
   String two(int n) => n.toString().padLeft(2, '0');
   return '${d.year.toString().padLeft(4, '0')}-${two(d.month)}-${two(d.day)}'
-      'T${two(d.hour)}:${two(d.minute)}:${two(d.second)}';
+      'T${two(d.hour)}:${two(d.minute)}:${two(d.second)}Z';
 }
 
 /// Lỗi thân thiện (tiếng Việt) cho mọi bước upload ảnh.

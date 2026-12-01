@@ -322,7 +322,7 @@ void main() {
       );
       final json = upload.toAttachmentJson(
         caption: ' Bản lề lệch ',
-        capturedAt: DateTime(2026, 9, 15, 8, 10, 5),
+        capturedAt: DateTime.utc(2026, 9, 15, 1, 10, 5),
         latitude: 10.77,
         longitude: 106.7,
       );
@@ -332,10 +332,24 @@ void main() {
         'signature': 's',
         'format': 'jpg',
         'caption': 'Bản lề lệch',
-        'capturedAt': '2026-09-15T08:10:05',
+        'capturedAt': '2026-09-15T01:10:05Z',
         'latitude': 10.77,
         'longitude': 106.7,
       });
+    });
+
+    test('toAttachmentJson gửi capturedAt theo UTC kèm Z (giờ máy được đổi)', () {
+      const upload = MediaUpload(
+        publicId: 'p',
+        version: 1,
+        signature: 's',
+        format: 'jpg',
+      );
+      final shot = DateTime(2026, 11, 29, 12, 57, 41);
+      final json = upload.toAttachmentJson(capturedAt: shot);
+      final sent = json['capturedAt'] as String;
+      expect(sent, endsWith('Z'));
+      expect(DateTime.parse(sent), shot.toUtc());
     });
 
     test('ReportAttachment parses response and groups by stage', () {
@@ -355,7 +369,8 @@ void main() {
       expect(list, hasLength(3));
       expect(list.first.previewUrl, 'https://res.cloudinary.com/demo/t/9.jpg');
       expect(list[1].previewUrl, 'https://x/7.jpg');
-      expect(list.first.capturedAt, DateTime(2026, 9, 15, 8, 10));
+      // Backend trả UTC không múi giờ ⇒ đọc là UTC (trước đây hiện lệch 7 tiếng)
+      expect(list.first.capturedAt, DateTime.utc(2026, 9, 15, 8, 10).toLocal());
 
       final groups = ReportAttachment.groupByStage(list);
       expect(groups.keys, ['REPORT', 'INSPECTION', 'RESOLUTION']);

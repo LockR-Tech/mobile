@@ -1,4 +1,5 @@
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 /// `stage` của ảnh phiếu sự cố (docs/01-overview/media-storage.md §3).
 abstract final class ReportStage {
   static const report = 'REPORT';
@@ -134,7 +135,5 @@ double? _asDouble(dynamic value) {
   return double.tryParse('${value ?? ''}');
 }
 
-DateTime? _asDate(dynamic value) {
-  if (value == null) return null;
-  return DateTime.tryParse('$value');
-}
+/// Backend trả chuỗi UTC không múi giờ ⇒ đọc là UTC rồi đổi sang giờ máy.
+DateTime? _asDate(dynamic value) => parseServerDateTime(value);
