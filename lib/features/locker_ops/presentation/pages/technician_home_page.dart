@@ -1797,12 +1797,13 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final openReports = _reports.where((r) => r['status'] == 'OPEN').toList();
     final openCount = openReportCount(_reports);
 
-    // Tab định kỳ của KTV Kiosk chỉ đếm và hiển thị các lịch Kiosk được phân công cho mình
+    // Tab định kỳ của KTV Kiosk hiển thị lịch đang phụ trách + lịch sử các lịch đã làm nhưng bị chuyển KTV khác
     final kioskSchedules = _schedules
-        .where((s) => !_isDroneSchedule(s) && _isScheduleMine(s))
+        .where((s) => !_isDroneSchedule(s))
         .toList();
-    final myDueKioskSchedulesCount =
-        kioskSchedules.where(_isScheduleDueForMyWork).length;
+    final myDueKioskSchedulesCount = kioskSchedules
+        .where((s) => _isScheduleMine(s) && _isScheduleDueForMyWork(s))
+        .length;
 
     // Tab Việc của tôi: Đếm các sự cố đang phụ trách + lịch định kỳ đã đến hạn
     final activeReportsCount =
@@ -4380,13 +4381,13 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   }
 
   Widget _buildSchedules() {
-    // KTV Kiosk CHỈ hiển thị các kế hoạch kiểm tra định kỳ Kiosk được phân công cho mình
+    // KTV Kiosk hiển thị lịch Kiosk đang được phân công + lịch sử các lịch đã từng kiểm tra nhưng nay đã chuyển KTV khác
     final myKioskList = _schedules
-        .where((s) => !_isDroneSchedule(s) && _isScheduleMine(s))
+        .where((s) => !_isDroneSchedule(s))
         .toList()
       ..sort(_compareSchedulesNearestFirst);
 
-    // Danh sách tủ Kiosk có trong lịch được giao kèm số lượng lịch để lọc theo thiết bị
+    // Danh sách tủ Kiosk có trong lịch kèm số lượng lịch để lọc theo thiết bị
     final lockerFilterOptions = <String, String>{};
     final lockerFilterCounts = <String, int>{};
     for (final s in myKioskList) {
@@ -4410,9 +4411,18 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             .where((s) => '${s['lockerId'] ?? s['lockerCode'] ?? ''}'.trim() == effectiveLockerFilter)
             .toList();
 
-    final ongoingList = deviceScopedList.where((s) => _scheduleLifecycleStatus(s) == 'ONGOING').toList();
-    final upcomingList = deviceScopedList.where((s) => _scheduleLifecycleStatus(s) == 'UPCOMING').toList();
-    final endedList = deviceScopedList.where((s) => _scheduleLifecycleStatus(s) == 'ENDED').toList();
+    final ongoingList = deviceScopedList
+        .where((s) => _isScheduleMine(s) && _scheduleLifecycleStatus(s) == 'ONGOING')
+        .toList();
+    final upcomingList = deviceScopedList
+        .where((s) => _isScheduleMine(s) && _scheduleLifecycleStatus(s) == 'UPCOMING')
+        .toList();
+    final endedList = deviceScopedList
+        .where((s) => _isScheduleMine(s) && _scheduleLifecycleStatus(s) == 'ENDED')
+        .toList();
+    final reassignedList = deviceScopedList
+        .where((s) => !_isScheduleMine(s))
+        .toList();
 
     List<Map<String, dynamic>> displayed;
     switch (_scheduleFilter) {
@@ -4424,6 +4434,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         break;
       case 'ENDED':
         displayed = endedList;
+        break;
+      case 'REASSIGNED':
+        displayed = reassignedList;
         break;
       default:
         displayed = deviceScopedList;
@@ -4559,6 +4572,16 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   activeColor: const Color(0xFF64748B),
                   onTap: () => setState(() => _scheduleFilter = 'ENDED'),
                 ),
+                if (reassignedList.isNotEmpty || _scheduleFilter == 'REASSIGNED') ...[
+                  const SizedBox(width: 8),
+                  _buildScheduleChip(
+                    label: 'Đã chuyển KTV (${reassignedList.length})',
+                    selected: _scheduleFilter == 'REASSIGNED',
+                    icon: Icons.swap_horiz_rounded,
+                    activeColor: const Color(0xFFD97706),
+                    onTap: () => setState(() => _scheduleFilter = 'REASSIGNED'),
+                  ),
+                ],
               ],
             ),
           )),
@@ -4573,7 +4596,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       ? 'Không có lịch nào chưa bắt đầu'
                       : _scheduleFilter == 'ENDED'
                           ? 'Chưa có lịch nào đã kết thúc'
-                          : context.l10n.techHomeNoAssignedSchedules,
+                          : _scheduleFilter == 'REASSIGNED'
+                              ? 'Không có lịch nào đã chuyển sang KTV khác'
+                              : context.l10n.techHomeNoAssignedSchedules,
               subtitle: context.l10n.techHomeNoAssignedSchedulesHint,
             )
           else ...[
@@ -4691,17 +4716,26 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final hasOpenPending = pendingReportId != null && !pendingClosed;
     final assignedId = s['assignedTechnicianId']?.toString();
     final assignedToMe = _isScheduleMine(s);
-    final canInspect = id != null &&
+    final isReassigned = s['reassignedToOther'] == true || !assignedToMe;
+    final newTechName =
+        (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
+            ? s['assignedTechnicianName'].toString().trim()
+            : (assignedId != null ? 'KTV #$assignedId' : 'KTV khác');
+    final lastDone = _fmtDate(s['lastDoneAt']);
+    final canInspect = !isReassigned &&
+        id != null &&
         due &&
         lifecycle == 'ONGOING' &&
         !awaitingAdminReview &&
         !hasOpenPending &&
         (assignedId == null || assignedToMe);
-    final (lifecycleLabel, lifecycleBg, lifecycleFg, lifecycleBorder) = switch (lifecycle) {
-      'ONGOING' => ('Đang hiệu lực', const Color(0xFFECFDF5), const Color(0xFF047857), const Color(0xFFA7F3D0)),
-      'ENDED' => ('Đã kết thúc', const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
-      _ => ('Chưa bắt đầu', const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
-    };
+    final (lifecycleLabel, lifecycleBg, lifecycleFg, lifecycleBorder) = isReassigned
+        ? ('Đã phân công KTV khác', const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D))
+        : switch (lifecycle) {
+            'ONGOING' => ('Đang hiệu lực', const Color(0xFFECFDF5), const Color(0xFF047857), const Color(0xFFA7F3D0)),
+            'ENDED' => ('Đã kết thúc', const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
+            _ => ('Chưa bắt đầu', const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
+          };
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -4836,11 +4870,17 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    if (nextDue != null)
+                    if (!isReassigned && nextDue != null)
                       _MiniPill(
                         icon: Icons.event_outlined,
                         text: context.l10n.techHomeDueAt(nextDue),
                         color: due ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+                      ),
+                    if (isReassigned && lastDone != null)
+                      _MiniPill(
+                        icon: Icons.history,
+                        text: 'Lần gần nhất bạn kiểm tra: $lastDone',
+                        color: const Color(0xFF475569),
                       ),
                     if (endDate != null)
                       _MiniPill(
@@ -4848,7 +4888,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         text: 'Kết thúc: $endDate',
                         color: const Color(0xFF64748B),
                       ),
-                    if (lifecycle != 'ENDED' && rem.$1.isNotEmpty)
+                    if (!isReassigned && lifecycle != 'ENDED' && rem.$1.isNotEmpty)
                       _MiniPill(
                         icon: Icons.hourglass_bottom_rounded,
                         text: rem.$1,
@@ -4861,7 +4901,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                           : context.l10n.techHomeCycleEveryDays('${s['intervalDays']}'),
                       color: const Color(0xFF475569),
                     ),
-                    if (awaitingAdminReview)
+                    if (!isReassigned && awaitingAdminReview)
                       const _MiniPill(
                         icon: Icons.verified_user_outlined,
                         text: 'Chờ QTV xác nhận',
@@ -4870,8 +4910,36 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   ],
                 ),
 
-                // Hàng 4: Cảnh báo nếu lần trước không đạt hoặc có phiếu sự cố
-                if (pendingReportId != null) ...[
+                // Hàng 4: Thông báo đã chuyển KTV khác HOẶC cảnh báo phiếu sự cố
+                if (isReassigned) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFBEB),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFFCD34D)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.swap_horiz_rounded, size: 15, color: Color(0xFFD97706)),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            'Đã phân công cho $newTechName · Bạn chỉ xem được lịch sử bạn đã làm',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF92400E),
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else if (pendingReportId != null) ...[
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -4910,8 +4978,8 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   children: [
                     _tourIf(tourFirst, (w) => TourAnchor('tech-routine-first-details', child: w), OutlinedButton.icon(
                       onPressed: () => _showScheduleDetailModal(s),
-                      icon: const Icon(Icons.info_outline, size: 14),
-                      label: Text(context.l10n.commonDetails),
+                      icon: Icon(isReassigned ? Icons.history : Icons.info_outline, size: 14),
+                      label: Text(isReassigned ? 'Xem lịch sử' : context.l10n.commonDetails),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF475569),
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
@@ -4924,7 +4992,16 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       ),
                     )),
                     const Spacer(),
-                    if (hasOpenPending)
+                    if (isReassigned)
+                      const Text(
+                        'Đã chuyển KTV',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFB45309),
+                        ),
+                      )
+                    else if (hasOpenPending)
                       _tourIf(tourFirst, (w) => TourAnchor('tech-routine-first-ticket', child: w), ElevatedButton.icon(
                         onPressed: () => _openReportById(pendingReportId),
                         icon: const Icon(Icons.assignment_turned_in_outlined, size: 15),

@@ -478,8 +478,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       );
       if (!mounted) return;
       setState(() {
+        // Giữ cả lịch đang phụ trách lẫn lịch sử các lịch đã làm nhưng bị chuyển KTV khác (server đã lọc theo mine=true).
         _schedules = schedules
-            .where((s) => s['droneUnitId'] != null && _isScheduleMine(s))
+            .where((s) => s['droneUnitId'] != null)
             .toList(growable: false);
         _scheduleLoadError = null;
       });
@@ -3343,20 +3344,25 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             )
             .toList();
     final ongoingCount = deviceScopedSchedules
-        .where((s) => _droneScheduleLifecycle(s) == 'ONGOING')
+        .where((s) => _isScheduleMine(s) && _droneScheduleLifecycle(s) == 'ONGOING')
         .length;
     final upcomingCount = deviceScopedSchedules
-        .where((s) => _droneScheduleLifecycle(s) == 'UPCOMING')
+        .where((s) => _isScheduleMine(s) && _droneScheduleLifecycle(s) == 'UPCOMING')
         .length;
     final endedCount = deviceScopedSchedules
-        .where((s) => _droneScheduleLifecycle(s) == 'ENDED')
+        .where((s) => _isScheduleMine(s) && _droneScheduleLifecycle(s) == 'ENDED')
+        .length;
+    final reassignedCount = deviceScopedSchedules
+        .where((s) => !_isScheduleMine(s))
         .length;
     final schedules = deviceScopedSchedules.where((schedule) {
+      final isMine = _isScheduleMine(schedule);
       final lifecycle = _droneScheduleLifecycle(schedule);
       final dueMatches = switch (_scheduleDueFilter) {
-        'ONGOING' || 'DUE' => lifecycle == 'ONGOING',
-        'UPCOMING' => lifecycle == 'UPCOMING',
-        'ENDED' => lifecycle == 'ENDED',
+        'ONGOING' || 'DUE' => isMine && lifecycle == 'ONGOING',
+        'UPCOMING' => isMine && lifecycle == 'UPCOMING',
+        'ENDED' => isMine && lifecycle == 'ENDED',
+        'REASSIGNED' => !isMine,
         _ => true,
       };
       final priority = '${schedule['priority'] ?? 'NORMAL'}'.toUpperCase();
@@ -3441,6 +3447,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     Icons.check_circle_outline,
                     const Color(0xFF64748B),
                   ),
+                  if (reassignedCount > 0 || _scheduleDueFilter == 'REASSIGNED')
+                    (
+                      'REASSIGNED',
+                      'Đã chuyển KTV ($reassignedCount)',
+                      Icons.swap_horiz_rounded,
+                      const Color(0xFFD97706),
+                    ),
                 ]) ...[
                   _droneFilterChip(
                     label: option.$2,
@@ -3579,6 +3592,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final id = _asInt(s['id']);
     final assignedToMe = _isScheduleMine(s);
     final assignedId = s['assignedTechnicianId'];
+    final isReassigned = s['reassignedToOther'] == true || !assignedToMe;
+    final newTechName =
+        (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
+            ? s['assignedTechnicianName'].toString().trim()
+            : (assignedId != null ? 'KTV #$assignedId' : 'KTV khác');
     final lifecycle = _droneScheduleLifecycle(s);
     final awaitingAdminReview = s['awaitingAdminReview'] == true;
     final pendingReportId = _asInt(s['pendingReportId']);
@@ -3589,17 +3607,20 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final hasOpenPending = pendingReportId != null && !pendingClosed;
     final priority = '${s['priority'] ?? 'NORMAL'}'.toUpperCase();
     final priorityInfo = _priorityInfo(priority);
-    final canInspect = id != null &&
+    final canInspect = !isReassigned &&
+        id != null &&
         due &&
         lifecycle == 'ONGOING' &&
         !awaitingAdminReview &&
         !hasOpenPending &&
         (assignedId == null || assignedToMe);
-    final (lifecycleLabel, lifecycleColor) = switch (lifecycle) {
-      'ONGOING' => ('Đang hiệu lực', const Color(0xFF059669)),
-      'ENDED' => ('Đã kết thúc', const Color(0xFF64748B)),
-      _ => ('Chưa bắt đầu', const Color(0xFF2563EB)),
-    };
+    final (lifecycleLabel, lifecycleColor) = isReassigned
+        ? ('Đã phân công KTV khác', const Color(0xFFD97706))
+        : switch (lifecycle) {
+            'ONGOING' => ('Đang hiệu lực', const Color(0xFF059669)),
+            'ENDED' => ('Đã kết thúc', const Color(0xFF64748B)),
+            _ => ('Chưa bắt đầu', const Color(0xFF2563EB)),
+          };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: OpsCard(
@@ -3627,11 +3648,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               runSpacing: 6,
               children: [
                 _MiniPill(
-                  icon: lifecycle == 'ENDED'
-                      ? Icons.check_circle_outline
-                      : lifecycle == 'ONGOING'
-                          ? Icons.play_circle_outline
-                          : Icons.schedule_outlined,
+                  icon: isReassigned
+                      ? Icons.swap_horiz_rounded
+                      : lifecycle == 'ENDED'
+                          ? Icons.check_circle_outline
+                          : lifecycle == 'ONGOING'
+                              ? Icons.play_circle_outline
+                              : Icons.schedule_outlined,
                   text: lifecycleLabel,
                   color: lifecycleColor,
                 ),
@@ -3654,7 +3677,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       ? context.l10n.techHomeScheduleOneTime
                       : context.l10n.dtEveryDays('${s['intervalDays']}'),
                 ),
-                if (nextDue != null)
+                if (!isReassigned && nextDue != null)
                   _MiniPill(
                     icon: Icons.event,
                     text: context.l10n.dtDueAt(nextDue),
@@ -3662,7 +3685,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                         ? const Color(0xFFDC2626)
                         : const Color(0xFF0284C7),
                   ),
-                if (lifecycle != 'ENDED' && rem.$1.isNotEmpty)
+                if (!isReassigned && lifecycle != 'ENDED' && rem.$1.isNotEmpty)
                   _MiniPill(
                     icon: Icons.hourglass_bottom_rounded,
                     text: rem.$1,
@@ -3677,8 +3700,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     color: const Color(0xFF64748B),
                   ),
                 if (lastDone != null)
-                  _MiniPill(icon: Icons.history, text: 'Lần gần nhất: $lastDone'),
-                if (awaitingAdminReview)
+                  _MiniPill(
+                    icon: Icons.history,
+                    text: isReassigned
+                        ? 'Lần gần nhất bạn làm: $lastDone'
+                        : 'Lần gần nhất: $lastDone',
+                  ),
+                if (!isReassigned && awaitingAdminReview)
                   const _MiniPill(
                     icon: Icons.verified_user_outlined,
                     text: 'Chờ QTV xác nhận',
@@ -3686,7 +3714,14 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   ),
               ],
             ),
-            if (hasOpenPending) ...[
+            if (isReassigned) ...[
+              const SizedBox(height: 8),
+              OpsBanner(
+                tone: OpsBannerTone.warning,
+                icon: Icons.swap_horiz_rounded,
+                text: 'Đã phân công cho $newTechName · Bạn chỉ xem được lịch sử bạn đã làm',
+              ),
+            ] else if (hasOpenPending) ...[
               const SizedBox(height: 8),
               OpsBanner(
                 tone: OpsBannerTone.warning,
@@ -3704,10 +3739,24 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               children: [
                 OutlinedButton.icon(
                   onPressed: () => _showDroneScheduleDetail(s),
-                  icon: const Icon(Icons.info_outline, size: 16),
-                  label: Text(context.l10n.commonDetails),
+                  icon: Icon(
+                    isReassigned ? Icons.history : Icons.info_outline,
+                    size: 16,
+                  ),
+                  label: Text(
+                    isReassigned ? 'Xem lịch sử' : context.l10n.commonDetails,
+                  ),
                 ),
-                if (canInspect)
+                if (isReassigned)
+                  const Text(
+                    'Đã chuyển KTV',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFFB45309),
+                    ),
+                  )
+                else if (canInspect)
                   ElevatedButton.icon(
                     onPressed: () => _showDroneInspectionSheet(s),
                     icon: const Icon(Icons.fact_check_outlined, size: 16),
@@ -5586,6 +5635,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   List<Map<String, dynamic>> _pendingSchedulesForDrone(int droneId) => _schedules
       .where(
         (s) =>
+            _isScheduleMine(s) &&
             _asInt(s['droneUnitId']) == droneId &&
             (s['lastDoneAt'] == null || s['due'] == true),
       )

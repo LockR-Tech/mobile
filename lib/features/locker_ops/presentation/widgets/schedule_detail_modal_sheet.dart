@@ -60,9 +60,7 @@ class ScheduleDetailModalSheet extends StatefulWidget {
 class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
   bool _loadingLogs = true;
   String? _logsError;
-  Map<String, dynamic>? _latestLog;
-  List<Map<String, dynamic>> _checklistEvaluations = [];
-  List<Map<String, dynamic>> _adminChecklistEvaluations = [];
+  List<Map<String, dynamic>> _logs = [];
 
   /// Bản đang hiện — thay bằng bản mới khi admin/KTV khác sửa lịch này.
   late Map<String, dynamic> _schedule = widget.schedule;
@@ -100,7 +98,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
     final id = _asInt(_schedule['id']);
     if (id == null) return;
     try {
-      final schedules = await widget.service.maintenanceSchedules();
+      final schedules = await widget.service.maintenanceSchedules(mine: true);
       final fresh = schedules.where((s) => _asInt(s['id']) == id).firstOrNull;
       if (!mounted || fresh == null) return;
       setState(() => _schedule = fresh);
@@ -108,6 +106,20 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
     } catch (_) {
       // Giữ bản đang hiện; mở lại lịch sẽ tải mới.
     }
+  }
+
+  List<Map<String, dynamic>> _parseChecklistList(dynamic raw) {
+    if (raw == null) return [];
+    try {
+      final decoded = jsonDecode(raw.toString());
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   Future<void> _loadInspectionLogs() async {
@@ -124,33 +136,12 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
     }
     try {
       final logs = await widget.service.scheduleInspectionLogs(id);
-      if (mounted && logs.isNotEmpty) {
-        final first = logs.first;
-        List<Map<String, dynamic>> parseList(dynamic raw) {
-          if (raw == null) return [];
-          try {
-            final decoded = jsonDecode(raw.toString());
-            if (decoded is List) {
-              return decoded
-                  .whereType<Map>()
-                  .map((e) => Map<String, dynamic>.from(e))
-                  .toList();
-            }
-          } catch (_) {}
-          return [];
-        }
-
-        final parsedEvaluations = parseList(first['checklistResults']);
-        final parsedAdminEvaluations = parseList(first['adminChecklistResults']);
-
+      if (mounted) {
         setState(() {
-          _latestLog = first;
-          _checklistEvaluations = parsedEvaluations;
-          _adminChecklistEvaluations = parsedAdminEvaluations;
+          _logs = logs;
           _logsError = null;
           _loadingLogs = false;
         });
-        return;
       }
     } catch (e) {
       // Lỗi tải ≠ "chưa có lần kiểm tra": báo lỗi + cho thử lại.
@@ -160,9 +151,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
           _loadingLogs = false;
         });
       }
-      return;
     }
-    if (mounted) setState(() => _loadingLogs = false);
   }
 
   String _formatDateTime(dynamic value) {
@@ -290,13 +279,25 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
         pendingReportStatus == 'CLOSED';
     final hasOpenPendingReport = pendingReportId != null && !pendingReportClosed;
     final assignedId = s['assignedTechnicianId']?.toString();
-    final assignedToMe = widget.isMine;
-    final blockedReason = hasOpenPendingReport
-        ? context.l10n.techUiPrevFailedFinishTicket(pendingReportId)
-        : assignedId != null && !assignedToMe
-        ? context.l10n.techUiScheduleOtherTech
-        : null;
+    final isReassignedAway =
+        s['reassignedToOther'] == true ||
+        (assignedId != null && !widget.isMine);
+    final assignedToMe = widget.isMine && !isReassignedAway;
+    final assignedDisplayName =
+        (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
+            ? s['assignedTechnicianName'].toString().trim()
+            : (assignedId != null
+                ? context.l10n.urdTechId(assignedId)
+                : 'KTV khác');
+    final blockedReason = isReassignedAway
+        ? 'Lịch đã được phân công cho KTV khác ($assignedDisplayName)'
+        : hasOpenPendingReport
+            ? context.l10n.techUiPrevFailedFinishTicket(pendingReportId)
+            : assignedId != null && !assignedToMe
+                ? context.l10n.techUiScheduleOtherTech
+                : null;
     final canStartInspection = id != null &&
+        !isReassignedAway &&
         due &&
         lifecycleStatus == 'ONGOING' &&
         !awaitingAdminReview &&
@@ -319,22 +320,10 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
     final sopDescription = (s['description'] ?? '').toString().trim();
     final locationNote = (s['locationNote'] ?? '').toString().trim();
 
-    // Dữ liệu đánh giá của lần kiểm tra trước (từ log hoặc trực tiếp từ lịch)
+    // Dữ liệu đánh giá lịch sử kiểm tra (ưu tiên danh sách log từ API; fallback từ summary lịch nếu chưa có log)
     final hasPreviousRecord =
-        s['lastDoneAt'] != null ||
-        s['lastResult'] != null ||
-        _latestLog != null;
-    final overall = previousInspectionOutcome(
-      _latestLog?['status'] ?? s['lastResult'],
-    );
-    final isPassed = overall == true;
-    final logCreatedAt = _latestLog?['createdAt'] ?? s['lastDoneAt'];
-    // Chỉ nêu tên KTV khi nhật ký ghi rõ người kiểm tra (không suy từ người được giao).
-    final logTechName = _latestLog?['technicianName']?.toString().trim();
-
-    // Kết quả từng hạng mục: CHỈ những gì nhật ký đã lưu — không tự suy từ kết
-    // quả chung hay từ checklist mẫu.
-    final List<Map<String, dynamic>> itemsToShow = [..._checklistEvaluations];
+        _logs.isNotEmpty ||
+        (!isReassignedAway && (s['lastDoneAt'] != null || s['lastResult'] != null));
 
     return SizedBox(
       height: MediaQuery.of(context).size.height * 0.88,
@@ -486,42 +475,99 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                   ),
                   const SizedBox(height: 14),
 
+                  // Banner cảnh báo khi lịch đã được Admin phân công sang KTV khác
+                  if (isReassignedAway) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFCD34D)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 20,
+                            color: Color(0xFFD97706),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Lịch đã được phân công cho KTV khác',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: Color(0xFF92400E),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Kế hoạch này hiện do $assignedDisplayName phụ trách. Bạn chỉ xem được lịch sử các lần kiểm tra do chính bạn đã thực hiện trước đây.',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFFB45309),
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+
                   // Trạng thái ngắn gọn (không lặp lại thông tin đã nằm trong thẻ kế hoạch)
                   TourAnchor('schedule-sheet-badges', child: Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      _buildMiniPill(
-                        icon: lifecycleStatus == 'ENDED'
-                            ? Icons.check_circle_outline
-                            : lifecycleStatus == 'ONGOING'
-                                ? Icons.verified_outlined
-                                : Icons.schedule_outlined,
-                        text: lifecycleStatus == 'ENDED'
-                            ? 'Đã kết thúc'
-                            : lifecycleStatus == 'ONGOING'
-                                ? 'Đang hiệu lực'
-                                : 'Chưa bắt đầu',
-                        color: lifecycleStatus == 'ENDED'
-                            ? const Color(0xFF64748B)
-                            : lifecycleStatus == 'ONGOING'
-                                ? const Color(0xFF059669)
+                      if (isReassignedAway)
+                        _buildMiniPill(
+                          icon: Icons.swap_horiz_rounded,
+                          text: 'Đã phân công KTV khác',
+                          color: const Color(0xFFD97706),
+                        )
+                      else ...[
+                        _buildMiniPill(
+                          icon: lifecycleStatus == 'ENDED'
+                              ? Icons.check_circle_outline
+                              : lifecycleStatus == 'ONGOING'
+                                  ? Icons.verified_outlined
+                                  : Icons.schedule_outlined,
+                          text: lifecycleStatus == 'ENDED'
+                              ? 'Đã kết thúc'
+                              : lifecycleStatus == 'ONGOING'
+                                  ? 'Đang hiệu lực'
+                                  : 'Chưa bắt đầu',
+                          color: lifecycleStatus == 'ENDED'
+                              ? const Color(0xFF64748B)
+                              : lifecycleStatus == 'ONGOING'
+                                  ? const Color(0xFF059669)
+                                  : const Color(0xFF2563EB),
+                        ),
+                        if (lifecycleStatus != 'ENDED' && rem.$1.isNotEmpty)
+                          _buildMiniPill(
+                            icon: Icons.timer_outlined,
+                            text: rem.$1,
+                            color: due
+                                ? const Color(0xFFDC2626)
                                 : const Color(0xFF2563EB),
-                      ),
-                      if (lifecycleStatus != 'ENDED' && rem.$1.isNotEmpty)
-                        _buildMiniPill(
-                          icon: Icons.timer_outlined,
-                          text: rem.$1,
-                          color: due
-                              ? const Color(0xFFDC2626)
-                              : const Color(0xFF2563EB),
-                        ),
-                      if (awaitingAdminReview)
-                        _buildMiniPill(
-                          icon: Icons.hourglass_bottom_rounded,
-                          text: 'Chờ quản trị viên ghi nhận',
-                          color: const Color(0xFF059669),
-                        ),
+                          ),
+                        if (awaitingAdminReview)
+                          _buildMiniPill(
+                            icon: Icons.hourglass_bottom_rounded,
+                            text: 'Chờ quản trị viên ghi nhận',
+                            color: const Color(0xFF059669),
+                          ),
+                      ],
                     ],
                   )),
                   const SizedBox(height: 14),
@@ -662,19 +708,21 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                                 value: _formatDateOnly(s['endDate']),
                               ),
                             ],
-                            const SizedBox(height: 7),
-                            _buildDetailRow(
-                              icon: Icons.event,
-                              label: 'Hạn kỳ kiểm tra:',
-                              value: lifecycleStatus == 'ENDED'
-                                  ? 'Không lặp thêm'
-                                  : _formatDateOnly(s['nextDueAt']),
-                              highlightColor: lifecycleStatus == 'ENDED'
-                                  ? opsMutedText
-                                  : due
-                                      ? const Color(0xFFDC2626)
-                                      : const Color(0xFF16A34A),
-                            ),
+                            if (!isReassignedAway) ...[
+                              const SizedBox(height: 7),
+                              _buildDetailRow(
+                                icon: Icons.event,
+                                label: 'Hạn kỳ kiểm tra:',
+                                value: lifecycleStatus == 'ENDED'
+                                    ? 'Không lặp thêm'
+                                    : _formatDateOnly(s['nextDueAt']),
+                                highlightColor: lifecycleStatus == 'ENDED'
+                                    ? opsMutedText
+                                    : due
+                                        ? const Color(0xFFDC2626)
+                                        : const Color(0xFF16A34A),
+                              ),
+                            ],
                             const SizedBox(height: 7),
                             _buildDetailRow(
                               icon: Icons.repeat,
@@ -696,20 +744,25 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                             _buildDetailRow(
                               icon: Icons.engineering_outlined,
                               label: context.l10n.techUiTechnicianLabel,
-                              value: assignedId == null
-                                  ? context.l10n.techUiUnassignedWaiting
+                              value: isReassignedAway
+                                  ? 'Đã phân công cho: $assignedDisplayName'
+                                  : assignedId == null
+                                      ? context.l10n.techUiUnassignedWaiting
+                                      : assignedToMe
+                                          ? context.l10n.techUiYouAssigned
+                                          : assignedDisplayName,
+                              highlightColor: isReassignedAway
+                                  ? const Color(0xFFD97706)
                                   : assignedToMe
-                                  ? context.l10n.techUiYouAssigned
-                                  : (s['assignedTechnicianName'] ??
-                                        context.l10n.urdTechId(assignedId)),
-                              highlightColor: assignedToMe
-                                  ? const Color(0xFF16A34A)
-                                  : null,
+                                      ? const Color(0xFF16A34A)
+                                      : null,
                             ),
                             const SizedBox(height: 7),
                             _buildDetailRow(
                               icon: Icons.history,
-                              label: 'Lần gần nhất:',
+                              label: isReassignedAway
+                                  ? 'Lần kiểm tra gần nhất của bạn:'
+                                  : 'Lần gần nhất:',
                               value:
                                   lastDone ?? context.l10n.techUiNoInspectionHistory,
                             ),
@@ -863,7 +916,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     const SizedBox(height: 14),
                   ],
 
-                  // 5. KẾT QUẢ KIỂM TRA LẦN TRƯỚC (HIỂN THỊ CHI TIẾT BIÊN BẢN KTV LÀM - HÌNH 2)
+                  // 5. LỊCH SỬ KIỂM TRA (HIỂN THỊ TẤT CẢ CÁC LẦN ĐƯỢC PHÉP XEM; KTV CŨ CHỈ THẤY LỊCH SỬ CỦA MÌNH)
                   TourAnchor('schedule-sheet-history', child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
@@ -883,12 +936,20 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                               color: opsPrimary,
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              context.l10n.techUiPrevResultLabel,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                color: opsDark,
+                            Expanded(
+                              child: Text(
+                                isReassignedAway
+                                    ? (_logs.length > 1
+                                        ? 'Lịch sử bạn đã kiểm tra (${_logs.length} lần)'
+                                        : 'Lịch sử bạn đã kiểm tra')
+                                    : (_logs.length > 1
+                                        ? '${context.l10n.techUiPrevResultLabel} (${_logs.length} lần)'
+                                        : context.l10n.techUiPrevResultLabel),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: opsDark,
+                                ),
                               ),
                             ),
                           ],
@@ -934,763 +995,39 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                               ),
                             ],
                           ),
-                        ] else if (hasPreviousRecord) ...[
-                          // Banner tổng quan kết quả lần trước
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: overall == null
-                                  ? const Color(0xFFF8FAFC)
-                                  : isPassed
-                                  ? const Color(0xFFF0FDF4)
-                                  : const Color(0xFFFEF2F2),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: overall == null
-                                    ? const Color(0xFFE2E8F0)
-                                    : isPassed
-                                    ? const Color(0xFFBBF7D0)
-                                    : const Color(0xFFFECACA),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  overall == null
-                                      ? Icons.help_outline
-                                      : isPassed
-                                      ? Icons.check_circle_rounded
-                                      : Icons.cancel_rounded,
-                                  size: 20,
-                                  color: overall == null
-                                      ? opsMutedText
-                                      : isPassed
-                                      ? const Color(0xFF16A34A)
-                                      : const Color(0xFFDC2626),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        overall == null
-                                            ? context.l10n.techUiCheckedNoOverall
-                                            : isPassed
-                                            ? context.l10n.techUiPassedAllCriteria
-                                            : context.l10n.techUiFailedHasIssues,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12.5,
-                                          color: overall == null
-                                              ? opsDark
-                                              : isPassed
-                                              ? const Color(0xFF166534)
-                                              : const Color(0xFF991B1B),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        logTechName != null &&
-                                                logTechName.isNotEmpty
-                                            ? context.l10n.techUiLogTimeWithTech(
-                                                _formatDateTime(logCreatedAt),
-                                                logTechName,
-                                              )
-                                            : context.l10n.techUiLogTime(
-                                                _formatDateTime(logCreatedAt),
-                                              ),
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          color: opsMutedText,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-
-                          // CHI TIẾT TỪNG HẠNG MỤC KIỂM ĐỊNH (Checklist items)
-                          if (itemsToShow.isNotEmpty) ...[
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.checklist_rtl_rounded,
-                                  size: 15,
-                                  color: Color(0xFF0284C7),
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.techUiItemDetails(
-                                      itemsToShow.length,
-                                    ),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                      color: Color(0xFF1E293B),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            for (var i = 0; i < itemsToShow.length; i++) ...[
-                              Builder(
-                                builder: (_) {
-                                  final item = itemsToShow[i];
-                                  final itemLabel = (item['label'] ?? '')
-                                      .toString();
-                                  final itemResult = (item['result'] ?? 'NA')
-                                      .toString()
-                                      .toUpperCase();
-                                  final itemNote = (item['note'] ?? '')
-                                      .toString()
-                                      .trim();
-                                  final (
-                                    resText,
-                                    resBg,
-                                    resFg,
-                                    resBorder,
-                                  ) = switch (itemResult) {
-                                    'PASS' => (
-                                      '✓ ${context.l10n.ddPass}',
-                                      const Color(0xFFDCFCE7),
-                                      const Color(0xFF166534),
-                                      const Color(0xFF86EFAC),
-                                    ),
-                                    'FAIL' => (
-                                      '✕ ${context.l10n.ddFail}',
-                                      const Color(0xFFFEE2E2),
-                                      const Color(0xFF991B1B),
-                                      const Color(0xFFFCA5A5),
-                                    ),
-                                    _ => (
-                                      '— ${context.l10n.techUiNotApplicable}',
-                                      const Color(0xFFF1F5F9),
-                                      const Color(0xFF475569),
-                                      const Color(0xFFCBD5E1),
-                                    ),
-                                  };
-
-                                  return Container(
-                                    margin: const EdgeInsets.only(bottom: 6),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: itemResult == 'FAIL'
-                                            ? const Color(0xFFFCA5A5)
-                                            : const Color(0xFFE2E8F0),
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.center,
-                                          children: [
-                                            Container(
-                                              width: 20,
-                                              height: 20,
-                                              alignment: Alignment.center,
-                                              decoration: BoxDecoration(
-                                                color:
-                                                    (itemResult == 'FAIL'
-                                                            ? const Color(
-                                                                0xFFDC2626,
-                                                              )
-                                                            : const Color(
-                                                                0xFF0284C7,
-                                                              ))
-                                                        .withValues(alpha: 0.1),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Text(
-                                                '${i + 1}',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: itemResult == 'FAIL'
-                                                      ? const Color(0xFFDC2626)
-                                                      : const Color(0xFF0284C7),
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                _withItemEmoji(itemLabel),
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: itemResult == 'FAIL'
-                                                      ? const Color(0xFF991B1B)
-                                                      : opsDark,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 7,
-                                                    vertical: 2.5,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: resBg,
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                                border: Border.all(
-                                                  color: resBorder,
-                                                ),
-                                              ),
-                                              child: Text(
-                                                resText,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: resFg,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        if (itemNote.isNotEmpty) ...[
-                                          const SizedBox(height: 5),
-                                          Padding(
-                                            padding: const EdgeInsets.only(
-                                              left: 28,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.edit_note_outlined,
-                                                  size: 13,
-                                                  color: Color(0xFFDC2626),
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Expanded(
-                                                  child: Text(
-                                                    context.l10n.techUiTechNote(
-                                                      itemNote,
-                                                    ),
-                                                    style: const TextStyle(
-                                                      fontSize: 11.5,
-                                                      color: Color(0xFFB91C1C),
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                        // Ảnh minh chứng riêng của tiêu chí (nếu KTV có chụp)
-                                        if (item['photoUrls'] is List &&
-                                            (item['photoUrls'] as List).isNotEmpty) ...[
-                                          const SizedBox(height: 6),
-                                          Padding(
-                                            padding: const EdgeInsets.only(left: 28),
-                                            child: AttachmentStrip(
-                                              attachments: (item['photoUrls'] as List)
-                                                  .map(
-                                                    (u) => ReportAttachment(
-                                                      url: u.toString(),
-                                                      stage: ReportStage.inspection,
-                                                      createdAt: parseServerDateTime(
-                                                        _latestLog?['createdAt'],
-                                                      ),
-                                                    ),
-                                                  )
-                                                  .toList(),
-                                              viewerTitle: itemLabel,
-                                            ),
-                                          ),
-                                        ],
-                                        // Nút liên kết phiếu sự cố ngay bên mục KHÔNG ĐẠT
-                                        if (itemResult == 'FAIL') ...[
-                                          Builder(
-                                            builder: (_) {
-                                              final repId = _asInt(_latestLog?['createdReportId']) ?? pendingReportId;
-                                              if (repId == null) return const SizedBox.shrink();
-                                              final repStatus = (_latestLog?['createdReportStatus'] ??
-                                                      s['pendingReportStatus'] ??
-                                                      '')
-                                                  .toString()
-                                                  .toUpperCase();
-                                              final isClosed = repStatus == 'RESOLVED' ||
-                                                  repStatus == 'REJECTED' ||
-                                                  repStatus == 'CLOSED';
-                                              return Padding(
-                                                padding: const EdgeInsets.only(left: 28, top: 6),
-                                                child: InkWell(
-                                                  onTap: () {
-                                                    Navigator.pop(context);
-                                                    widget.onOpenReport(repId);
-                                                  },
-                                                  borderRadius: BorderRadius.circular(8),
-                                                  child: Container(
-                                                    padding: const EdgeInsets.symmetric(
-                                                      horizontal: 9,
-                                                      vertical: 5,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color: isClosed
-                                                          ? const Color(0xFFECFDF5)
-                                                          : const Color(0xFFFFF7ED),
-                                                      borderRadius: BorderRadius.circular(8),
-                                                      border: Border.all(
-                                                        color: isClosed
-                                                            ? const Color(0xFFA7F3D0)
-                                                            : const Color(0xFFFED7AA),
-                                                      ),
-                                                    ),
-                                                    child: Row(
-                                                      mainAxisSize: MainAxisSize.min,
-                                                      children: [
-                                                        Icon(
-                                                          isClosed
-                                                              ? Icons.check_circle_outline
-                                                              : Icons.assignment_turned_in_outlined,
-                                                          size: 14,
-                                                          color: isClosed
-                                                              ? const Color(0xFF047857)
-                                                              : const Color(0xFFEA580C),
-                                                        ),
-                                                        const SizedBox(width: 5),
-                                                        Text(
-                                                          isClosed
-                                                              ? 'Phiếu sự cố RPT-$repId (Đã xử lý)'
-                                                              : 'Xem phiếu sự cố RPT-$repId',
-                                                          style: TextStyle(
-                                                            fontSize: 11.5,
-                                                            fontWeight: FontWeight.w700,
-                                                            color: isClosed
-                                                                ? const Color(0xFF047857)
-                                                                : const Color(0xFFC2410C),
-                                                          ),
-                                                        ),
-                                                        const SizedBox(width: 4),
-                                                        Icon(
-                                                          Icons.open_in_new_rounded,
-                                                          size: 12,
-                                                          color: isClosed
-                                                              ? const Color(0xFF047857)
-                                                              : const Color(0xFFEA580C),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
+                        ] else if (_logs.isNotEmpty) ...[
+                          for (var idx = 0; idx < _logs.length; idx++) ...[
+                            if (idx > 0) ...[
+                              const SizedBox(height: 14),
+                              const Divider(height: 1, color: Color(0xFFCBD5E1)),
+                              const SizedBox(height: 14),
                             ],
-                            const SizedBox(height: 6),
-                          ] else ...[
-                            Text(
-                              context.l10n.techUiNoItemResultsInLog,
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                color: opsMutedText,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-
-                          // Ghi chú chung của KTV khi kiểm tra
-                          if (_latestLog?['note'] != null &&
-                              _latestLog!['note']
-                                  .toString()
-                                  .trim()
-                                  .isNotEmpty) ...[
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(
-                                    Icons.comment_outlined,
-                                    size: 14,
-                                    color: opsDark,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      context.l10n.techUiTechNoteQuoted(
-                                        '${_latestLog!['note']}',
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
-                                        color: opsDark,
-                                        fontStyle: FontStyle.italic,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-
-                          // Ảnh minh chứng hiện trường KTV đã chụp
-                          if (_latestLog?['photoUrls'] is List &&
-                              (_latestLog!['photoUrls'] as List)
-                                  .isNotEmpty) ...[
-                            Builder(
-                              builder: (_) {
-                                final rawPhotos =
-                                    _latestLog!['photoUrls'] as List;
-                                final attachments = rawPhotos
-                                    .map(
-                                      (u) => ReportAttachment(
-                                        url: u.toString(),
-                                        stage: ReportStage.inspection,
-                                        createdAt: parseServerDateTime(
-                                          _latestLog!['createdAt'],
-                                        ),
-                                      ),
-                                    )
-                                    .toList();
-                                return Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      context.l10n.techUiFieldPhotosCount(
-                                        attachments.length,
-                                      ),
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
-                                        color: Color(0xFF334155),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    AttachmentStrip(
-                                      attachments: attachments,
-                                      viewerTitle: context
-                                          .l10n
-                                          .techUiPrevInspectionPhotos,
-                                    ),
-                                    const SizedBox(height: 8),
-                                  ],
-                                );
-                              },
+                            _buildInspectionLogBlock(
+                              context,
+                              log: _logs[idx],
+                              schedule: s,
+                              index: idx,
+                              total: _logs.length,
+                              fallbackPendingReportId:
+                                  idx == 0 && !isReassignedAway ? pendingReportId : null,
+                              isReassignedAway: isReassignedAway,
                             ),
                           ],
-
-                          // KẾT QUẢ QUẢN TRỊ VIÊN GHI NHẬN
-                          const SizedBox(height: 12),
-                          const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                          const SizedBox(height: 12),
-                          Builder(
-                            builder: (_) {
-                              final adminReviewedAt = _latestLog?['adminReviewedAt'];
-                              if (adminReviewedAt == null) {
-                                return Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFFBEB),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: const Color(0xFFFDE68A)),
-                                  ),
-                                  child: const Row(
-                                    children: [
-                                      Icon(
-                                        Icons.hourglass_bottom_rounded,
-                                        size: 16,
-                                        color: Color(0xFFD97706),
-                                      ),
-                                      SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          'Kết quả chưa được ghi nhận từ quản trị viên.',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: Color(0xFF92400E),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-                              final adminStatus = (_latestLog?['adminStatus'] ?? '').toString().toUpperCase();
-                              final adminPassed = adminStatus == 'PASSED';
-                              final adminName = (_latestLog?['adminReviewerName'] ?? 'Quản trị viên').toString();
-                              final adminNote = (_latestLog?['adminNote'] ?? '').toString().trim();
-                              final adminPhotos = _latestLog?['adminPhotoUrls'] is List
-                                  ? (_latestLog!['adminPhotoUrls'] as List)
-                                  : const [];
-                              return Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: adminPassed
-                                      ? const Color(0xFFF0FDF4)
-                                      : const Color(0xFFFEF2F2),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: adminPassed
-                                        ? const Color(0xFFBBF7D0)
-                                        : const Color(0xFFFECACA),
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.verified_user_outlined,
-                                          size: 17,
-                                          color: adminPassed
-                                              ? const Color(0xFF15803D)
-                                              : const Color(0xFFDC2626),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            'Quản trị viên ghi nhận: ${adminPassed ? "Đạt yêu cầu" : "Không đạt"}',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12.5,
-                                              color: adminPassed
-                                                  ? const Color(0xFF166534)
-                                                  : const Color(0xFF991B1B),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      'Người xác nhận: $adminName · ${_formatDateTime(adminReviewedAt)}',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: opsMutedText,
-                                      ),
-                                    ),
-                                    if (_adminChecklistEvaluations.isNotEmpty) ...[
-                                      const SizedBox(height: 8),
-                                      for (final aItem in _adminChecklistEvaluations) ...[
-                                        Builder(
-                                          builder: (_) {
-                                            final lbl = (aItem['label'] ?? '').toString();
-                                            final res = (aItem['result'] ?? 'NA').toString().toUpperCase();
-                                            final nt = (aItem['note'] ?? '').toString().trim();
-                                            return Padding(
-                                              padding: const EdgeInsets.only(bottom: 4),
-                                              child: Row(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    res == 'PASS'
-                                                        ? '✓ '
-                                                        : res == 'FAIL'
-                                                            ? '✕ '
-                                                            : '— ',
-                                                    style: TextStyle(
-                                                      fontSize: 11.5,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: res == 'PASS'
-                                                          ? const Color(0xFF15803D)
-                                                          : res == 'FAIL'
-                                                              ? const Color(0xFFDC2626)
-                                                              : opsMutedText,
-                                                    ),
-                                                  ),
-                                                  Expanded(
-                                                    child: Text(
-                                                      nt.isNotEmpty ? '$lbl — $nt' : lbl,
-                                                      style: const TextStyle(
-                                                        fontSize: 11.5,
-                                                        color: opsDark,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ],
-                                    ],
-                                    if (adminNote.isNotEmpty) ...[
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        'Nhận xét QTV: "$adminNote"',
-                                        style: const TextStyle(
-                                          fontSize: 11.5,
-                                          fontStyle: FontStyle.italic,
-                                          color: opsDark,
-                                        ),
-                                      ),
-                                    ],
-                                    if (adminPhotos.isNotEmpty) ...[
-                                      const SizedBox(height: 8),
-                                      AttachmentStrip(
-                                        attachments: adminPhotos
-                                            .map(
-                                              (u) => ReportAttachment(
-                                                url: u.toString(),
-                                                stage: ReportStage.resolution,
-                                                createdAt: parseServerDateTime(adminReviewedAt),
-                                              ),
-                                            )
-                                            .toList(),
-                                        viewerTitle: 'Ảnh quản trị viên nghiệm thu',
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              );
+                        ] else if (hasPreviousRecord) ...[
+                          _buildInspectionLogBlock(
+                            context,
+                            log: {
+                              'status': s['lastResult'],
+                              'createdAt': s['lastDoneAt'],
+                              'createdReportId': pendingReportId,
+                              'createdReportStatus': s['pendingReportStatus'],
                             },
+                            schedule: s,
+                            index: 0,
+                            total: 1,
+                            fallbackPendingReportId: pendingReportId,
+                            isReassignedAway: isReassignedAway,
                           ),
-
-                          // Phiếu sự cố liên quan nếu lần trước không đạt
-                          if (pendingReportId != null ||
-                              _latestLog?['createdReportId'] != null) ...[
-                            const SizedBox(height: 10),
-                            Builder(
-                              builder: (_) {
-                                final repId =
-                                    pendingReportId ??
-                                    _asInt(_latestLog?['createdReportId']);
-                                if (repId == null) {
-                                  return const SizedBox.shrink();
-                                }
-                                final repStatus = (_latestLog?['createdReportStatus'] ??
-                                        s['pendingReportStatus'] ??
-                                        '')
-                                    .toString()
-                                    .toUpperCase();
-                                final isClosed = repStatus == 'RESOLVED' ||
-                                    repStatus == 'REJECTED' ||
-                                    repStatus == 'CLOSED';
-                                return Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: isClosed
-                                        ? const Color(0xFFECFDF5)
-                                        : const Color(0xFFFFF7ED),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: isClosed
-                                          ? const Color(0xFFA7F3D0)
-                                          : const Color(0xFFFED7AA),
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            isClosed
-                                                ? Icons.check_circle_outline
-                                                : Icons.assignment_turned_in_outlined,
-                                            size: 16,
-                                            color: isClosed
-                                                ? const Color(0xFF047857)
-                                                : const Color(0xFFEA580C),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Flexible(
-                                            child: Text(
-                                              isClosed
-                                                  ? 'Phiếu sự cố RPT-$repId (Đã xử lý)'
-                                                  : context.l10n.techUiRelatedTicket(repId),
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 12.5,
-                                                color: isClosed
-                                                    ? const Color(0xFF065F46)
-                                                    : const Color(0xFFC2410C),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        isClosed
-                                            ? 'Phiếu sự cố phát sinh từ lần kiểm tra này đã được xử lý xong.'
-                                            : context.l10n.techUiFailedTicketOpenedNote,
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          color: isClosed
-                                              ? const Color(0xFF047857)
-                                              : const Color(0xFF9A3412),
-                                          height: 1.35,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      SizedBox(
-                                        width: double.infinity,
-                                        height: 36,
-                                        child: ElevatedButton.icon(
-                                          onPressed: () {
-                                            Navigator.pop(context);
-                                            widget.onOpenReport(repId);
-                                          },
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: isClosed
-                                                ? const Color(0xFF059669)
-                                                : const Color(0xFFEA580C),
-                                            foregroundColor: Colors.white,
-                                            elevation: 0,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                          ),
-                                          icon: Icon(
-                                            isClosed
-                                                ? Icons.visibility_outlined
-                                                : Icons.assignment_turned_in_outlined,
-                                            size: 15,
-                                          ),
-                                          label: Text(
-                                            isClosed
-                                                ? 'Xem chi tiết phiếu RPT-$repId'
-                                                : context.l10n.techUiOpenTicketToHandle(repId),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
                         ] else ...[
                           Text(
                             context.l10n.techUiNoPrevInspection,
@@ -1728,7 +1065,39 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (hasOpenPendingReport)
+                  if (isReassignedAway)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFCD34D)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 16,
+                            color: Color(0xFFD97706),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Đã phân công cho $assignedDisplayName — chỉ xem lịch sử của bạn',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF92400E),
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (hasOpenPendingReport)
                     SizedBox(
                       width: double.infinity,
                       height: 44,
@@ -1831,6 +1200,737 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
           )),
         ],
       ),
+    );
+  }
+
+  Widget _buildInspectionLogBlock(
+    BuildContext context, {
+    required Map<String, dynamic> log,
+    required Map<String, dynamic> schedule,
+    required int index,
+    required int total,
+    required int? fallbackPendingReportId,
+    required bool isReassignedAway,
+  }) {
+    final overall = previousInspectionOutcome(log['status']);
+    final isPassed = overall == true;
+    final logCreatedAt = log['createdAt'];
+    final logTechName = log['technicianName']?.toString().trim();
+    final itemsToShow = _parseChecklistList(log['checklistResults']);
+    final adminItems = _parseChecklistList(log['adminChecklistResults']);
+    final repId = _asInt(log['createdReportId']) ?? fallbackPendingReportId;
+    final repStatus = (log['createdReportStatus'] ??
+            (repId == fallbackPendingReportId ? schedule['pendingReportStatus'] : '') ??
+            '')
+        .toString()
+        .toUpperCase();
+    final isReportClosed =
+        repStatus == 'RESOLVED' || repStatus == 'REJECTED' || repStatus == 'CLOSED';
+    final adminReviewedAt = log['adminReviewedAt'];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (total > 1) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: index == 0
+                        ? opsPrimary.withValues(alpha: 0.12)
+                        : const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    index == 0 ? 'Lần gần nhất (#$total)' : 'Lần #${total - index}',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: index == 0 ? opsPrimary : const Color(0xFF475569),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // Banner tổng quan kết quả lần kiểm tra
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: overall == null
+                ? const Color(0xFFF8FAFC)
+                : isPassed
+                    ? const Color(0xFFF0FDF4)
+                    : const Color(0xFFFEF2F2),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: overall == null
+                  ? const Color(0xFFE2E8F0)
+                  : isPassed
+                      ? const Color(0xFFBBF7D0)
+                      : const Color(0xFFFECACA),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                overall == null
+                    ? Icons.help_outline
+                    : isPassed
+                        ? Icons.check_circle_rounded
+                        : Icons.cancel_rounded,
+                size: 20,
+                color: overall == null
+                    ? opsMutedText
+                    : isPassed
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFFDC2626),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      overall == null
+                          ? context.l10n.techUiCheckedNoOverall
+                          : isPassed
+                              ? context.l10n.techUiPassedAllCriteria
+                              : context.l10n.techUiFailedHasIssues,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                        color: overall == null
+                            ? opsDark
+                            : isPassed
+                                ? const Color(0xFF166534)
+                                : const Color(0xFF991B1B),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      logTechName != null && logTechName.isNotEmpty
+                          ? context.l10n.techUiLogTimeWithTech(
+                              _formatDateTime(logCreatedAt),
+                              logTechName,
+                            )
+                          : context.l10n.techUiLogTime(
+                              _formatDateTime(logCreatedAt),
+                            ),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: opsMutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Chi tiết từng hạng mục checklist
+        if (itemsToShow.isNotEmpty) ...[
+          Row(
+            children: [
+              const Icon(
+                Icons.checklist_rtl_rounded,
+                size: 15,
+                color: Color(0xFF0284C7),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  context.l10n.techUiItemDetails(itemsToShow.length),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: Color(0xFF1E293B),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < itemsToShow.length; i++) ...[
+            Builder(
+              builder: (_) {
+                final item = itemsToShow[i];
+                final itemLabel = (item['label'] ?? '').toString();
+                final itemResult =
+                    (item['result'] ?? 'NA').toString().toUpperCase();
+                final itemNote = (item['note'] ?? '').toString().trim();
+                final (resText, resBg, resFg, resBorder) = switch (itemResult) {
+                  'PASS' => (
+                    '✓ ${context.l10n.ddPass}',
+                    const Color(0xFFDCFCE7),
+                    const Color(0xFF166534),
+                    const Color(0xFF86EFAC),
+                  ),
+                  'FAIL' => (
+                    '✕ ${context.l10n.ddFail}',
+                    const Color(0xFFFEE2E2),
+                    const Color(0xFF991B1B),
+                    const Color(0xFFFCA5A5),
+                  ),
+                  _ => (
+                    '— ${context.l10n.techUiNotApplicable}',
+                    const Color(0xFFF1F5F9),
+                    const Color(0xFF475569),
+                    const Color(0xFFCBD5E1),
+                  ),
+                };
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: itemResult == 'FAIL'
+                          ? const Color(0xFFFCA5A5)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 20,
+                            height: 20,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: (itemResult == 'FAIL'
+                                      ? const Color(0xFFDC2626)
+                                      : const Color(0xFF0284C7))
+                                  .withValues(alpha: 0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              '${i + 1}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: itemResult == 'FAIL'
+                                    ? const Color(0xFFDC2626)
+                                    : const Color(0xFF0284C7),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _withItemEmoji(itemLabel),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: itemResult == 'FAIL'
+                                    ? const Color(0xFF991B1B)
+                                    : opsDark,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: resBg,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: resBorder),
+                            ),
+                            child: Text(
+                              resText,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: resFg,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (itemNote.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 28),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.edit_note_outlined,
+                                size: 13,
+                                color: Color(0xFFDC2626),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  context.l10n.techUiTechNote(itemNote),
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: Color(0xFFB91C1C),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (item['photoUrls'] is List &&
+                          (item['photoUrls'] as List).isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 28),
+                          child: AttachmentStrip(
+                            attachments: (item['photoUrls'] as List)
+                                .map(
+                                  (u) => ReportAttachment(
+                                    url: u.toString(),
+                                    stage: ReportStage.inspection,
+                                    createdAt:
+                                        parseServerDateTime(logCreatedAt),
+                                  ),
+                                )
+                                .toList(),
+                            viewerTitle: itemLabel,
+                          ),
+                        ),
+                      ],
+                      if (itemResult == 'FAIL' && repId != null) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(left: 28, top: 6),
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.pop(context);
+                              widget.onOpenReport(repId);
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isReportClosed
+                                    ? const Color(0xFFECFDF5)
+                                    : const Color(0xFFFFF7ED),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: isReportClosed
+                                      ? const Color(0xFFA7F3D0)
+                                      : const Color(0xFFFED7AA),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    isReportClosed
+                                        ? Icons.check_circle_outline
+                                        : Icons.assignment_turned_in_outlined,
+                                    size: 14,
+                                    color: isReportClosed
+                                        ? const Color(0xFF047857)
+                                        : const Color(0xFFEA580C),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    isReportClosed
+                                        ? 'Phiếu sự cố RPT-$repId (Đã xử lý)'
+                                        : 'Xem phiếu sự cố RPT-$repId',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isReportClosed
+                                          ? const Color(0xFF047857)
+                                          : const Color(0xFFC2410C),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 12,
+                                    color: isReportClosed
+                                        ? const Color(0xFF047857)
+                                        : const Color(0xFFEA580C),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+          const SizedBox(height: 6),
+        ] else ...[
+          Text(
+            context.l10n.techUiNoItemResultsInLog,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: opsMutedText,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+
+        // Ghi chú chung của KTV khi kiểm tra
+        if (log['note'] != null && log['note'].toString().trim().isNotEmpty) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.comment_outlined, size: 14, color: opsDark),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    context.l10n.techUiTechNoteQuoted('${log['note']}'),
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: opsDark,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+
+        // Ảnh minh chứng hiện trường KTV đã chụp (cho các bản ghi cũ nếu có)
+        if (log['photoUrls'] is List && (log['photoUrls'] as List).isNotEmpty) ...[
+          Builder(
+            builder: (_) {
+              final rawPhotos = log['photoUrls'] as List;
+              final attachments = rawPhotos
+                  .map(
+                    (u) => ReportAttachment(
+                      url: u.toString(),
+                      stage: ReportStage.inspection,
+                      createdAt: parseServerDateTime(logCreatedAt),
+                    ),
+                  )
+                  .toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.techUiFieldPhotosCount(attachments.length),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  AttachmentStrip(
+                    attachments: attachments,
+                    viewerTitle: context.l10n.techUiPrevInspectionPhotos,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              );
+            },
+          ),
+        ],
+
+        // KẾT QUẢ QUẢN TRỊ VIÊN GHI NHẬN
+        const SizedBox(height: 8),
+        if (adminReviewedAt == null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBEB),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFFDE68A)),
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.hourglass_bottom_rounded,
+                  size: 16,
+                  color: Color(0xFFD97706),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Kết quả chưa được ghi nhận từ quản trị viên.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF92400E),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          Builder(
+            builder: (_) {
+              final adminStatus =
+                  (log['adminStatus'] ?? '').toString().toUpperCase();
+              final adminPassed = adminStatus == 'PASSED';
+              final adminName =
+                  (log['adminReviewerName'] ?? 'Quản trị viên').toString();
+              final adminNote = (log['adminNote'] ?? '').toString().trim();
+              final adminPhotos = log['adminPhotoUrls'] is List
+                  ? (log['adminPhotoUrls'] as List)
+                  : const [];
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: adminPassed
+                      ? const Color(0xFFF0FDF4)
+                      : const Color(0xFFFEF2F2),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: adminPassed
+                        ? const Color(0xFFBBF7D0)
+                        : const Color(0xFFFECACA),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.verified_user_outlined,
+                          size: 17,
+                          color: adminPassed
+                              ? const Color(0xFF15803D)
+                              : const Color(0xFFDC2626),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Quản trị viên ghi nhận: ${adminPassed ? "Đạt yêu cầu" : "Không đạt"}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                              color: adminPassed
+                                  ? const Color(0xFF166534)
+                                  : const Color(0xFF991B1B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Người xác nhận: $adminName · ${_formatDateTime(adminReviewedAt)}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: opsMutedText,
+                      ),
+                    ),
+                    if (adminItems.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      for (final aItem in adminItems) ...[
+                        Builder(
+                          builder: (_) {
+                            final lbl = (aItem['label'] ?? '').toString();
+                            final res = (aItem['result'] ?? 'NA')
+                                .toString()
+                                .toUpperCase();
+                            final nt = (aItem['note'] ?? '').toString().trim();
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 4),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    res == 'PASS'
+                                        ? '✓ '
+                                        : res == 'FAIL'
+                                            ? '✕ '
+                                            : '— ',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: res == 'PASS'
+                                          ? const Color(0xFF15803D)
+                                          : res == 'FAIL'
+                                              ? const Color(0xFFDC2626)
+                                              : opsMutedText,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      nt.isNotEmpty ? '$lbl — $nt' : lbl,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: opsDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                    if (adminNote.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Nhận xét QTV: "$adminNote"',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontStyle: FontStyle.italic,
+                          color: opsDark,
+                        ),
+                      ),
+                    ],
+                    if (adminPhotos.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      AttachmentStrip(
+                        attachments: adminPhotos
+                            .map(
+                              (u) => ReportAttachment(
+                                url: u.toString(),
+                                stage: ReportStage.resolution,
+                                createdAt:
+                                    parseServerDateTime(adminReviewedAt),
+                              ),
+                            )
+                            .toList(),
+                        viewerTitle: 'Ảnh quản trị viên nghiệm thu',
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+
+        // Phiếu sự cố liên quan nếu lần kiểm tra này không đạt
+        if (repId != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isReportClosed
+                  ? const Color(0xFFECFDF5)
+                  : const Color(0xFFFFF7ED),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isReportClosed
+                    ? const Color(0xFFA7F3D0)
+                    : const Color(0xFFFED7AA),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      isReportClosed
+                          ? Icons.check_circle_outline
+                          : Icons.assignment_turned_in_outlined,
+                      size: 16,
+                      color: isReportClosed
+                          ? const Color(0xFF047857)
+                          : const Color(0xFFEA580C),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        isReportClosed
+                            ? 'Phiếu sự cố RPT-$repId (Đã xử lý)'
+                            : context.l10n.techUiRelatedTicket(repId),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                          color: isReportClosed
+                              ? const Color(0xFF065F46)
+                              : const Color(0xFFC2410C),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isReportClosed
+                      ? 'Phiếu sự cố phát sinh từ lần kiểm tra này đã được xử lý xong.'
+                      : context.l10n.techUiFailedTicketOpenedNote,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: isReportClosed
+                        ? const Color(0xFF047857)
+                        : const Color(0xFF9A3412),
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  height: 36,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      widget.onOpenReport(repId);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isReportClosed || isReassignedAway
+                          ? const Color(0xFF059669)
+                          : const Color(0xFFEA580C),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    icon: Icon(
+                      isReportClosed || isReassignedAway
+                          ? Icons.visibility_outlined
+                          : Icons.assignment_turned_in_outlined,
+                      size: 15,
+                    ),
+                    label: Text(
+                      isReportClosed || isReassignedAway
+                          ? 'Xem chi tiết phiếu RPT-$repId'
+                          : context.l10n.techUiOpenTicketToHandle(repId),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 
