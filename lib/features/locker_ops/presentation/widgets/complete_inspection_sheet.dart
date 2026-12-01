@@ -736,7 +736,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
     );
   }
 
-  /// Kết quả suy ra từ các mục (server suy lại y hệt khi nhận `items`).
+  /// Tiến độ đánh giá các mục (ẩn kết quả chung Đạt/Không đạt; chỉ nhắc tiến độ hoặc lưu ý tự mở phiếu sự cố).
   Widget _verdictBanner(int intervalDays) {
     if (!_complete) {
       return OpsBanner(
@@ -750,24 +750,14 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
             : context.l10n.techUiPickPassOrFail,
       );
     }
-    if (_failed) {
-      return OpsBanner(
-        tone: OpsBannerTone.danger,
+    if (_failed && _lockerId != null) {
+      return const OpsBanner(
+        tone: OpsBannerTone.warning,
         icon: Icons.report_gmailerrorred_outlined,
-        text: _lockerId != null
-            ? context.l10n.techUiResultFailWithTicket
-            : context.l10n.techUiResultFail,
+        text: 'Hệ thống sẽ tự động mở phiếu sự cố tương ứng cho các tiêu chí chưa đạt sau khi lưu.',
       );
     }
-    return OpsBanner(
-      tone: OpsBannerTone.success,
-      icon: Icons.verified_outlined,
-      text: intervalDays <= 0
-          ? context.l10n.techHomeInspectionPassedRecorded(
-              '${widget.schedule['title'] ?? context.l10n.techUiKioskLocker}',
-            )
-          : context.l10n.techUiResultPass(intervalDays),
-    );
+    return const SizedBox.shrink();
   }
 
   /// Chọn ô hỏng (tuỳ chọn) + mô tả cho phiếu server sẽ mở.
