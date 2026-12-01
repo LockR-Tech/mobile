@@ -1227,6 +1227,8 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
     final isReportClosed =
         repStatus == 'RESOLVED' || repStatus == 'REJECTED' || repStatus == 'CLOSED';
     final adminReviewedAt = log['adminReviewedAt'];
+    final remediationReason = (log['remediationReason'] ?? '').toString().trim();
+    final remediatedAt = log['remediatedAt'];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1333,6 +1335,62 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
             ],
           ),
         ),
+        if (remediationReason.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFECFDF5),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFA7F3D0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline,
+                      size: 15,
+                      color: Color(0xFF059669),
+                    ),
+                    const SizedBox(width: 6),
+                    const Expanded(
+                      child: Text(
+                        'Đã khắc phục sự cố → Kết quả chung chuyển về Đạt',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF065F46),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (remediatedAt != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Thời điểm khắc phục: ${_formatDateTime(remediatedAt)}',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: Color(0xFF047857),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                Text(
+                  'Lý do: $remediationReason',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF065F46),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
 
         // Chi tiết từng hạng mục checklist
@@ -1672,18 +1730,20 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFFFDE68A)),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.hourglass_bottom_rounded,
                   size: 16,
                   color: Color(0xFFD97706),
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Kết quả chưa được ghi nhận từ quản trị viên.',
-                    style: TextStyle(
+                    repId != null && !isReportClosed
+                        ? 'Cần xử lý xong phiếu sự cố RPT-$repId trước khi quản trị viên ghi nhận kết quả cuối cùng.'
+                        : 'Kết quả chưa được ghi nhận từ quản trị viên.',
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF92400E),
