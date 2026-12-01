@@ -1212,8 +1212,6 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
     required int? fallbackPendingReportId,
     required bool isReassignedAway,
   }) {
-    final overall = previousInspectionOutcome(log['status']);
-    final isPassed = overall == true;
     final logCreatedAt = log['createdAt'];
     final logTechName = log['technicianName']?.toString().trim();
     final itemsToShow = _parseChecklistList(log['checklistResults']);
@@ -1260,76 +1258,37 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
           ),
         ],
 
-        // Banner tổng quan kết quả lần kiểm tra
+        // Thông tin thời gian & KTV thực hiện lượt kiểm tra (ẩn kết quả chung Đạt/Không đạt)
         Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: overall == null
-                ? const Color(0xFFF8FAFC)
-                : isPassed
-                    ? const Color(0xFFF0FDF4)
-                    : const Color(0xFFFEF2F2),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: overall == null
-                  ? const Color(0xFFE2E8F0)
-                  : isPassed
-                      ? const Color(0xFFBBF7D0)
-                      : const Color(0xFFFECACA),
-            ),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: Row(
             children: [
-              Icon(
-                overall == null
-                    ? Icons.help_outline
-                    : isPassed
-                        ? Icons.check_circle_rounded
-                        : Icons.cancel_rounded,
-                size: 20,
-                color: overall == null
-                    ? opsMutedText
-                    : isPassed
-                        ? const Color(0xFF16A34A)
-                        : const Color(0xFFDC2626),
+              const Icon(
+                Icons.history_rounded,
+                size: 16,
+                color: opsPrimary,
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      overall == null
-                          ? context.l10n.techUiCheckedNoOverall
-                          : isPassed
-                              ? context.l10n.techUiPassedAllCriteria
-                              : context.l10n.techUiFailedHasIssues,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12.5,
-                        color: overall == null
-                            ? opsDark
-                            : isPassed
-                                ? const Color(0xFF166534)
-                                : const Color(0xFF991B1B),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      logTechName != null && logTechName.isNotEmpty
-                          ? context.l10n.techUiLogTimeWithTech(
-                              _formatDateTime(logCreatedAt),
-                              logTechName,
-                            )
-                          : context.l10n.techUiLogTime(
-                              _formatDateTime(logCreatedAt),
-                            ),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: opsMutedText,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  logTechName != null && logTechName.isNotEmpty
+                      ? context.l10n.techUiLogTimeWithTech(
+                          _formatDateTime(logCreatedAt),
+                          logTechName,
+                        )
+                      : context.l10n.techUiLogTime(
+                          _formatDateTime(logCreatedAt),
+                        ),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: opsDark,
+                  ),
                 ),
               ),
             ],
@@ -1358,7 +1317,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     const SizedBox(width: 6),
                     const Expanded(
                       child: Text(
-                        'Đã khắc phục sự cố → Kết quả chung chuyển về Đạt',
+                        'Đã xử lý xong phiếu sự cố liên quan',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -1756,9 +1715,6 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
         else
           Builder(
             builder: (_) {
-              final adminStatus =
-                  (log['adminStatus'] ?? '').toString().toUpperCase();
-              final adminPassed = adminStatus == 'PASSED';
               final adminName =
                   (log['adminReviewerName'] ?? 'Quản trị viên').toString();
               final adminNote = (log['adminNote'] ?? '').toString().trim();
@@ -1769,38 +1725,30 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: adminPassed
-                      ? const Color(0xFFF0FDF4)
-                      : const Color(0xFFFEF2F2),
+                  color: const Color(0xFFF0FDF4),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: adminPassed
-                        ? const Color(0xFFBBF7D0)
-                        : const Color(0xFFFECACA),
+                    color: const Color(0xFFBBF7D0),
                   ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    const Row(
                       children: [
                         Icon(
                           Icons.verified_user_outlined,
                           size: 17,
-                          color: adminPassed
-                              ? const Color(0xFF15803D)
-                              : const Color(0xFFDC2626),
+                          color: Color(0xFF15803D),
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Quản trị viên ghi nhận: ${adminPassed ? "Đạt yêu cầu" : "Không đạt"}',
+                            'Quản trị viên đã nghiệm thu',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 12.5,
-                              color: adminPassed
-                                  ? const Color(0xFF166534)
-                                  : const Color(0xFF991B1B),
+                              color: Color(0xFF166534),
                             ),
                           ),
                         ),
@@ -1894,99 +1842,66 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
             },
           ),
 
-        // Phiếu sự cố liên quan nếu lần kiểm tra này không đạt
-        if (repId != null) ...[
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isReportClosed
-                  ? const Color(0xFFECFDF5)
-                  : const Color(0xFFFFF7ED),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
+        // Chỉ hiển thị link phiếu dự phòng ở dưới cùng nếu bản ghi cũ không có danh sách checklist mục không đạt
+        if (repId != null &&
+            !itemsToShow.any(
+              (it) => (it['result'] ?? '').toString().toUpperCase() == 'FAIL',
+            )) ...[
+          const SizedBox(height: 8),
+          InkWell(
+            onTap: () {
+              Navigator.pop(context);
+              widget.onOpenReport(repId);
+            },
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
                 color: isReportClosed
-                    ? const Color(0xFFA7F3D0)
-                    : const Color(0xFFFED7AA),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      isReportClosed
-                          ? Icons.check_circle_outline
-                          : Icons.assignment_turned_in_outlined,
-                      size: 16,
-                      color: isReportClosed
-                          ? const Color(0xFF047857)
-                          : const Color(0xFFEA580C),
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        isReportClosed
-                            ? 'Phiếu sự cố RPT-$repId (Đã xử lý)'
-                            : context.l10n.techUiRelatedTicket(repId),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12.5,
-                          color: isReportClosed
-                              ? const Color(0xFF065F46)
-                              : const Color(0xFFC2410C),
-                        ),
-                      ),
-                    ),
-                  ],
+                    ? const Color(0xFFECFDF5)
+                    : const Color(0xFFFFF7ED),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: isReportClosed
+                      ? const Color(0xFFA7F3D0)
+                      : const Color(0xFFFED7AA),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  isReportClosed
-                      ? 'Phiếu sự cố phát sinh từ lần kiểm tra này đã được xử lý xong.'
-                      : context.l10n.techUiFailedTicketOpenedNote,
-                  style: TextStyle(
-                    fontSize: 11.5,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isReportClosed
+                        ? Icons.check_circle_outline
+                        : Icons.assignment_turned_in_outlined,
+                    size: 14,
                     color: isReportClosed
                         ? const Color(0xFF047857)
-                        : const Color(0xFF9A3412),
-                    height: 1.35,
+                        : const Color(0xFFEA580C),
                   ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 36,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      widget.onOpenReport(repId);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isReportClosed || isReassignedAway
-                          ? const Color(0xFF059669)
-                          : const Color(0xFFEA580C),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    icon: Icon(
-                      isReportClosed || isReassignedAway
-                          ? Icons.visibility_outlined
-                          : Icons.assignment_turned_in_outlined,
-                      size: 15,
-                    ),
-                    label: Text(
-                      isReportClosed || isReassignedAway
-                          ? 'Xem chi tiết phiếu RPT-$repId'
-                          : context.l10n.techUiOpenTicketToHandle(repId),
+                  const SizedBox(width: 6),
+                  Text(
+                    isReportClosed
+                        ? 'Phiếu sự cố RPT-$repId (Đã xử lý)'
+                        : 'Xem phiếu sự cố RPT-$repId',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: isReportClosed
+                          ? const Color(0xFF047857)
+                          : const Color(0xFFC2410C),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 12,
+                    color: isReportClosed
+                        ? const Color(0xFF047857)
+                        : const Color(0xFFEA580C),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

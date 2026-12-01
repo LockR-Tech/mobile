@@ -107,15 +107,16 @@ void main() {
     expect(find.textContaining('Kiểm tra cảm biến'), findsWidgets);
     expect(find.textContaining('Kiểm tra nguồn cấp'), findsWidgets);
 
-    // Verify Previous Inspection Log Results (Hình 2)
-    expect(find.textContaining('KHÔNG ĐẠT'), findsWidgets);
+    // Verify Previous Inspection Log Results (ẩn kết quả chung Đạt/Không đạt & bỏ card phiếu trùng ở dưới cùng)
+    expect(find.textContaining('KHÔNG ĐẠT'), findsNothing);
     expect(find.textContaining('Cảm biến ngăn 4 bị lệch'), findsWidgets);
     expect(find.textContaining('Ngăn 4 chập chờn'), findsWidgets);
     expect(find.textContaining('Đạt'), findsWidgets);
     expect(find.textContaining('Không đạt'), findsWidgets);
-    // Mã phiếu hiển thị theo định dạng RPT-<id> thống nhất toàn app.
+    // Link phiếu sự cố chỉ hiện ngay bên mục không đạt, không lặp lại card ở cuối lịch sử.
+    expect(find.text('Xem phiếu sự cố RPT-18'), findsOneWidget);
     expect(find.textContaining('Phiếu sự cố kỹ thuật liên quan: RPT-18'),
-        findsWidgets);
+        findsNothing);
 
     // Tap pinned bottom action bar button "Xử lý phiếu sự cố RPT-18"
     final bottomBtn = find.text('Xử lý phiếu sự cố RPT-18');
@@ -218,8 +219,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Kết quả chung lấy từ lịch.
-    expect(find.textContaining('ĐẠT — Toàn bộ tiêu chí đạt yêu cầu'), findsOneWidget);
+    // Ẩn kết quả chung Đạt/Không đạt; vẫn hiện thời gian lượt kiểm tra từ lịch.
+    expect(find.textContaining('ĐẠT — Toàn bộ tiêu chí đạt yêu cầu'), findsNothing);
+    expect(find.textContaining('09/2026'), findsWidgets);
     // Không có nhật ký chi tiết ⇒ không dựng kết quả từng mục.
     expect(find.textContaining('Chi tiết đánh giá từng hạng mục'), findsNothing);
     expect(find.text('✓ Đạt'), findsNothing);

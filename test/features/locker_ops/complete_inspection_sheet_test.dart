@@ -153,7 +153,7 @@ void main() {
 
       await tapVisible(tester, item(2, 'NA'));
       expect(submitEnabled(tester), isTrue);
-      expect(find.textContaining('Kết quả: ĐẠT'), findsOneWidget);
+      expect(find.textContaining('Kết quả: ĐẠT'), findsNothing);
       // Không có mục Không đạt ⇒ không hỏi ô hỏng, không tải layout.
       expect(find.byKey(const ValueKey('inspection-fault-box')), findsNothing);
       expect(service.layoutCalls, 0);
@@ -182,7 +182,8 @@ void main() {
 
     await tapVisible(tester, item(0, 'PASS'));
     await tapVisible(tester, item(1, 'FAIL'));
-    expect(find.textContaining('Kết quả: KHÔNG ĐẠT'), findsOneWidget);
+    expect(find.textContaining('Kết quả: KHÔNG ĐẠT'), findsNothing);
+    expect(find.textContaining('mở phiếu sự cố'), findsOneWidget);
     expect(service.layoutCalls, 1);
 
     await tester.enterText(
