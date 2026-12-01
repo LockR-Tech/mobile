@@ -241,9 +241,18 @@ class DroneDeliveryStatus {
   /// Đội bay đã nạp hàng nhưng kiện nặng hơn khai báo: khách phải trả phần chênh thì
   /// drone mới được phóng (`DRONE_SURCHARGE_UNPAID`).
   bool get needsSurchargePayment =>
-      stage == DroneDeliveryStage.accepted &&
+      (stage == DroneDeliveryStage.accepted &&
+          !isPaid &&
+          (weightSurcharge ?? 0) > 0) ||
+      needsPickupSurchargePayment;
+
+  /// F1-G15: kỹ thuật viên cân kiện tại nhà người gửi nặng hơn khai báo — người gửi trả phần chênh
+  /// bằng QR thì kỹ thuật viên mới nhận kiện; hoặc bớt hàng để cân lại, hoặc không đồng ý (đơn đóng,
+  /// hoàn đủ).
+  bool get needsPickupSurchargePayment =>
+      stage == DroneDeliveryStage.pickupAssigned &&
       !isPaid &&
-      (weightSurcharge ?? 0) > 0;
+      (pickup?.weightSurcharge ?? 0) > 0;
 
   /// Đơn đã trả tiền nhưng người gửi chưa xác nhận bỏ kiện vào ô gửi — đội bay
   /// chưa tiếp nhận được (`DRONE_PARCEL_NOT_DROPPED`). Server cũ không theo dõi
@@ -258,6 +267,8 @@ class DroneDeliveryStatus {
   /// Số tiền khách cần trả lúc này.
   double? get payableAmount => (amountDue ?? 0) > 0
       ? amountDue
+      : needsPickupSurchargePayment
+      ? pickup?.weightSurcharge
       : (needsSurchargePayment ? weightSurcharge : totalPrice);
 
   /// Người đặt chỉ huỷ được khi đội bay chưa tiếp nhận (khớp
@@ -396,6 +407,13 @@ class DronePickupInfo {
     this.technicianNote,
     this.pickupPhotoUrl,
     this.pickupPhotoCapturedAt,
+    this.weighedGrams,
+    this.weighCount,
+    this.scalePhotoUrl,
+    this.weightSurcharge,
+    this.signerName,
+    this.signatureUrl,
+    this.anomalies = const [],
   });
 
   /// SEARCHING | OFFERED | ACCEPTED | PICKED_UP | FAILED | CANCELED; null khi đơn
@@ -427,6 +445,21 @@ class DronePickupInfo {
   final String? technicianNote;
   final String? pickupPhotoUrl;
   final DateTime? pickupPhotoCapturedAt;
+
+  /// F1-G15 — kỹ thuật viên cân kiện tại nhà người gửi (lần gần nhất) và ảnh kiện trên cân.
+  final int? weighedGrams;
+  final int? weighCount;
+  final String? scalePhotoUrl;
+
+  /// Phụ phí cân lệch tính lúc cân tại nhà; null khi không lệch.
+  final double? weightSurcharge;
+
+  /// Người giao kiện ký xác nhận.
+  final String? signerName;
+  final String? signatureUrl;
+
+  /// Mã điểm bất thường KTV ghi lúc nhận kiện (BOX_DENTED, WET…).
+  final List<String> anomalies;
 
   String get _status => (status ?? '').toUpperCase();
   bool get isSearching => _status == 'SEARCHING';

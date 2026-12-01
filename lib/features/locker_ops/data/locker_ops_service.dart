@@ -1262,6 +1262,11 @@ class LockerOpsService {
   Future<Map<String, dynamic>> droneOrderCamera(int orderId) =>
       _map('GET', '/api/drone-technician/drone-orders/$orderId/camera');
 
+  /// F1-G16 — người gửi / người nhận xem camera drone của đơn mình trong lúc drone đang bay.
+  /// Link xem có chữ ký và hạn (`streamExpiresAt`); hết hạn thì gọi lại để lấy link mới.
+  Future<Map<String, dynamic>> customerDroneCamera(int orderId) =>
+      _map('GET', '/api/orders/$orderId/drone-delivery/camera');
+
   /// Báo rơi kiện; idempotency key ngăn bấm lặp tạo nhiều incident/ticket.
   Future<Map<String, dynamic>> reportDroppedParcel(
     int orderId, {
@@ -1384,6 +1389,10 @@ class LockerOpsService {
     required bool compartmentLocked,
     String? note,
     required String idempotencyKey,
+
+    /// F1-G15 — ảnh lúc gắn kiện lên drone (server bắt buộc) và lưu ý cho người vận hành.
+    Map<String, dynamic>? loadingPhoto,
+    String? operatorNote,
   }) => _map(
     'POST',
     '/api/drone-technician/drone-orders/$orderId/loading-confirmation',
@@ -1396,6 +1405,9 @@ class LockerOpsService {
       'payloadSecured': payloadSecured,
       'compartmentLocked': compartmentLocked,
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      'loadingPhoto': ?loadingPhoto,
+      if (operatorNote != null && operatorNote.trim().isNotEmpty)
+        'operatorNote': operatorNote.trim(),
     },
   );
 
@@ -1484,20 +1496,43 @@ class LockerOpsService {
     '/api/drone-technician/drone-orders/$orderId/pickup/decline',
   );
 
-  /// Đã cầm kiện tại nhà người gửi: [pickupCode] do người gửi đọc.
+  /// F1-G15 — cân kiện tại nhà người gửi kèm ảnh kiện trên cân. Nặng hơn khai báo quá sai số ⇒
+  /// server tính phụ phí, người gửi trả bằng QR trên app rồi mới nhận kiện được; người gửi bớt
+  /// hàng thì gọi lại để cân lại. Trả về đơn sau khi cân (`pickup.weighedGrams`,
+  /// `pickup.weightSurcharge`, `paymentStatus`).
+  Future<Map<String, dynamic>> weighDronePickup(
+    int orderId, {
+    required int weightGrams,
+    required Map<String, dynamic> scalePhoto,
+  }) => _map(
+    'POST',
+    '/api/drone-technician/drone-orders/$orderId/pickup/weigh',
+    body: {'weightGrams': weightGrams, 'scalePhoto': scalePhoto},
+  );
+
+  /// Đã cầm kiện tại nhà người gửi: [pickupCode] do người gửi đọc. Bước cuối checklist
+  /// (F1-G15): đã cân, phụ phí (nếu có) đã trả, người giao kiện ký xác nhận và các điểm
+  /// bất thường (mã `DronePickupAnomalies`). Không gửi [pickupPhoto] thì server dùng ảnh
+  /// kiện trên cân.
   Future<Map<String, dynamic>> confirmDronePickup(
     int orderId, {
     required String pickupCode,
-    required Map<String, dynamic> pickupPhoto,
+    Map<String, dynamic>? pickupPhoto,
     String? note,
+    required String signerName,
+    required Map<String, dynamic> signature,
+    List<String> anomalies = const [],
   }) => _map(
     'POST',
     '/api/drone-technician/drone-orders/$orderId/pickup/confirm',
     body: {
       'pickupCode': pickupCode.trim(),
       'parcelMatched': true,
-      'pickupPhoto': pickupPhoto,
+      'pickupPhoto': ?pickupPhoto,
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      'signerName': signerName.trim(),
+      'signature': signature,
+      if (anomalies.isNotEmpty) 'anomalies': anomalies,
     },
   );
 

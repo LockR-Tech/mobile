@@ -19,6 +19,10 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_weather_panel.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_labels.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_pickup_queue.dart';
+import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/drone_pickup_checklist_page.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
+import 'package:smart_laundry_locker/core/media/media_upload.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_parcel.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/models/drone_delivery_response.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_delivery_detail.dart';
@@ -77,9 +81,15 @@ class MaintenanceHomePage extends StatefulWidget {
     this.reportId,
     this.scheduleId,
     this.orderId,
+    this.loadingPhotoController,
+    this.loadingPhotoUpload = uploadDronePickupMedia,
   });
 
   final LockerOpsService? service;
+
+  /// Widget test: thay bộ chọn ảnh và hàm tải ảnh lúc nạp kiện lên drone (F1-G15).
+  final PhotoPickerController? loadingPhotoController;
+  final DronePickupMediaUploader loadingPhotoUpload;
 
   /// Deep link (thông báo/push): tab mở sẵn — thứ tự `maintenanceTabs` trong
   /// role_routes — và phiếu / lịch / đơn cần mở chi tiết sau khi tải xong.
@@ -4352,6 +4362,36 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   color: Color(0xFFB45309),
                 ),
               ],
+              if (_loadingCheck(order) case final check?
+                  when check['weightMismatchGrams'] != null) ...[
+                const SizedBox(height: 8),
+                _MiniPill(
+                  key: ValueKey('drone-weight-mismatch-$orderId'),
+                  icon: Icons.scale_outlined,
+                  text: check['weightMismatchPending'] == true
+                      ? context.l10n.lcMismatchPending(
+                          _signedGrams(check['weightMismatchGrams']),
+                        )
+                      : context.l10n.lcMismatchApproved(
+                          _signedGrams(check['weightMismatchGrams']),
+                        ),
+                  color: check['weightMismatchPending'] == true
+                      ? const Color(0xFFB91C1C)
+                      : const Color(0xFF15803D),
+                ),
+              ],
+              if (_loadingCheck(order)?['operatorNote'] case final String note
+                  when note.trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  context.l10n.lcOperatorNoteLine(note.trim()),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF7C2D12),
+                  ),
+                ),
+              ],
               if (action == _DeliveryAction.launch && !_isPaid(order)) ...[
                 const SizedBox(height: 8),
                 _MiniPill(
@@ -4448,6 +4488,26 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     return null;
   }
 
+  /// Kiểm hàng ở trạm (F1-G15) trong read model đơn drone.
+  static Map<String, dynamic>? _loadingCheck(Map<String, dynamic> order) {
+    final check = order['loadingCheck'];
+    return check is Map ? Map<String, dynamic>.from(check) : null;
+  }
+
+  static bool _mismatchPending(Map<String, dynamic> order) =>
+      _loadingCheck(order)?['weightMismatchPending'] == true;
+
+  /// Đơn đã cân tại nhà người gửi ⇒ trạm không thu phụ phí nữa, chỉ đối chiếu.
+  static bool _pickupWeighed(Map<String, dynamic> order) {
+    final pickup = order['pickup'];
+    return pickup is Map && pickup['weighedGrams'] != null;
+  }
+
+  static String _signedGrams(dynamic grams) {
+    final value = grams is num ? grams.toInt() : int.tryParse('$grams') ?? 0;
+    return '${value > 0 ? '+' : value < 0 ? '−' : ''}${value.abs()} g';
+  }
+
   bool _actionEnabled(
     _DeliveryAction action,
     int? orderId,
@@ -4471,6 +4531,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     // Kiện nặng hơn khai báo làm đơn nợ phí chênh: chưa trả thì chưa phóng
     // (DRONE_SURCHARGE_UNPAID).
     if (action == _DeliveryAction.launch && !_isPaid(order)) return false;
+    // F1-G15: cân ở trạm lệch so với lúc lấy tại nhà — chờ admin duyệt (DRONE_WEIGHT_MISMATCH_PENDING).
+    if (action == _DeliveryAction.launch && _mismatchPending(order)) return false;
     return _ownsMission(order);
   }
 
@@ -4891,7 +4953,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     // Phần thu thêm ước tính theo bảng giá; server tính lại khi xác nhận.
     int surchargeFor(String text) {
       final actual = int.tryParse(text.trim());
-      if (actual == null || declaredGrams == null) {
+      // Đã cân tại nhà người gửi: phụ phí chốt ở đó, trạm chỉ đối chiếu.
+      if (actual == null || declaredGrams == null || _pickupWeighed(order)) {
         return 0;
       }
       return config.droneWeightSurcharge(
@@ -4902,11 +4965,41 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     }
 
     final noteCtrl = TextEditingController();
+    final operatorNoteCtrl = TextEditingController();
     var parcelMatched = false;
     var payloadSecured = false;
     var compartmentLocked = false;
     var weightInvalid = false;
     var checklistIncomplete = false;
+    // F1-G15 — ảnh lúc gắn kiện lên drone (bắt buộc) và đối chiếu với số cân lúc lấy tại nhà.
+    final loadingPhotos = widget.loadingPhotoController ??
+        PhotoPickerController(
+          maxPhotos: 1,
+          purpose: MediaPurpose.dronePickup,
+          captureLocation: false,
+        );
+    Map<String, dynamic>? uploadedLoadingPhoto;
+    String? photoProblem;
+    var uploading = false;
+    final pickupRaw = order['pickup'];
+    final homePickup = pickupRaw is Map
+        ? Map<String, dynamic>.from(pickupRaw)
+        : const <String, dynamic>{};
+    final homeGrams = _asInt(homePickup['weighedGrams']);
+    final homeAnomalies = [
+      if (homePickup['anomalies'] is List)
+        for (final code in homePickup['anomalies'] as List)
+          dronePickupAnomalyLabel('$code'),
+    ];
+    final homeNote = '${homePickup['technicianNote'] ?? ''}'.trim();
+    final tolerance = config.droneWeightToleranceGrams;
+    // Lệch so với lúc lấy (gram) khi vượt sai số; null = không lệch / chưa cân tại nhà.
+    int? mismatchFor(String text) {
+      final actual = int.tryParse(text.trim());
+      if (actual == null || homeGrams == null) return null;
+      final diff = actual - homeGrams;
+      return diff.abs() > tolerance ? diff : null;
+    }
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -4922,6 +5015,43 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(context.l10n.dtConfirmLoadingIntro),
+                if (homeGrams != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    key: const ValueKey('drone-loading-home-check'),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.lcHomeCheck(droneWeightLabel(homeGrams)),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (homeAnomalies.isNotEmpty)
+                          Text(
+                            context.l10n.lcHomeAnomalies(homeAnomalies.join(', ')),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFFB45309),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        if (homeNote.isNotEmpty)
+                          Text(
+                            context.l10n.lcHomeNote(homeNote),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 TextField(
                   key: const ValueKey('drone-loading-weight'),
@@ -4949,6 +5079,21 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                         ),
                   style: const TextStyle(fontSize: 12, color: Colors.black54),
                 ),
+                if (mismatchFor(weightCtrl.text) case final diff?) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    context.l10n.lcMismatchPreview(
+                      _signedGrams(diff),
+                      '$tolerance g',
+                    ),
+                    key: const ValueKey('drone-loading-mismatch'),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFB91C1C),
+                    ),
+                  ),
+                ],
                 if (surchargeFor(weightCtrl.text) > 0) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -5021,6 +5166,87 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       ),
                     ),
                   ),
+                // F1-G15: ảnh lúc gắn kiện lên drone — bắt buộc.
+                Text(
+                  context.l10n.lcLoadingPhoto,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ListenableBuilder(
+                  listenable: loadingPhotos,
+                  builder: (_, _) => loadingPhotos.isEmpty
+                      ? OutlinedButton.icon(
+                          key: const ValueKey('drone-loading-photo-camera'),
+                          onPressed: uploading
+                              ? null
+                              : () async {
+                                  try {
+                                    await loadingPhotos.pick(ImageSource.camera);
+                                    uploadedLoadingPhoto = null;
+                                    setLocal(() => photoProblem = null);
+                                  } catch (_) {
+                                    setLocal(
+                                      () => photoProblem =
+                                          L10n.current.dtPqCameraFailed,
+                                    );
+                                  }
+                                },
+                          icon: const Icon(Icons.camera_alt_outlined),
+                          label: Text(context.l10n.lcTakeLoadingPhoto),
+                        )
+                      : Row(
+                          children: [
+                            const Icon(
+                              Icons.check_circle,
+                              color: Color(0xFF16A34A),
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                loadingPhotos.photos.first.file.name,
+                                key: const ValueKey('drone-loading-photo-name'),
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: uploading
+                                  ? null
+                                  : () {
+                                      loadingPhotos.clear();
+                                      uploadedLoadingPhoto = null;
+                                    },
+                              child: Text(context.l10n.pcRetakePhoto),
+                            ),
+                          ],
+                        ),
+                ),
+                if (photoProblem != null)
+                  Text(
+                    photoProblem!,
+                    key: const ValueKey('drone-loading-photo-error'),
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const ValueKey('drone-loading-operator-note'),
+                  controller: operatorNoteCtrl,
+                  minLines: 1,
+                  maxLines: 3,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    labelText: context.l10n.lcOperatorNote,
+                    isDense: true,
+                  ),
+                ),
                 TextField(
                   controller: noteCtrl,
                   minLines: 1,
@@ -5035,25 +5261,58 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
+              onPressed: uploading ? null : () => Navigator.pop(ctx, false),
               child: Text(context.l10n.commonClose),
             ),
             FilledButton(
-              onPressed: () {
-                final weight = int.tryParse(weightCtrl.text.trim());
-                final invalidWeight = weight == null || weight <= 0;
-                final incompleteChecklist =
-                    !parcelMatched || !payloadSecured || !compartmentLocked;
-                if (invalidWeight || incompleteChecklist) {
-                  setLocal(() {
-                    weightInvalid = invalidWeight;
-                    checklistIncomplete = incompleteChecklist;
-                  });
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              child: Text(context.l10n.dtConfirmLoaded),
+              key: const ValueKey('drone-loading-confirm'),
+              onPressed: uploading
+                  ? null
+                  : () async {
+                      final weight = int.tryParse(weightCtrl.text.trim());
+                      final invalidWeight = weight == null || weight <= 0;
+                      final incompleteChecklist =
+                          !parcelMatched || !payloadSecured || !compartmentLocked;
+                      final missingPhoto = loadingPhotos.isEmpty;
+                      if (invalidWeight || incompleteChecklist || missingPhoto) {
+                        setLocal(() {
+                          weightInvalid = invalidWeight;
+                          checklistIncomplete = incompleteChecklist;
+                          photoProblem = missingPhoto
+                              ? context.l10n.lcNeedLoadingPhoto
+                              : null;
+                        });
+                        return;
+                      }
+                      setLocal(() {
+                        uploading = true;
+                        photoProblem = null;
+                      });
+                      try {
+                        uploadedLoadingPhoto ??= await widget.loadingPhotoUpload(
+                          loadingPhotos.photos.first.file,
+                        );
+                      } catch (error) {
+                        setLocal(
+                          () => photoProblem = error is MediaUploadException
+                              ? error.message
+                              : L10n.current.lcUploadFailed,
+                        );
+                        return;
+                      } finally {
+                        if (ctx.mounted) setLocal(() => uploading = false);
+                      }
+                      if (ctx.mounted) Navigator.pop(ctx, true);
+                    },
+              child: uploading
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(context.l10n.dtConfirmLoaded),
             ),
           ],
         ),
@@ -5061,13 +5320,17 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     );
 
     if (confirmed == true) {
+      final weight = int.parse(weightCtrl.text.trim());
       await _confirmLoading(
         orderId,
-        payloadWeightGrams: int.parse(weightCtrl.text.trim()),
+        payloadWeightGrams: weight,
         parcelMatched: parcelMatched,
         payloadSecured: payloadSecured,
         compartmentLocked: compartmentLocked,
         note: noteCtrl.text,
+        loadingPhoto: uploadedLoadingPhoto,
+        operatorNote: operatorNoteCtrl.text,
+        weightMismatch: mismatchFor('$weight') != null,
       );
     }
     // showDialog hoàn tất future trước khi animation tháo hẳn route. Trì hoãn
@@ -5075,6 +5338,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       weightCtrl.dispose();
       noteCtrl.dispose();
+      operatorNoteCtrl.dispose();
+      if (widget.loadingPhotoController == null) loadingPhotos.dispose();
     });
   }
 
@@ -5087,6 +5352,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     required bool payloadSecured,
     required bool compartmentLocked,
     required String note,
+    Map<String, dynamic>? loadingPhoto,
+    String? operatorNote,
+    bool weightMismatch = false,
   }) async {
     if (_busyOrders.contains(orderId)) return;
     setState(() => _busyOrders.add(orderId));
@@ -5100,6 +5368,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         compartmentLocked: compartmentLocked,
         note: note,
         idempotencyKey: _idempotencyKey('load', orderId),
+        loadingPhoto: loadingPhoto,
+        operatorNote: operatorNote,
       );
       _idempotencyKeys.remove('load-$orderId');
       // Đổi thẻ sang "Phóng" ngay theo phản hồi server, không chờ lượt tải lại.
@@ -5111,7 +5381,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       // Mã niêm phong do server cấp; không có thì không bịa mã.
       final seal = '${result['sealCode'] ?? ''}'.trim();
       final sealText = seal.isEmpty ? '' : L10n.current.dtSealSuffix(seal);
-      message = surcharge > 0
+      message = weightMismatch
+          ? L10n.current.lcLoadedMismatch(sealText)
+          : surcharge > 0
           ? L10n.current.dtLoadedOverweight(sealText, fmtPrice(surcharge))
           : L10n.current.dtLoadedReady(sealText);
     } catch (e) {
@@ -6506,6 +6778,7 @@ class _PenaltyBadge extends StatelessWidget {
 
 class _MiniPill extends StatelessWidget {
   const _MiniPill({
+    super.key,
     required this.icon,
     required this.text,
     this.color = opsPrimary,

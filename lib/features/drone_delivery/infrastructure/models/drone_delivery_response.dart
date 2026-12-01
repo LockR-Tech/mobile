@@ -185,6 +185,16 @@ class DroneDeliveryResponse {
       pickupPhotoCapturedAt: parseServerDateTime(
         value['pickupPhotoCapturedAt'],
       ),
+      weighedGrams: _asInt(value['weighedGrams']),
+      weighCount: _asInt(value['weighCount']),
+      scalePhotoUrl: _text(value['scalePhotoUrl']),
+      weightSurcharge: _asDouble(value['weightSurcharge']),
+      signerName: _text(value['signerName']),
+      signatureUrl: _text(value['signatureUrl']),
+      anomalies: [
+        if (value['anomalies'] is List)
+          for (final code in value['anomalies'] as List) '$code',
+      ],
     );
   }
 

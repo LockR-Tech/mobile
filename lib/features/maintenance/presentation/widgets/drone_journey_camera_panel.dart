@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
 import 'package:smart_laundry_locker/core/media/widgets/photo_picker_field.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
+import 'package:smart_laundry_locker/core/widgets/mjpeg_view.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/drone_technician_errors.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 
@@ -17,11 +19,32 @@ class DroneJourneyCameraPanel extends StatefulWidget {
     required this.orderId,
     required this.service,
     required this.onIncidentReported,
+    this.loadCamera,
+    this.allowReport = true,
+    this.hideWhenUnavailable = false,
+    this.refreshBefore = const Duration(seconds: 60),
+    this.mjpegClientFactory,
   });
+
+  /// Thay client HTTP đọc luồng MJPEG (widget test).
+  final http.Client Function()? mjpegClientFactory;
+
+  /// Khách: chưa có camera (chưa cấu hình / drone hết bay) thì ẩn cả thẻ thay vì báo lỗi kỹ thuật.
+  final bool hideWhenUnavailable;
 
   final int orderId;
   final LockerOpsService service;
   final Future<void> Function() onIncidentReported;
+
+  /// Xin thông tin camera + link xem; mặc định là API của KTV / admin. Khách dùng
+  /// `LockerOpsService.customerDroneCamera` (F1-G16).
+  final Future<Map<String, dynamic>> Function()? loadCamera;
+
+  /// Nút "Báo rơi kiện" — chỉ đội bay; người gửi / người nhận chỉ xem.
+  final bool allowReport;
+
+  /// Link xem camera có hạn: xin link mới trước lúc hết hạn chừng này.
+  final Duration refreshBefore;
 
   @override
   State<DroneJourneyCameraPanel> createState() =>
@@ -33,6 +56,10 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
   VideoPlayerController? _player;
   String _state = 'CONNECTING';
   String? _error;
+
+  /// Link MJPEG đang phát (đã ký, có hạn) và hẹn giờ xin link mới trước khi hết hạn.
+  String? _mjpegUrl;
+  Timer? _renew;
   // Giữ một Idempotency-Key cho lần báo rơi kiện tới khi server xác nhận: bấm
   // lại sau lỗi mạng không tạo thêm sự cố/phiếu trùng.
   String? _dropIdempotencyKey;
@@ -45,8 +72,39 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
 
   @override
   void dispose() {
+    _renew?.cancel();
     unawaited(_player?.dispose());
     super.dispose();
+  }
+
+  Future<Map<String, dynamic>> _fetch() =>
+      (widget.loadCamera ?? () => widget.service.droneOrderCamera(widget.orderId))();
+
+  /// Hẹn xin link mới trước `streamExpiresAt`; link không có hạn thì thôi.
+  void _scheduleRenew(Map<String, dynamic> camera) {
+    _renew?.cancel();
+    final expiresAt = DateTime.tryParse('${camera['streamExpiresAt'] ?? ''}');
+    if (expiresAt == null) return;
+    var wait = expiresAt.difference(DateTime.now()) - widget.refreshBefore;
+    if (wait < const Duration(seconds: 5)) wait = const Duration(seconds: 5);
+    _renew = Timer(wait, _renewLink);
+  }
+
+  /// Ký lại link khi sắp hết hạn: ảnh cũ vẫn trên màn tới khi luồng mới có ảnh.
+  Future<void> _renewLink() async {
+    try {
+      final camera = await _fetch();
+      if (!mounted) return;
+      final url = camera['streamUrl']?.toString();
+      setState(() {
+        _camera = camera;
+        if (url != null && url.isNotEmpty) _mjpegUrl = url;
+      });
+      _scheduleRenew(camera);
+    } catch (_) {
+      // Mạng chập: thử lại sau ít giây, luồng đang phát vẫn chạy tới khi hết hạn.
+      if (mounted) _renew = Timer(const Duration(seconds: 10), _renewLink);
+    }
   }
 
   Future<void> _load() async {
@@ -55,13 +113,20 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
       _error = null;
     });
     try {
-      final camera = await widget.service.droneOrderCamera(widget.orderId);
+      final camera = await _fetch();
       if (!mounted) return;
       await _player?.dispose();
       _player = null;
+      _mjpegUrl = null;
+      _renew?.cancel();
       final available = camera['integrationAvailable'] == true;
       final url = camera['streamUrl']?.toString();
-      if (available && url != null && url.isNotEmpty) {
+      final mjpeg = '${camera['streamType'] ?? ''}'.toUpperCase() == 'MJPEG';
+      if (available && url != null && url.isNotEmpty && mjpeg) {
+        // F1-G16: camera Pi qua Cloudflare Tunnel — luồng MJPEG, trạng thái LIVE khi có ảnh đầu.
+        _mjpegUrl = url;
+        _scheduleRenew(camera);
+      } else if (available && url != null && url.isNotEmpty) {
         final player = VideoPlayerController.networkUrl(Uri.parse(url));
         _player = player;
         await player.initialize();
@@ -85,6 +150,9 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
   Widget build(BuildContext context) {
     final camera = _camera;
     final player = _player;
+    if (widget.hideWhenUnavailable && (_state == 'UNAVAILABLE' || _state == 'ERROR')) {
+      return const SizedBox.shrink();
+    }
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -117,7 +185,29 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
                 borderRadius: BorderRadius.circular(12),
               ),
               clipBehavior: Clip.antiAlias,
-              child: player != null && player.value.isInitialized
+              child: _mjpegUrl != null
+                  ? SizedBox(
+                      // Khung 4:3 nhưng không cao quá 260 để còn thấy số đo bay bên dưới.
+                      height: 260,
+                      child: MjpegView(
+                        key: const ValueKey('drone-camera-mjpeg'),
+                        url: _mjpegUrl!,
+                        clientFactory: widget.mjpegClientFactory,
+                        onFirstFrame: () {
+                          if (mounted && _state != 'LIVE') {
+                            setState(() => _state = 'LIVE');
+                          }
+                        },
+                        onError: (_) {
+                          // Luồng đứt (hết hạn / mất mạng): xin link mới ngay, ảnh cuối vẫn hiện.
+                          if (!mounted) return;
+                          setState(() => _state = 'RECONNECTING');
+                          _renew?.cancel();
+                          _renew = Timer(const Duration(seconds: 3), _renewLink);
+                        },
+                      ),
+                    )
+                  : player != null && player.value.isInitialized
                   ? AspectRatio(
                       aspectRatio: player.value.aspectRatio,
                       child: VideoPlayer(player),
@@ -189,15 +279,17 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
                 ],
               ),
             ],
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
+            if (widget.allowReport) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFDC2626),
+                ),
+                onPressed: () => _showReportDialog(camera),
+                icon: const Icon(Icons.warning_amber_rounded),
+                label: Text(context.l10n.dtCamReportDrop),
               ),
-              onPressed: () => _showReportDialog(camera),
-              icon: const Icon(Icons.warning_amber_rounded),
-              label: Text(context.l10n.dtCamReportDrop),
-            ),
+            ],
           ],
         ),
       ),

@@ -25986,6 +25986,420 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lưu QR & hướng dẫn quét'**
   String get bankSaveQrGuide;
+
+  /// No description provided for @pcTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm hàng tại nhà người gửi'**
+  String get pcTitle;
+
+  /// No description provided for @pcIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Làm lần lượt: cân kiện → (người gửi trả phụ phí nếu nặng hơn khai báo) → kiểm hàng → người giao ký → nhập mã lấy hàng.'**
+  String get pcIntro;
+
+  /// No description provided for @pcStepWeigh.
+  ///
+  /// In vi, this message translates to:
+  /// **'1. Cân kiện'**
+  String get pcStepWeigh;
+
+  /// No description provided for @pcWeighHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt kiện lên cân, chụp ảnh thấy rõ kiện và số trên cân, rồi nhập số gram.'**
+  String get pcWeighHint;
+
+  /// No description provided for @pcWeightGrams.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số trên cân (gram)'**
+  String get pcWeightGrams;
+
+  /// No description provided for @pcWeightInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập số gram lớn hơn 0'**
+  String get pcWeightInvalid;
+
+  /// No description provided for @pcScalePhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ảnh kiện trên cân'**
+  String get pcScalePhoto;
+
+  /// No description provided for @pcRetakePhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp lại'**
+  String get pcRetakePhoto;
+
+  /// No description provided for @pcNeedScalePhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần ảnh kiện trên cân'**
+  String get pcNeedScalePhoto;
+
+  /// No description provided for @pcScaleUploadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được ảnh kiện trên cân. Thử lại.'**
+  String get pcScaleUploadFailed;
+
+  /// No description provided for @pcWeigh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu số cân'**
+  String get pcWeigh;
+
+  /// No description provided for @pcWeighedDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lưu số cân'**
+  String get pcWeighedDone;
+
+  /// No description provided for @pcWeighed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cân {weight} (khai báo {declared}) · lần {count}'**
+  String pcWeighed(String weight, String declared, String count);
+
+  /// No description provided for @pcWithinTolerance.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đúng khai báo — không phụ phí.'**
+  String get pcWithinTolerance;
+
+  /// No description provided for @pcSurchargeDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nặng hơn khai báo: phụ phí {amount}. Người gửi trả bằng QR trên app Lock.R của họ — màn này tự cập nhật khi đã trả.'**
+  String pcSurchargeDue(String amount);
+
+  /// No description provided for @pcSurchargePaid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người gửi đã trả phụ phí {amount}.'**
+  String pcSurchargePaid(String amount);
+
+  /// No description provided for @pcWaitingPayment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ người gửi trả…'**
+  String get pcWaitingPayment;
+
+  /// No description provided for @pcSenderRemovesItems.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người gửi bớt hàng — cân lại'**
+  String get pcSenderRemovesItems;
+
+  /// No description provided for @pcSenderDeclines.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người gửi không đồng ý trả'**
+  String get pcSenderDeclines;
+
+  /// No description provided for @pcDeclineTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người gửi không đồng ý phụ phí?'**
+  String get pcDeclineTitle;
+
+  /// No description provided for @pcDeclineBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không nhận kiện. Đơn {code} đóng \"giao không hoàn tất\" và người gửi được hoàn toàn bộ tiền đã trả. Không hoàn tác được.'**
+  String pcDeclineBody(String code);
+
+  /// No description provided for @pcDeclineDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đóng đơn · người gửi được hoàn tiền'**
+  String get pcDeclineDone;
+
+  /// No description provided for @pcStepInspect.
+  ///
+  /// In vi, this message translates to:
+  /// **'2. Kiểm hàng'**
+  String get pcStepInspect;
+
+  /// No description provided for @pcAnomaliesHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đánh dấu điểm bất thường (nếu có):'**
+  String get pcAnomaliesHint;
+
+  /// No description provided for @pcAnomalyBoxDented.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hộp móp sẵn'**
+  String get pcAnomalyBoxDented;
+
+  /// No description provided for @pcAnomalyBoxTorn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hộp rách sẵn'**
+  String get pcAnomalyBoxTorn;
+
+  /// No description provided for @pcAnomalyWet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiện bị ướt'**
+  String get pcAnomalyWet;
+
+  /// No description provided for @pcAnomalyPoorPackaging.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng gói sơ sài'**
+  String get pcAnomalyPoorPackaging;
+
+  /// No description provided for @pcAnomalyNotInspected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người gửi không cho kiểm hàng'**
+  String get pcAnomalyNotInspected;
+
+  /// No description provided for @pcAnomalyOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khác'**
+  String get pcAnomalyOther;
+
+  /// No description provided for @pcNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú (bắt buộc khi chọn \"Khác\")'**
+  String get pcNote;
+
+  /// No description provided for @pcNeedNoteForOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi rõ điểm bất thường \"Khác\"'**
+  String get pcNeedNoteForOther;
+
+  /// No description provided for @pcStepSign.
+  ///
+  /// In vi, this message translates to:
+  /// **'3. Người giao kiện ký xác nhận'**
+  String get pcStepSign;
+
+  /// No description provided for @pcSignerName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Họ tên người ký'**
+  String get pcSignerName;
+
+  /// No description provided for @pcNeedSignerName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập họ tên người ký'**
+  String get pcNeedSignerName;
+
+  /// No description provided for @pcSignHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người giao kiện ký vào khung dưới đây.'**
+  String get pcSignHere;
+
+  /// No description provided for @pcClearSignature.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ký lại'**
+  String get pcClearSignature;
+
+  /// No description provided for @pcNeedSignature.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần chữ ký của người giao kiện'**
+  String get pcNeedSignature;
+
+  /// No description provided for @pcSignatureUploadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được chữ ký lên. Thử lại.'**
+  String get pcSignatureUploadFailed;
+
+  /// No description provided for @pcStepCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'4. Mã lấy hàng'**
+  String get pcStepCode;
+
+  /// No description provided for @pcFinishWeighFirst.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cân kiện và chờ người gửi trả phụ phí (nếu có) rồi mới nhận kiện.'**
+  String get pcFinishWeighFirst;
+
+  /// No description provided for @pcSummaryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm hàng lúc lấy'**
+  String get pcSummaryTitle;
+
+  /// No description provided for @pcSummaryWeight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cân tại nhà: {weight} (khai báo {declared})'**
+  String pcSummaryWeight(String weight, String declared);
+
+  /// No description provided for @pcSummarySurcharge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phụ phí cân lệch: {amount}'**
+  String pcSummarySurcharge(String amount);
+
+  /// No description provided for @pcSummarySigner.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người giao ký: {name}'**
+  String pcSummarySigner(String name);
+
+  /// No description provided for @pcSummaryAnomalies.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bất thường: {list}'**
+  String pcSummaryAnomalies(String list);
+
+  /// No description provided for @pcSummaryNoAnomalies.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có điểm bất thường'**
+  String get pcSummaryNoAnomalies;
+
+  /// No description provided for @pcScalePhotoLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh trên cân'**
+  String get pcScalePhotoLabel;
+
+  /// No description provided for @pcSignatureLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chữ ký'**
+  String get pcSignatureLabel;
+
+  /// No description provided for @ddPickupSurchargeSender.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên đang ở chỗ bạn. Trả thêm {amount} để kỹ thuật viên nhận kiện, hoặc bớt hàng để cân lại. Không đồng ý thì đơn đóng và bạn được hoàn toàn bộ tiền đã trả.'**
+  String ddPickupSurchargeSender(String amount);
+
+  /// No description provided for @ddPickupSurchargeReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ người gửi trả thêm {amount} để kỹ thuật viên nhận kiện.'**
+  String ddPickupSurchargeReceiver(String amount);
+
+  /// No description provided for @ddPickupSurchargeOperator.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ người gửi trả thêm {amount} rồi mới nhận kiện.'**
+  String ddPickupSurchargeOperator(String amount);
+
+  /// No description provided for @dtDeclinePickupSurchargeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đồng ý phụ phí?'**
+  String get dtDeclinePickupSurchargeTitle;
+
+  /// No description provided for @dtDeclinePickupSurchargeBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên sẽ không nhận kiện và đơn {code} đóng lại (giao không hoàn tất). Toàn bộ tiền bạn đã trả được ghi yêu cầu hoàn. Không hoàn tác được.'**
+  String dtDeclinePickupSurchargeBody(String code);
+
+  /// No description provided for @dtDeclinePickupSurchargeConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đồng ý, đóng đơn'**
+  String get dtDeclinePickupSurchargeConfirm;
+
+  /// No description provided for @dtDeclinePickupSurchargeDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đóng đơn. Tiền bạn đã trả sẽ được hoàn.'**
+  String get dtDeclinePickupSurchargeDone;
+
+  /// No description provided for @lcHomeCheck.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lúc lấy tại nhà: cân {weight}'**
+  String lcHomeCheck(String weight);
+
+  /// No description provided for @lcHomeAnomalies.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bất thường lúc lấy: {list}'**
+  String lcHomeAnomalies(String list);
+
+  /// No description provided for @lcHomeNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú lúc lấy: {note}'**
+  String lcHomeNote(String note);
+
+  /// No description provided for @lcMismatchPreview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệch {diff} so với lúc lấy (quá sai số {tolerance}) — sau khi nạp sẽ chờ admin duyệt mới được phóng.'**
+  String lcMismatchPreview(String diff, String tolerance);
+
+  /// No description provided for @lcLoadingPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh lúc gắn kiện lên drone'**
+  String get lcLoadingPhoto;
+
+  /// No description provided for @lcTakeLoadingPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ảnh nạp kiện'**
+  String get lcTakeLoadingPhoto;
+
+  /// No description provided for @lcNeedLoadingPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần chụp ảnh lúc gắn kiện lên drone'**
+  String get lcNeedLoadingPhoto;
+
+  /// No description provided for @lcUploadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được ảnh nạp kiện. Thử lại.'**
+  String get lcUploadFailed;
+
+  /// No description provided for @lcOperatorNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý cho người vận hành (nếu có)'**
+  String get lcOperatorNote;
+
+  /// No description provided for @lcLoadedMismatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nạp kiện{seal}. Cân ở trạm lệch so với lúc lấy — chờ admin duyệt mới được phóng.'**
+  String lcLoadedMismatch(String seal);
+
+  /// No description provided for @lcMismatchPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cân ở trạm lệch {diff} so với lúc lấy — chờ admin duyệt mới được phóng.'**
+  String lcMismatchPending(String diff);
+
+  /// No description provided for @lcMismatchApproved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Admin đã duyệt cân lệch {diff} — được phóng.'**
+  String lcMismatchApproved(String diff);
+
+  /// No description provided for @lcOperatorNoteLine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu ý vận hành: {note}'**
+  String lcOperatorNoteLine(String note);
 }
 
 class _AppLocalizationsDelegate

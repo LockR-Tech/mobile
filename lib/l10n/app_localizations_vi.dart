@@ -15284,4 +15284,255 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get bankSaveQrGuide => 'Lưu QR & hướng dẫn quét';
+
+  @override
+  String get pcTitle => 'Kiểm hàng tại nhà người gửi';
+
+  @override
+  String get pcIntro =>
+      'Làm lần lượt: cân kiện → (người gửi trả phụ phí nếu nặng hơn khai báo) → kiểm hàng → người giao ký → nhập mã lấy hàng.';
+
+  @override
+  String get pcStepWeigh => '1. Cân kiện';
+
+  @override
+  String get pcWeighHint =>
+      'Đặt kiện lên cân, chụp ảnh thấy rõ kiện và số trên cân, rồi nhập số gram.';
+
+  @override
+  String get pcWeightGrams => 'Số trên cân (gram)';
+
+  @override
+  String get pcWeightInvalid => 'Nhập số gram lớn hơn 0';
+
+  @override
+  String get pcScalePhoto => 'Chụp ảnh kiện trên cân';
+
+  @override
+  String get pcRetakePhoto => 'Chụp lại';
+
+  @override
+  String get pcNeedScalePhoto => 'Cần ảnh kiện trên cân';
+
+  @override
+  String get pcScaleUploadFailed => 'Chưa tải được ảnh kiện trên cân. Thử lại.';
+
+  @override
+  String get pcWeigh => 'Lưu số cân';
+
+  @override
+  String get pcWeighedDone => 'Đã lưu số cân';
+
+  @override
+  String pcWeighed(String weight, String declared, String count) {
+    return 'Đã cân $weight (khai báo $declared) · lần $count';
+  }
+
+  @override
+  String get pcWithinTolerance => 'Đúng khai báo — không phụ phí.';
+
+  @override
+  String pcSurchargeDue(String amount) {
+    return 'Nặng hơn khai báo: phụ phí $amount. Người gửi trả bằng QR trên app Lock.R của họ — màn này tự cập nhật khi đã trả.';
+  }
+
+  @override
+  String pcSurchargePaid(String amount) {
+    return 'Người gửi đã trả phụ phí $amount.';
+  }
+
+  @override
+  String get pcWaitingPayment => 'Đang chờ người gửi trả…';
+
+  @override
+  String get pcSenderRemovesItems => 'Người gửi bớt hàng — cân lại';
+
+  @override
+  String get pcSenderDeclines => 'Người gửi không đồng ý trả';
+
+  @override
+  String get pcDeclineTitle => 'Người gửi không đồng ý phụ phí?';
+
+  @override
+  String pcDeclineBody(String code) {
+    return 'Bạn không nhận kiện. Đơn $code đóng \"giao không hoàn tất\" và người gửi được hoàn toàn bộ tiền đã trả. Không hoàn tác được.';
+  }
+
+  @override
+  String get pcDeclineDone => 'Đã đóng đơn · người gửi được hoàn tiền';
+
+  @override
+  String get pcStepInspect => '2. Kiểm hàng';
+
+  @override
+  String get pcAnomaliesHint => 'Đánh dấu điểm bất thường (nếu có):';
+
+  @override
+  String get pcAnomalyBoxDented => 'Hộp móp sẵn';
+
+  @override
+  String get pcAnomalyBoxTorn => 'Hộp rách sẵn';
+
+  @override
+  String get pcAnomalyWet => 'Kiện bị ướt';
+
+  @override
+  String get pcAnomalyPoorPackaging => 'Đóng gói sơ sài';
+
+  @override
+  String get pcAnomalyNotInspected => 'Người gửi không cho kiểm hàng';
+
+  @override
+  String get pcAnomalyOther => 'Khác';
+
+  @override
+  String get pcNote => 'Ghi chú (bắt buộc khi chọn \"Khác\")';
+
+  @override
+  String get pcNeedNoteForOther => 'Ghi rõ điểm bất thường \"Khác\"';
+
+  @override
+  String get pcStepSign => '3. Người giao kiện ký xác nhận';
+
+  @override
+  String get pcSignerName => 'Họ tên người ký';
+
+  @override
+  String get pcNeedSignerName => 'Nhập họ tên người ký';
+
+  @override
+  String get pcSignHere => 'Người giao kiện ký vào khung dưới đây.';
+
+  @override
+  String get pcClearSignature => 'Ký lại';
+
+  @override
+  String get pcNeedSignature => 'Cần chữ ký của người giao kiện';
+
+  @override
+  String get pcSignatureUploadFailed => 'Chưa tải được chữ ký lên. Thử lại.';
+
+  @override
+  String get pcStepCode => '4. Mã lấy hàng';
+
+  @override
+  String get pcFinishWeighFirst =>
+      'Cân kiện và chờ người gửi trả phụ phí (nếu có) rồi mới nhận kiện.';
+
+  @override
+  String get pcSummaryTitle => 'Kiểm hàng lúc lấy';
+
+  @override
+  String pcSummaryWeight(String weight, String declared) {
+    return 'Cân tại nhà: $weight (khai báo $declared)';
+  }
+
+  @override
+  String pcSummarySurcharge(String amount) {
+    return 'Phụ phí cân lệch: $amount';
+  }
+
+  @override
+  String pcSummarySigner(String name) {
+    return 'Người giao ký: $name';
+  }
+
+  @override
+  String pcSummaryAnomalies(String list) {
+    return 'Bất thường: $list';
+  }
+
+  @override
+  String get pcSummaryNoAnomalies => 'Không có điểm bất thường';
+
+  @override
+  String get pcScalePhotoLabel => 'Ảnh trên cân';
+
+  @override
+  String get pcSignatureLabel => 'Chữ ký';
+
+  @override
+  String ddPickupSurchargeSender(String amount) {
+    return 'Kỹ thuật viên đang ở chỗ bạn. Trả thêm $amount để kỹ thuật viên nhận kiện, hoặc bớt hàng để cân lại. Không đồng ý thì đơn đóng và bạn được hoàn toàn bộ tiền đã trả.';
+  }
+
+  @override
+  String ddPickupSurchargeReceiver(String amount) {
+    return 'Đang chờ người gửi trả thêm $amount để kỹ thuật viên nhận kiện.';
+  }
+
+  @override
+  String ddPickupSurchargeOperator(String amount) {
+    return 'Chờ người gửi trả thêm $amount rồi mới nhận kiện.';
+  }
+
+  @override
+  String get dtDeclinePickupSurchargeTitle => 'Không đồng ý phụ phí?';
+
+  @override
+  String dtDeclinePickupSurchargeBody(String code) {
+    return 'Kỹ thuật viên sẽ không nhận kiện và đơn $code đóng lại (giao không hoàn tất). Toàn bộ tiền bạn đã trả được ghi yêu cầu hoàn. Không hoàn tác được.';
+  }
+
+  @override
+  String get dtDeclinePickupSurchargeConfirm => 'Không đồng ý, đóng đơn';
+
+  @override
+  String get dtDeclinePickupSurchargeDone =>
+      'Đã đóng đơn. Tiền bạn đã trả sẽ được hoàn.';
+
+  @override
+  String lcHomeCheck(String weight) {
+    return 'Lúc lấy tại nhà: cân $weight';
+  }
+
+  @override
+  String lcHomeAnomalies(String list) {
+    return 'Bất thường lúc lấy: $list';
+  }
+
+  @override
+  String lcHomeNote(String note) {
+    return 'Ghi chú lúc lấy: $note';
+  }
+
+  @override
+  String lcMismatchPreview(String diff, String tolerance) {
+    return 'Lệch $diff so với lúc lấy (quá sai số $tolerance) — sau khi nạp sẽ chờ admin duyệt mới được phóng.';
+  }
+
+  @override
+  String get lcLoadingPhoto => 'Ảnh lúc gắn kiện lên drone';
+
+  @override
+  String get lcTakeLoadingPhoto => 'Chụp ảnh nạp kiện';
+
+  @override
+  String get lcNeedLoadingPhoto => 'Cần chụp ảnh lúc gắn kiện lên drone';
+
+  @override
+  String get lcUploadFailed => 'Chưa tải được ảnh nạp kiện. Thử lại.';
+
+  @override
+  String get lcOperatorNote => 'Lưu ý cho người vận hành (nếu có)';
+
+  @override
+  String lcLoadedMismatch(String seal) {
+    return 'Đã nạp kiện$seal. Cân ở trạm lệch so với lúc lấy — chờ admin duyệt mới được phóng.';
+  }
+
+  @override
+  String lcMismatchPending(String diff) {
+    return 'Cân ở trạm lệch $diff so với lúc lấy — chờ admin duyệt mới được phóng.';
+  }
+
+  @override
+  String lcMismatchApproved(String diff) {
+    return 'Admin đã duyệt cân lệch $diff — được phóng.';
+  }
+
+  @override
+  String lcOperatorNoteLine(String note) {
+    return 'Lưu ý vận hành: $note';
+  }
 }

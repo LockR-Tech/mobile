@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/config/business_config.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:smart_laundry_locker/core/media/media_upload.dart';
+import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
+import 'dart:typed_data';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/maintenance_home_page.dart';
@@ -328,6 +332,11 @@ class _FakeMaintenanceService extends LockerOpsService {
     };
   }
 
+  /// Trường thêm cho đơn 23 (vd. kết quả cân tại nhà — F1-G15).
+  Map<String, dynamic> order23Extra = const {};
+  Map<String, dynamic>? loadedPhoto;
+  String? loadedOperatorNote;
+
   @override
   Future<List<Map<String, dynamic>>> droneOrderQueue({
     String? deliveryStage,
@@ -367,6 +376,7 @@ class _FakeMaintenanceService extends LockerOpsService {
         'expectedWeightGrams': 1450,
         'paymentStatus': 'PAID',
         'totalPrice': 27000,
+        ...order23Extra,
       },
       ...extraQueue,
     ];
@@ -407,10 +417,14 @@ class _FakeMaintenanceService extends LockerOpsService {
     required bool compartmentLocked,
     String? note,
     required String idempotencyKey,
+    Map<String, dynamic>? loadingPhoto,
+    String? operatorNote,
   }) async {
     loadedOrderId = orderId;
     loadedWeightGrams = payloadWeightGrams;
     loadedSealCode = sealCode;
+    loadedPhoto = loadingPhoto;
+    loadedOperatorNote = operatorNote;
     return {
       'orderId': orderId,
       'missionId': 303,
@@ -462,6 +476,16 @@ void _setPhoneViewport(WidgetTester tester) {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 }
+
+/// Ảnh nạp kiện đã "chụp" sẵn và hàm tải giả (F1-G15: ảnh nạp là bắt buộc).
+PhotoPickerController _loadingPhoto() => PhotoPickerController(
+  maxPhotos: 1,
+  purpose: MediaPurpose.dronePickup,
+  captureLocation: false,
+)..addFiles([XFile.fromData(Uint8List(4), name: 'nap-kien.jpg', path: 'nap-kien.jpg')]);
+
+Future<Map<String, dynamic>> _fakeUpload(XFile file, {bool compress = true}) async =>
+    {'publicId': 'lockr/drone-pickups/${file.name}', 'version': 1, 'signature': 's', 'format': 'jpg'};
 
 void main() {
   setUp(() {
@@ -634,7 +658,11 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (context, state) => MaintenanceHomePage(service: service),
+          builder: (context, state) => MaintenanceHomePage(
+            service: service,
+            loadingPhotoController: _loadingPhoto(),
+            loadingPhotoUpload: _fakeUpload,
+          ),
         ),
       ],
     );
@@ -677,6 +705,10 @@ void main() {
 
     expect(service.loadedOrderId, equals(23));
     expect(service.loadedWeightGrams, equals(1450));
+    expect(
+      service.loadedPhoto?['publicId'],
+      equals('lockr/drone-pickups/nap-kien.jpg'),
+    );
     // App không tự sinh mã niêm phong; hiện mã server trả về.
     expect(service.loadedSealCode, isNull);
     expect(find.textContaining('NP-261010-SRVSEA'), findsOneWidget);
@@ -705,7 +737,11 @@ void main() {
         routes: [
           GoRoute(
             path: '/',
-            builder: (context, state) => MaintenanceHomePage(service: service),
+            builder: (context, state) => MaintenanceHomePage(
+              service: service,
+              loadingPhotoController: _loadingPhoto(),
+              loadingPhotoUpload: _fakeUpload,
+            ),
           ),
         ],
       );
@@ -779,8 +815,155 @@ void main() {
       find.byKey(const ValueKey('drone-loading-checklist-error')),
       findsOneWidget,
     );
+    expect(find.text('Cần chụp ảnh lúc gắn kiện lên drone'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
     expect(service.loadedOrderId, isNull);
+  });
+
+  testWidgets(
+    'đơn đã cân tại nhà: hiện số cân lúc lấy, không tính phụ phí ở trạm, báo trước cân lệch',
+    (tester) async {
+      _setPhoneViewport(tester);
+      final service = _FakeMaintenanceService()
+        ..order23Extra = {
+          'pickup': {
+            'status': 'PICKED_UP',
+            'weighedGrams': 1600,
+            'anomalies': ['BOX_DENTED'],
+            'technicianNote': 'Góc hộp móp',
+          },
+        };
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MaintenanceHomePage(
+              service: service,
+              loadingPhotoController: _loadingPhoto(),
+              loadingPhotoUpload: _fakeUpload,
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xác nhận nạp'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lúc lấy tại nhà: cân 1600 g (1,60 kg)'), findsOneWidget);
+      expect(find.text('Bất thường lúc lấy: Hộp móp sẵn'), findsOneWidget);
+      expect(find.text('Ghi chú lúc lấy: Góc hộp móp'), findsOneWidget);
+
+      // Khai 1450 g, cân ở trạm 1630 g: trong sai số so với lúc lấy (1600 g), không phụ phí.
+      await tester.enterText(
+        find.byKey(const ValueKey('drone-loading-weight')),
+        '1630',
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('drone-loading-surcharge')), findsNothing);
+      expect(find.byKey(const ValueKey('drone-loading-mismatch')), findsNothing);
+
+      // Lệch +300 g so với lúc lấy: báo trước sẽ chờ admin duyệt.
+      await tester.enterText(
+        find.byKey(const ValueKey('drone-loading-weight')),
+        '1900',
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('drone-loading-surcharge')), findsNothing);
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('drone-loading-mismatch')))
+            .data,
+        contains('+300 g'),
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey('drone-loading-operator-note')),
+        'Hàng dễ vỡ, gắn nhẹ tay',
+      );
+      for (final checkbox in find.byType(Checkbox).evaluate()) {
+        await tester.tap(find.byWidget(checkbox.widget));
+        await tester.pump();
+      }
+      await tester.tap(find.byKey(const ValueKey('drone-loading-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(service.loadedWeightGrams, 1900);
+      expect(service.loadedOperatorNote, 'Hàng dễ vỡ, gắn nhẹ tay');
+      expect(find.textContaining('chờ admin duyệt mới được phóng'), findsOneWidget);
+    },
+  );
+
+  testWidgets('cân lệch chờ admin duyệt: khoá nút Phóng và hiện lý do', (
+    tester,
+  ) async {
+    _setPhoneViewport(tester);
+    final service = _FakeMaintenanceService()
+      ..extraQueue = [
+        {
+          'orderId': 24,
+          'deliveryStage': 'ACCEPTED',
+          'missionStatus': 'READY_TO_LAUNCH',
+          'assignedByUserId': 99,
+          'droneCode': 'DRONE-11',
+          'destinationLockerId': 5,
+          'reservedBoxId': 9004,
+          'paymentStatus': 'PAID',
+          'loadingCheck': {
+            'weightMismatchGrams': 300,
+            'weightMismatchPending': true,
+            'operatorNote': 'Hàng dễ vỡ',
+          },
+        },
+      ];
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => MaintenanceHomePage(service: service),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    final pill = find.byKey(const ValueKey('drone-weight-mismatch-24'));
+    await tester.ensureVisible(pill);
+    expect(
+      find.descendant(
+        of: pill,
+        matching: find.textContaining('chờ admin duyệt mới được phóng'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Lưu ý vận hành: Hàng dễ vỡ'), findsOneWidget);
+    int lockedLaunches() => tester
+        .widgetList<ButtonStyleButton>(
+          find.ancestor(
+            of: find.text('Phóng'),
+            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+          ),
+        )
+        .where((b) => b.onPressed == null)
+        .length;
+    final lockedWhilePending = lockedLaunches();
+
+    // Admin đã duyệt: đơn 24 phóng được, nhãn đổi sang "đã duyệt".
+    service.extraQueue = [
+      {
+        ...service.extraQueue.first,
+        'loadingCheck': {
+          'weightMismatchGrams': 300,
+          'weightMismatchPending': false,
+        },
+      },
+    ];
+    AppEventBus.instance.emit(const ReportUpdatedEvent());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('đã duyệt cân lệch +300 g'), findsOneWidget);
+    expect(lockedLaunches(), lockedWhilePending - 1);
   });
 
   testWidgets('deep link mở đúng tab và phiếu sự cố được nhắc tới', (
