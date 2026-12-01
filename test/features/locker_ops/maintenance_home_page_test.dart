@@ -284,7 +284,17 @@ class _FakeMaintenanceService extends LockerOpsService {
     String? status,
   }) async {
     requestedScheduleTarget = target;
-    if (customSchedules != null) return customSchedules!;
+    if (customSchedules != null) {
+      // Giống server khi `mine=true`: lịch KTV 99 đang phụ trách + lịch KTV 99 từng làm trước khi bị
+      // chuyển cho KTV khác (`hasOwnLog`, khoá chỉ dùng trong test). App không tự lọc lại nữa.
+      if (!mine) return customSchedules!;
+      return customSchedules!
+          .where(
+            (s) =>
+                '${s['assignedTechnicianId']}' == '99' || s['hasOwnLog'] == true,
+          )
+          .toList();
+    }
     return const [
       {
         'id': 71,
