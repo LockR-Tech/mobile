@@ -124,4 +124,18 @@ void main() {
       expect(installation.displayName, '#2');
     });
   });
+
+  test('hồ sơ bị huỷ mang lý do admin ghi (F3-G19)', () {
+    final cancelled = Installation.fromJson({
+      'id': 9,
+      'lockerId': 7,
+      'status': 'CANCELLED',
+      'cancelReason': 'Mặt bằng chưa bàn giao',
+      'cancelledAt': '2026-12-01T03:00:00',
+    });
+    expect(cancelled.status, InstallationStatus.cancelled);
+    expect(cancelled.cancelReason, 'Mặt bằng chưa bàn giao');
+    expect(cancelled.cancelledAt, isNotNull);
+    expect(Installation.fromJson({'id': 1, 'lockerId': 2, 'status': 'CANCELLED'}).cancelReason, isNull);
+  });
 }

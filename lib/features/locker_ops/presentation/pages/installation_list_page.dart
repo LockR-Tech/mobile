@@ -208,6 +208,11 @@ class _InstallationCard extends StatelessWidget {
                 Text(l10n.instReturnedReason(installation.returnReason!),
                     style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309))),
               ],
+              if (installation.cancelReason != null && installation.status == InstallationStatus.cancelled) ...[
+                const SizedBox(height: 8),
+                Text(l10n.instCancelledReason(installation.cancelReason!),
+                    style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+              ],
             ],
           ),
         ),

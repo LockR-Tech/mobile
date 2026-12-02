@@ -18,6 +18,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/tech
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/complete_inspection_sheet.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_picker.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_cabinet_tools_sheet.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_detail_modal_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
@@ -6480,6 +6481,26 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                           myUserId: _myUserId,
                         )),
                         const SizedBox(height: 16),
+                      ],
+
+                      // F3-G19: KTV đang giữ phiếu dùng lệnh an toàn + xem nhật ký điều khiển / IoT của tủ.
+                      if (status == 'IN_PROGRESS' &&
+                          assignedToMe &&
+                          '${r['category'] ?? ''}'.toUpperCase() != 'DRONE' &&
+                          _asInt(r['lockerId']) != null) ...[
+                        TourAnchor('tech-report-cabinet-tools', child: OpsSheetAction(
+                          icon: Icons.tune,
+                          label: context.l10n.techCabToolsOpen,
+                          onTap: () => showLockerCabinetToolsSheet(
+                            context,
+                            service: _service,
+                            lockerId: _asInt(r['lockerId'])!,
+                            lockerName: '${r['lockerName'] ?? ''}',
+                            boxId: _asInt(r['boxId']),
+                            boxNumber: r['boxNumber'],
+                          ),
+                        )),
+                        const SizedBox(height: 6),
                       ],
 
                       // Nhật ký & Lịch sử xử lý KTV (được chuyển từ hình 3 sang)

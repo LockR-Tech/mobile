@@ -32,6 +32,8 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/tech
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_session.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/complete_inspection_sheet.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/drone_station_pause_dialog.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/drone_tech_history.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_detail_modal_sheet.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/technician_profile_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/technician_shift_card.dart';
@@ -2032,6 +2034,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               load: _service.droneLockerWeather,
               onLoaded: _onStationWeather,
               refreshKey: _loadGeneration,
+              loadMyStations: _service.myDroneStations,
+              onPauseStation: _pauseStationFlow,
             ),
           ),
           DronePickupQueue(
@@ -2340,6 +2344,14 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             ),
             const SizedBox(width: 8),
           ],
+          // Đơn đã xong không nằm trong hàng đợi: mở danh sách riêng (F3-G19).
+          TourAnchor('drone-dispatch-history', child: ActionChip(
+            key: const ValueKey('drone-dispatch-history'),
+            avatar: const Icon(Icons.history, size: 16, color: opsPrimary),
+            label: Text(context.l10n.dtOrderHistory),
+            labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: opsPrimary),
+            onPressed: _showOrderHistory,
+          )),
         ],
       ),
     );
@@ -4491,6 +4503,69 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     );
   }
 
+  /// Đơn đã xong mà KTV từng phụ trách (F3-G19); bấm một đơn mở chi tiết như hàng đợi.
+  Future<void> _showOrderHistory() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: const Color(0xFFF6F8FB),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .88,
+        maxChildSize: .96,
+        builder: (ctx, controller) => DroneOrderHistorySheet(
+          load: (page) => _service.droneOrderHistory(page: page),
+          onOpenOrder: _showDeliveryDetail,
+          scrollController: controller,
+        ),
+      ),
+    );
+  }
+
+  /// Lịch sử chuyến bay của drone mình phụ trách (F3-G19).
+  Future<void> _droneFlightHistorySheet(Map<String, dynamic> drone) async {
+    final droneId = _asInt(drone['id']);
+    if (droneId == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: const Color(0xFFF6F8FB),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .88,
+        maxChildSize: .96,
+        builder: (ctx, controller) => DroneFlightHistorySheet(
+          droneLabel: '${drone['code'] ?? '#$droneId'}',
+          load: (page) => _service.droneFlightHistory(droneId, page: page),
+          onOpenOrder: _showDeliveryDetail,
+          scrollController: controller,
+        ),
+      ),
+    );
+  }
+
+  /// KTV tạm dừng bay ở trạm mình đang trực (F3-G19) — chỉ dừng, admin mở lại.
+  Future<bool> _pauseStationFlow(Map<String, dynamic> locker) async {
+    final lockerId = _asInt(locker['lockerId']);
+    if (lockerId == null) return false;
+    final name = '${locker['name'] ?? locker['code'] ?? '#$lockerId'}';
+    final paused = await showDroneStationPauseDialog(
+      context,
+      stationName: name,
+      submit: (reason, note) =>
+          _service.suspendDroneStation(lockerId, reason: reason, note: note),
+    );
+    if (paused && mounted) {
+      _showSnack(context.l10n.dtStationPaused);
+      unawaited(_load());
+    }
+    return paused;
+  }
+
   void _onStationWeather(List<Map<String, dynamic>> lockers) {
     final grounded = <int, String>{};
     for (final locker in lockers) {
@@ -5911,6 +5986,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     () => _updateDroneBatteryFlow(drone),
                     (w) => TourAnchor('drone-actions-battery', child: w),
                   ),
+                  tile(
+                    Icons.history,
+                    context.l10n.dtFlightHistory,
+                    opsPrimary,
+                    () => _droneFlightHistorySheet(drone),
+                    (w) => TourAnchor('drone-actions-flights', child: w),
+                  ),
                 ],
                 tile(
                   Icons.history_edu_outlined,
@@ -6673,6 +6755,11 @@ class _DroneOrderDetailSheetState extends State<_DroneOrderDetailSheet> {
             const SizedBox(height: 14),
           ],
           DroneDeliveryDetail(status: status, forOperator: true),
+          const SizedBox(height: 14),
+          TourAnchor('drone-order-detail-comm-logs', child: DroneCommLogSection(
+            orderId: widget.orderId,
+            load: (id) => widget.service.droneOrderCommLogs(id),
+          )),
         ] else if (_error != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 32),

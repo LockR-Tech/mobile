@@ -15576,4 +15576,256 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get dbBackToEditUnpaid =>
       'Chưa hoàn tất thanh toán. Đơn tạm đã được hủy để bạn chỉnh sửa lại thông tin.';
+
+  @override
+  String instCancelledReason(Object reason) {
+    return 'Admin đã huỷ hồ sơ: $reason';
+  }
+
+  @override
+  String get techCabToolsOpen => 'Điều khiển & nhật ký tủ';
+
+  @override
+  String get techCabToolsSubtitle =>
+      'Nắp về gốc, dừng nắp, mở thử ô; xem nhật ký điều khiển và IoT';
+
+  @override
+  String get techCabToolsHint =>
+      'Lệnh an toàn khi đang sửa tủ. Chỉnh thông số nắp và cấu hình phần cứng do quản trị viên làm trên web.';
+
+  @override
+  String get techCabSafeCommands => 'Lệnh an toàn';
+
+  @override
+  String get techCabLidHome => 'Nắp về gốc';
+
+  @override
+  String get techCabLidStop => 'Dừng nắp';
+
+  @override
+  String get techCabTestOpen => 'Mở thử ô';
+
+  @override
+  String techCabTestOpenBox(Object box) {
+    return 'Mở thử ô $box';
+  }
+
+  @override
+  String get techCabLidHomeConfirm =>
+      'Đưa nắp trượt về vị trí gốc? Kiểm tra không có tay hay vật cản trên đường chạy của nắp.';
+
+  @override
+  String techCabTestOpenConfirm(Object box) {
+    return 'Mở thử ô $box? Ô đang giữ hàng của khách sẽ không mở.';
+  }
+
+  @override
+  String get techCabPickBox => 'Chọn ô để mở thử';
+
+  @override
+  String get techCabNoFreeBox =>
+      'Không có ô nào mở thử được (ô đang giữ hàng không mở thử).';
+
+  @override
+  String get techCabResultOk => 'Tủ đã nhận lệnh';
+
+  @override
+  String get techCabResultTimeout =>
+      'Tủ không phản hồi — kiểm tra nguồn và mạng của tủ';
+
+  @override
+  String techCabResultFailed(Object message) {
+    return 'Tủ không thực hiện được lệnh: $message';
+  }
+
+  @override
+  String get techCabControlLogs => 'Nhật ký điều khiển';
+
+  @override
+  String get techCabAccessLogs => 'Nhật ký IoT';
+
+  @override
+  String get techCabLogsEmpty => 'Chưa có nhật ký';
+
+  @override
+  String get techCabSourceCabinet => 'Tại tủ';
+
+  @override
+  String get techCabSourceRemote => 'Từ app / web';
+
+  @override
+  String techCabBoxLabel(Object box) {
+    return 'Ô $box';
+  }
+
+  @override
+  String techCabActBoxOpen(Object box) {
+    return 'Mở ô $box';
+  }
+
+  @override
+  String techCabActBoxTest(Object box) {
+    return 'Mở thử ô $box bằng QR';
+  }
+
+  @override
+  String get techCabActLidOpen => 'Mở nắp';
+
+  @override
+  String get techCabActLidClose => 'Đóng nắp';
+
+  @override
+  String techCabActLidJog(Object revs) {
+    return 'Chạy nắp $revs vòng';
+  }
+
+  @override
+  String get techCabActLidTune => 'Chỉnh thông số nắp';
+
+  @override
+  String get techCabCredHardware => 'Cảnh báo phần cứng';
+
+  @override
+  String get techCabStatusOk => 'Thành công';
+
+  @override
+  String get techCabStatusTimeout => 'Không phản hồi';
+
+  @override
+  String get techCabStatusFailed => 'Lỗi';
+
+  @override
+  String get techCabErrForbidden =>
+      'Bạn không phụ trách tủ này và không giữ phiếu nào của tủ.';
+
+  @override
+  String get techCabErrBoxInUse =>
+      'Ô đang giữ hàng của đơn nên không mở thử. Cần lấy hàng ra thì dùng Mở khẩn cấp.';
+
+  @override
+  String get dtFlightHistory => 'Lịch sử chuyến bay';
+
+  @override
+  String dtFlightHistoryOf(Object drone) {
+    return 'Các chuyến của $drone, mới nhất trước';
+  }
+
+  @override
+  String get dtFlightHistoryEmpty => 'Drone này chưa bay chuyến nào';
+
+  @override
+  String get dtFlightHandledByMe => 'Bạn phụ trách';
+
+  @override
+  String dtFlightHandledBy(Object name) {
+    return 'KTV: $name';
+  }
+
+  @override
+  String dtFlightLaunchedAt(Object time) {
+    return 'Cất cánh $time';
+  }
+
+  @override
+  String dtFlightEndedAt(Object time) {
+    return 'Kết thúc $time';
+  }
+
+  @override
+  String dtFlightBattery(Object percent) {
+    return 'Pin lúc cất cánh $percent%';
+  }
+
+  @override
+  String get dtHistoryLoadMore => 'Xem thêm';
+
+  @override
+  String get dtOrderHistory => 'Đơn đã xong';
+
+  @override
+  String get dtOrderHistoryHint =>
+      'Đơn hoàn tất, huỷ hoặc quá hạn mà bạn đã phụ trách, mới nhất trước';
+
+  @override
+  String get dtOrderHistoryEmpty => 'Bạn chưa có đơn nào đã xong';
+
+  @override
+  String dtOrderHistoryUpdated(Object time) {
+    return 'Cập nhật $time';
+  }
+
+  @override
+  String get dtCommLogTitle => 'Nhật ký drone – tủ';
+
+  @override
+  String get dtCommLogHint =>
+      'Thông điệp giữa drone và tủ của đơn này, mới nhất trước. Bấm để xem.';
+
+  @override
+  String get dtCommLogEmpty => 'Chưa có thông điệp nào giữa drone và tủ';
+
+  @override
+  String dtCommLogCount(Object count) {
+    return '$count thông điệp';
+  }
+
+  @override
+  String get dtStationPause => 'Tạm dừng bay ở trạm này';
+
+  @override
+  String get dtStationPauseOffDuty => 'Vào ca để tạm dừng bay ở trạm';
+
+  @override
+  String dtStationPauseTitle(Object station) {
+    return 'Tạm dừng bay ở $station?';
+  }
+
+  @override
+  String get dtStationPauseBody =>
+      'Drone sẽ không cất cánh hoặc hạ cánh ở trạm này nữa. Chỉ quản trị viên mở lại được; hệ thống báo ngay cho quản trị viên.';
+
+  @override
+  String get dtStationPauseReason => 'Lý do';
+
+  @override
+  String get dtStationPauseNote => 'Ghi rõ tình hình (bắt buộc)';
+
+  @override
+  String get dtStationReasonWeather => 'Thời tiết xấu';
+
+  @override
+  String get dtStationReasonLandingPad => 'Bãi đáp không an toàn';
+
+  @override
+  String get dtStationReasonAirspace => 'Lệnh cấm bay khu vực';
+
+  @override
+  String get dtStationReasonOperational => 'Lý do vận hành';
+
+  @override
+  String get dtStationReasonOther => 'Lý do khác';
+
+  @override
+  String get dtStationPauseConfirm => 'Tạm dừng bay';
+
+  @override
+  String get dtStationPaused =>
+      'Đã tạm dừng bay ở trạm. Quản trị viên sẽ mở lại khi an toàn.';
+
+  @override
+  String get dtStationErrOffDuty => 'Vào ca trước khi tạm dừng bay ở trạm.';
+
+  @override
+  String get dtStationErrNotYours =>
+      'Bạn chỉ tạm dừng được trạm của drone mình phụ trách hoặc trạm của chuyến mình đang chạy.';
+
+  @override
+  String get dtStationErrAlready => 'Trạm này đang tạm dừng bay rồi.';
+
+  @override
+  String get dtStationErrNote => 'Ghi rõ vì sao cần dừng bay ở trạm.';
+
+  @override
+  String get dtErrDroneNotYours =>
+      'Chỉ KTV phụ trách drone này xem được lịch sử chuyến bay.';
 }
