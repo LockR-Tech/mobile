@@ -46,6 +46,8 @@ class ReceiverOrderDetail {
     this.routeDistanceMeters,
     this.intendedReceiveAt,
     this.rentalDurationHours,
+    this.extendedHours,
+    this.initialDurationHours,
     this.deliveryAddress,
     this.delegatePhone,
     this.customerNote,
@@ -89,6 +91,8 @@ class ReceiverOrderDetail {
   final int? routeDistanceMeters;
   final DateTime? intendedReceiveAt;
   final int? rentalDurationHours;
+  final int? extendedHours;
+  final int? initialDurationHours;
   final String? deliveryAddress;
   final String? delegatePhone;
 
@@ -158,6 +162,8 @@ class ReceiverOrderDetail {
       routeDistanceMeters: _int(json['routeDistanceMeters']),
       intendedReceiveAt: parseServerDateTime(json['intendedReceiveAt']),
       rentalDurationHours: _int(json['rentalDurationHours']),
+      extendedHours: _int(json['extendedHours']),
+      initialDurationHours: _int(json['initialDurationHours']),
       deliveryAddress: _text(json['deliveryAddress']),
       delegatePhone: _text(json['delegatePhone']),
       customerNote: _text(json['customerNote']),

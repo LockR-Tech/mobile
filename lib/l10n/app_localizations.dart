@@ -5390,6 +5390,30 @@ abstract class AppLocalizations {
   /// **'Thời gian thuê'**
   String get ordRentalDuration;
 
+  /// No description provided for @ordInitialDuration.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời gian ban đầu'**
+  String get ordInitialDuration;
+
+  /// No description provided for @ordExtendedDuration.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời gian gia hạn thêm'**
+  String get ordExtendedDuration;
+
+  /// No description provided for @ordTotalRentalDuration.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng thời gian thuê'**
+  String get ordTotalRentalDuration;
+
+  /// No description provided for @ordTotalStorageDuration.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng thời gian giữ hàng'**
+  String get ordTotalStorageDuration;
+
   /// No description provided for @ordOriginalDeadlineShort.
   ///
   /// In vi, this message translates to:
@@ -5957,7 +5981,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendCreateAndGetPin.
   ///
   /// In vi, this message translates to:
-  /// **'Tạo đơn & lấy PIN bỏ hàng'**
+  /// **'Tạo đơn gửi hàng'**
   String get sendCreateAndGetPin;
 
   /// No description provided for @sendLoadingLockers.
@@ -5969,7 +5993,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendIntro.
   ///
   /// In vi, this message translates to:
-  /// **'Gửi hàng cho người khác qua tủ: bạn bỏ hàng vào ô bằng PIN, hệ thống sinh PIN mới gửi người nhận để họ tới lấy.'**
+  /// **'Gửi hàng qua tủ 2 bước: (1) Bạn mở ô 1 lần để bỏ hàng rồi xác nhận → (2) Hệ thống cấp OTP mới gửi người nhận qua email/app; sau đó bạn chỉ xem được chi tiết đơn.'**
   String get sendIntro;
 
   /// No description provided for @sendStandardOnly.
@@ -5999,7 +6023,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendEmailInfo.
   ///
   /// In vi, this message translates to:
-  /// **'Lock.R gửi email cho người nhận ngay khi đơn được thanh toán (báo có hàng sắp tới) và gửi mã lấy hàng khi bạn bỏ hàng vào ô. Gửi lại được trong chi tiết đơn; bấm \"Chia sẻ mã cho người nhận\" để gửi thêm qua Zalo/SMS.'**
+  /// **'Lock.R báo người nhận qua email sau khi thanh toán và tự động gửi kèm mã OTP mở ô ngay khi bạn xác nhận đã bỏ hàng vào tủ. Có thể bấm gửi lại email trong chi tiết đơn.'**
   String get sendEmailInfo;
 
   /// No description provided for @sendRecipientMessage.
@@ -6053,20 +6077,26 @@ abstract class AppLocalizations {
   /// No description provided for @sendStep2Title.
   ///
   /// In vi, this message translates to:
-  /// **'Bước 2 — Đã bỏ hàng xong'**
+  /// **'Bước 2 — Đã bỏ hàng & bàn giao'**
   String get sendStep2Title;
 
   /// No description provided for @sendPinSentToRecipient.
   ///
   /// In vi, this message translates to:
-  /// **'PIN nhận hàng đã được gửi tới tài khoản người nhận.'**
+  /// **'OTP mở ô mới đã được gửi qua email và mục Hàng chờ nhận của người nhận (OTP ẩn khỏi phía người gửi).'**
   String get sendPinSentToRecipient;
 
   /// No description provided for @sendSharePinWithRecipient.
   ///
   /// In vi, this message translates to:
-  /// **'Hãy chuyển mã PIN nhận hàng bên dưới cho người nhận.'**
+  /// **'OTP mở ô mới đã được gửi tự động tới email người nhận (OTP ẩn khỏi phía người gửi).'**
   String get sendSharePinWithRecipient;
+
+  /// No description provided for @sendPaySuccessHandedOver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thanh toán thành công! Hãy mở ô 1 lần để bỏ hàng vào tủ rồi bấm xác nhận.'**
+  String get sendPaySuccessHandedOver;
 
   /// No description provided for @sendRecipientEntersPin.
   ///
@@ -6077,7 +6107,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendEnterPinToDrop.
   ///
   /// In vi, this message translates to:
-  /// **'Nhập PIN tại tủ để mở ô và bỏ hàng'**
+  /// **'PIN bỏ hàng 1 lần (nhập tại tủ để mở ô bỏ đồ; xác nhận xong sẽ đổi sang OTP mới gửi người nhận)'**
   String get sendEnterPinToDrop;
 
   /// No description provided for @sendLockrAccount.
@@ -6089,13 +6119,13 @@ abstract class AppLocalizations {
   /// No description provided for @sendHasAccount.
   ///
   /// In vi, this message translates to:
-  /// **'Đã có — PIN gửi thẳng vào app'**
+  /// **'Đã có — OTP gửi vào app & email sau khi bỏ hàng'**
   String get sendHasAccount;
 
   /// No description provided for @sendNoAccount.
   ///
   /// In vi, this message translates to:
-  /// **'Chưa có — bạn cần chuyển PIN cho người nhận'**
+  /// **'Chưa có — OTP sẽ gửi qua email sau khi bỏ hàng'**
   String get sendNoAccount;
 
   /// No description provided for @sendPickupBefore.
@@ -6107,7 +6137,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendDropInstructions.
   ///
   /// In vi, this message translates to:
-  /// **'Mở ô bằng nút bên dưới hoặc nhập PIN tại tủ, đặt hàng vào, đóng cửa rồi xác nhận. Xác nhận ngay trên màn hình tủ cũng được.'**
+  /// **'Mở ô 1 lần bằng nút bên dưới hoặc nhập PIN tại tủ, đặt hàng vào, đóng cửa rồi xác nhận. Xác nhận ngay trên màn hình tủ cũng được.'**
   String get sendDropInstructions;
 
   /// No description provided for @sendOpenToDrop.
@@ -26400,6 +26430,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Lưu ý vận hành: {note}'**
   String lcOperatorNoteLine(String note);
+
+  /// No description provided for @commonBackToEditForm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại sửa'**
+  String get commonBackToEditForm;
+
+  /// No description provided for @sendBackToEditQuestion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại sửa thông tin?'**
+  String get sendBackToEditQuestion;
+
+  /// No description provided for @sendBackToEditBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn hàng chưa được thanh toán. Quay lại sửa thông tin sẽ hủy đơn tạm hiện tại để trả lại ô tủ trong vòng {minutes} phút chờ và giữ nguyên các thông tin bạn đã nhập.'**
+  String sendBackToEditBody(Object minutes);
+
+  /// No description provided for @rentBackToEditQuestion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quay lại sửa thông tin?'**
+  String get rentBackToEditQuestion;
+
+  /// No description provided for @rentBackToEditBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn thuê tủ chưa được thanh toán. Quay lại sửa thông tin sẽ hủy đơn tạm hiện tại để trả lại ô tủ trong vòng {minutes} phút chờ và giữ nguyên lựa chọn của bạn.'**
+  String rentBackToEditBody(Object minutes);
+
+  /// No description provided for @dbBackToEditUnpaid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa hoàn tất thanh toán. Đơn tạm đã được hủy để bạn chỉnh sửa lại thông tin.'**
+  String get dbBackToEditUnpaid;
 }
 
 class _AppLocalizationsDelegate

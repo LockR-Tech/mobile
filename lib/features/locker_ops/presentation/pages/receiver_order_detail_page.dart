@@ -118,51 +118,6 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
     if (mounted) await _load();
   }
 
-  bool _sendingEmail = false;
-
-  /// "Gửi lại qua email": thông tin đơn (và mã mở tủ khi hàng đã vào tủ) tới email tài khoản của mình.
-  Future<void> _resendEmail() async {
-    if (_sendingEmail) return;
-    setState(() => _sendingEmail = true);
-    try {
-      final result = await _service.resendReceiverEmail(_detail.order.id);
-      final masked = result['maskedEmail']?.toString();
-      final withCode = result['includesPickupCode'] == true;
-      SmartDialog.showToast(
-        L10n.current.recvEmailSent(
-          withCode ? L10n.current.recvWithCode : '',
-          masked ?? L10n.current.recvYourEmail,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      if (LockerOpsService.errorCode(e) == 'RECEIVER_EMAIL_MISSING') {
-        await _askAddEmail();
-      } else {
-        SmartDialog.showToast(LockerOpsService.errorMessage(e));
-      }
-    } finally {
-      if (mounted) setState(() => _sendingEmail = false);
-    }
-  }
-
-  Future<void> _askAddEmail() async {
-    final add = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.l10n.recvNoEmail),
-        content: Text(
-          context.l10n.recvNoEmailBody,
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(context.l10n.commonLater)),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(context.l10n.recvAddEmail)),
-        ],
-      ),
-    );
-    if (add == true && mounted) await context.push(AppRouter.editProfile);
-  }
-
   void _trackDrone() {
     final router = GoRouter.maybeOf(context);
     if (router == null) return;
@@ -270,16 +225,6 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
                 label: finished ? context.l10n.ordReviewDroneJourney : context.l10n.recvTrackDrone,
                 icon: LucideIcons.navigation,
                 onTap: _trackDrone,
-                ),
-              ),
-            if (!finished)
-              TourAnchor(
-                'recv-detail-email',
-                child: OpsSheetAction(
-                key: const ValueKey('receiver-resend-email'),
-                label: _sendingEmail ? context.l10n.recvSendingEmail : context.l10n.recvResendEmail,
-                icon: LucideIcons.mail,
-                onTap: _resendEmail,
                 ),
               ),
           ],
@@ -490,14 +435,13 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
               label: context.l10n.recvExpectedPickup,
               value: fmtDateTime(d.intendedReceiveAt),
             ),
-          if (d.rentalDurationHours != null)
-            OpsInfoRow(
-              icon: LucideIcons.timer,
-              label: (o.type ?? '').toUpperCase() == 'SEND'
-                  ? context.l10n.sendStorageTime
-                  : context.l10n.ordRentalDuration,
-              value: context.l10n.hoursValue(d.rentalDurationHours!),
-            ),
+          ...orderDurationRows(
+            context,
+            isRental: (o.type ?? '').toUpperCase() == 'RENTAL',
+            totalHours: d.rentalDurationHours,
+            extendedHours: d.extendedHours,
+            initialHours: d.initialDurationHours,
+          ),
           if (o.createdAt != null)
             OpsInfoRow(
               icon: LucideIcons.calendar,

@@ -413,3 +413,60 @@ class OrderMilestoneTimeline extends StatelessWidget {
     );
   }
 }
+
+/// Renders duration row(s) for an order detail sheet/page.
+/// When [extendedHours] > 0 and [initialHours] is available, breaks the
+/// duration down into initial hours, added extension hours, and total hours
+/// instead of requiring mental subtraction.
+List<Widget> orderDurationRows(
+  BuildContext context, {
+  required bool isRental,
+  required int? totalHours,
+  int? extendedHours,
+  int? initialHours,
+  int pendingExtensionHours = 0,
+}) {
+  if (totalHours == null) return const [];
+  final l10n = context.l10n;
+  final ext = extendedHours ?? 0;
+  final init =
+      initialHours ?? (ext > 0 && totalHours >= ext ? totalHours - ext : null);
+
+  if (ext > 0 && init != null) {
+    final totalLabel = isRental
+        ? l10n.ordTotalRentalDuration
+        : l10n.ordTotalStorageDuration;
+    final totalValue = pendingExtensionHours > 0
+        ? l10n.ordSendStoragePending(totalHours, pendingExtensionHours)
+        : l10n.hoursValue(totalHours);
+    return [
+      OpsInfoRow(
+        icon: LucideIcons.timer,
+        label: l10n.ordInitialDuration,
+        value: l10n.hoursValue(init),
+      ),
+      OpsInfoRow(
+        icon: LucideIcons.plusCircle,
+        label: l10n.ordExtendedDuration,
+        value: '+${l10n.hoursValue(ext)}',
+      ),
+      OpsInfoRow(
+        icon: LucideIcons.clock,
+        label: totalLabel,
+        value: totalValue,
+      ),
+    ];
+  }
+
+  final label = isRental ? l10n.ordRentalDuration : l10n.sendStorageTime;
+  final value = pendingExtensionHours > 0
+      ? l10n.ordSendStoragePending(totalHours, pendingExtensionHours)
+      : l10n.hoursValue(totalHours);
+  return [
+    OpsInfoRow(
+      icon: LucideIcons.timer,
+      label: label,
+      value: value,
+    ),
+  ];
+}

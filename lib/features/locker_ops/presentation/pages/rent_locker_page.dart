@@ -555,16 +555,18 @@ class _RentLockerPageState extends State<RentLockerPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
-            Icon(LucideIcons.triangleAlert, color: Color(0xFFEA580C)),
-            SizedBox(width: 8),
-            Text(
-              context.l10n.rentCancelQuestion,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+            const Icon(LucideIcons.triangleAlert, color: Color(0xFFEA580C)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.l10n.rentBackToEditQuestion,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+              ),
             ),
           ],
         ),
         content: Text(
-          context.l10n.rentCancelBody(businessConfig.autoCancelUnpaidMinutes),
+          context.l10n.rentBackToEditBody(businessConfig.autoCancelUnpaidMinutes),
           style: const TextStyle(fontSize: 14, color: opsDark, height: 1.4),
         ),
         actions: [
@@ -577,7 +579,7 @@ class _RentLockerPageState extends State<RentLockerPage>
               backgroundColor: const Color(0xFFDC2626),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(context.l10n.commonCancelAndExit),
+            child: Text(context.l10n.commonBackToEditForm),
           ),
         ],
       ),
@@ -594,10 +596,15 @@ class _RentLockerPageState extends State<RentLockerPage>
           lockerId: _lockerId?.toString(),
         ));
         AppEventBus.instance.emit(OrderChangedEvent(orderId: orderId.toString()));
+        AppEventBus.instance.emit(LoyaltyUpdatedEvent());
       } catch (_) {}
     }
-    if (mounted) {
-      Navigator.of(context).pop();
+    if (!mounted) return;
+    // Quay lại màn hình đang điền thông tin (giữ nguyên toàn bộ lựa chọn đã nhập).
+    _disposePayment();
+    setState(() => _order = null);
+    if (_lockerId != null) {
+      unawaited(_loadLayout(_lockerId!));
     }
   }
 
@@ -639,7 +646,17 @@ class _RentLockerPageState extends State<RentLockerPage>
               onBack: _handleBack,
             ),
             Expanded(
-              child: _order == null ? _buildForm() : _buildResult(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Visibility(
+                    visible: _order == null,
+                    maintainState: true,
+                    child: _buildForm(),
+                  ),
+                  if (_order != null) _buildResult(),
+                ],
+              ),
             ),
           ],
         ),

@@ -22,6 +22,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/lo
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_form.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_extras.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_payment_sheet.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
@@ -134,8 +135,10 @@ class _DroneBookingPageState extends State<DroneBookingPage>
   final _height = TextEditingController();
   final _value = TextEditingController();
 
-  /// Một khoá cho cả lần mở form: bấm lại sau lỗi mạng không tạo đơn thứ hai.
-  final String _idempotencyKey =
+  /// Khoá chống tạo trùng trong một lượt thanh toán; đổi mới khi khách quay lại sửa đơn chưa trả.
+  String _idempotencyKey = _newIdempotencyKey();
+
+  static String _newIdempotencyKey() =>
       'drone-${DateTime.now().microsecondsSinceEpoch}';
 
   PickupLocation? _pickup;
@@ -815,18 +818,52 @@ class _DroneBookingPageState extends State<DroneBookingPage>
       }
       if (!mounted) return;
       // Kỹ thuật viên chỉ được mời tới lấy hàng sau khi đơn đã thanh toán ⇒ mở thanh
-      // toán ngay. Khách đóng bảng thanh toán thì vẫn tới màn theo dõi, nơi trả tiếp được.
-      // Mã giảm giá + điểm trừ hết phí ⇒ server đã ghi PAID, bỏ qua bước SePay.
-      final message = orderFullyCovered(response)
-          ? context.l10n.dbPaidByVoucher
-          : await _payCreatedOrder(orderId, response);
+      // toán ngay. Nếu khách đóng màn QR / bấm quay lại khi chưa trả tiền ⇒ huỷ đơn
+      // tạm để nhả ô và giữ nguyên màn hình đang điền thông tin cho khách sửa tiếp.
+      if (orderFullyCovered(response)) {
+        widget.onBooked?.call(orderId);
+        final notice = loyaltyRedeemSkippedNotice(
+          request.pointsToUse ?? 0,
+          response,
+        );
+        _showMessage(
+          notice == null
+              ? context.l10n.dbPaidByVoucher
+              : '$notice ${context.l10n.dbPaidByVoucher}',
+        );
+        return;
+      }
+
+      final outcome = await _payCreatedOrder(orderId, response);
       if (!mounted) return;
-      widget.onBooked?.call(orderId);
-      final notice = loyaltyRedeemSkippedNotice(
-        request.pointsToUse ?? 0,
-        response,
-      );
-      _showMessage(notice == null ? message : '$notice $message');
+      if (outcome == OrderPaymentOutcome.paid) {
+        widget.onBooked?.call(orderId);
+        final notice = loyaltyRedeemSkippedNotice(
+          request.pointsToUse ?? 0,
+          response,
+        );
+        final message = droneOrderPaymentMessage(OrderPaymentOutcome.paid);
+        _showMessage(notice == null ? message : '$notice $message');
+        return;
+      }
+
+      // Chưa thanh toán khi quay lại từ bảng VietQR ⇒ huỷ đơn tạm, làm mới ô &
+      // đổi khoá idempotency để khách ở lại màn điền thông tin sửa và đặt lại.
+      try {
+        await _ops.cancelOrder(orderId);
+        AppEventBus.instance.emit(
+          LockerLayoutUpdatedEvent(lockerId: _destinationLockerId?.toString()),
+        );
+        AppEventBus.instance.emit(OrderChangedEvent(orderId: '$orderId'));
+        AppEventBus.instance.emit(LoyaltyUpdatedEvent());
+      } catch (_) {}
+      _idempotencyKey = _newIdempotencyKey();
+      if (_destinationLockerId != null) {
+        unawaited(_refreshDroneSlots(only: {_destinationLockerId!}));
+      }
+      if (mounted) {
+        _showMessage(context.l10n.dbBackToEditUnpaid);
+      }
     } catch (error) {
       _showMessage(LockerOpsService.errorMessage(error));
     } finally {
@@ -834,22 +871,21 @@ class _DroneBookingPageState extends State<DroneBookingPage>
     }
   }
 
-  Future<String> _payCreatedOrder(
+  Future<OrderPaymentOutcome?> _payCreatedOrder(
     int orderId,
     Map<String, dynamic> response,
   ) async {
     final due = orderAmountDue(response);
     try {
-      final outcome = await (widget.payOrder ?? payDroneOrder)(
+      return await (widget.payOrder ?? payDroneOrder)(
         context,
         orderId: orderId,
         // Server là nguồn đúng (`amountDue`/`totalPrice`); server cũ không trả
         // số tiền thì dùng tạm tính trên màn.
         total: due > 0 ? due : (_netFee > 0 ? _netFee : _fee).toDouble(),
       );
-      return droneOrderPaymentMessage(outcome);
-    } catch (error) {
-      return L10n.current.dbCreatedNotPaid(LockerOpsService.errorMessage(error));
+    } catch (_) {
+      return null;
     }
   }
 

@@ -882,6 +882,10 @@
   "ordOriginalPin": "Original PIN",
   "ordOrderDate": "Order date",
   "ordRentalDuration": "Rental duration",
+  "ordInitialDuration": "Initial duration",
+  "ordExtendedDuration": "Extended time",
+  "ordTotalRentalDuration": "Total rental duration",
+  "ordTotalStorageDuration": "Total storage time",
   "ordOriginalDeadlineShort": "Original deadline",
   "ordCapRuleShort": "Fee cap",
   "ordOvertimeFeeEstimate": "Estimated overtime fee",
@@ -976,14 +980,14 @@
   "sendCancelledReleased": "Order cancelled and compartment released.",
   "sendTitle": "Send via locker",
   "sendSubtitle": "Send items quickly & easily",
-  "sendCreateAndGetPin": "Create order & get drop-off PIN",
+  "sendCreateAndGetPin": "Create send order",
   "sendLoadingLockers": "Loading lockers...",
-  "sendIntro": "Send a parcel to someone via a locker: you drop it off with a PIN, and the system generates a new PIN for the recipient to pick it up.",
+  "sendIntro": "2-step parcel send: (1) Open the compartment once to drop off your parcel & confirm → (2) Lock.R issues a fresh pickup OTP via email/app to the recipient; afterwards you can only view order details.",
   "sendStandardOnly": "Parcels use standard compartments; suitcase (XL) compartments are for storage rental only. Make sure your parcel fits before creating the order.",
   "sendRecipientPhoneHint": "Recipient's phone number",
   "sendRecipientNameHint": "Recipient's name (optional)",
   "sendRecipientEmailHint": "Recipient's email",
-  "sendEmailInfo": "Lock.R emails the recipient as soon as the order is paid (an upcoming-parcel notice) and sends the pickup code when you drop the parcel off. You can resend it from the order details; tap \"Share code with recipient\" to also send it via Zalo/SMS.",
+  "sendEmailInfo": "Lock.R emails the recipient after payment and automatically sends the pickup OTP once you confirm dropping the parcel off. You can resend the email from order details.",
   "sendRecipientMessage": "Message for the recipient",
   "sendMessageHint": "E.g. Fragile, handle with care (optional)",
   "sendBoxSize": "{size} compartment",
@@ -992,16 +996,17 @@
   "sendBoxTaken": "This compartment was just booked — choose another",
   "sendStep1Title": "Step 1 — Drop off the parcel",
   "sendStep1Body": "Go to the locker, enter the PIN below to open {box}, put the parcel in and close the door.",
-  "sendStep2Title": "Step 2 — Parcel dropped off",
-  "sendPinSentToRecipient": "The pickup PIN has been sent to the recipient's account.",
-  "sendSharePinWithRecipient": "Please send the pickup PIN below to the recipient.",
+  "sendStep2Title": "Step 2 — Dropped off & handed over",
+  "sendPinSentToRecipient": "A fresh pickup OTP has been sent to the recipient's email and Incoming Orders tab (OTP hidden from sender).",
+  "sendSharePinWithRecipient": "A fresh pickup OTP has been sent automatically to the recipient's email (OTP hidden from sender).",
+  "sendPaySuccessHandedOver": "Payment successful! Open the compartment once to drop off, then confirm.",
   "sendRecipientEntersPin": "The recipient enters the PIN at the locker to pick up",
-  "sendEnterPinToDrop": "Enter the PIN at the locker to open the compartment and drop off",
+  "sendEnterPinToDrop": "One-time drop-off PIN (enter at the locker to put parcel in; confirming generates a fresh OTP for the recipient)",
   "sendLockrAccount": "Lock.R account",
-  "sendHasAccount": "Yes — the PIN goes straight to the app",
-  "sendNoAccount": "No — you need to send the PIN to the recipient",
+  "sendHasAccount": "Yes — OTP sent to app & email after drop-off",
+  "sendNoAccount": "No — OTP sent via email after drop-off",
   "sendPickupBefore": "The recipient must pick up before {deadline} ({remaining}). {policy}",
-  "sendDropInstructions": "Open the compartment with the button below or enter the PIN at the locker, put the parcel in, close the door and confirm. You can also confirm on the locker screen.",
+  "sendDropInstructions": "Open the compartment once with the button below or enter the PIN at the locker, put the parcel in, close the door and confirm. You can also confirm on the locker screen.",
   "sendOpenToDrop": "Open compartment to drop off",
   "sendIDropped": "I've dropped off the parcel",
   "sendStepDrop": "Drop off",
@@ -5522,5 +5527,21 @@
   "lcLoadedMismatch": "Parcel loaded{seal}. The station weight differs from pickup — launch waits for admin approval.",
   "lcMismatchPending": "Station weight is {diff} off the pickup weight — launch waits for admin approval.",
   "lcMismatchApproved": "An admin approved the {diff} weight difference — cleared to launch.",
-  "lcOperatorNoteLine": "Operator note: {note}"
+  "lcOperatorNoteLine": "Operator note: {note}",
+  "commonBackToEditForm": "Back to edit",
+  "sendBackToEditQuestion": "Back to edit details?",
+  "sendBackToEditBody": "The order isn't paid yet. Going back to edit your details cancels this temporary unpaid order (normally held {minutes} minutes) to release the compartment while keeping all the details you entered.",
+  "@sendBackToEditBody": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "rentBackToEditQuestion": "Back to edit details?",
+  "rentBackToEditBody": "The rental isn't paid yet. Going back to edit your details cancels this temporary unpaid order (normally held {minutes} minutes) to release the compartment while keeping all your selections.",
+  "@rentBackToEditBody": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "dbBackToEditUnpaid": "Payment wasn't completed. The unpaid draft was cancelled so you can edit your details."
 }

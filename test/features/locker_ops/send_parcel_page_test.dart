@@ -19,6 +19,7 @@ class _FakeSendLockerOpsService extends LockerOpsService {
   int checkoutCalls = 0;
   int unlockCalls = 0;
   int confirmDropCalls = 0;
+  int cancelCalls = 0;
   String? lastCheckoutMethod;
 
   /// `pointsToUse` app gửi khi tạo đơn.
@@ -142,6 +143,7 @@ class _FakeSendLockerOpsService extends LockerOpsService {
   @override
   Future<Map<String, dynamic>> bleOrderToken(int orderId) async {
     bleTokenCalls++;
+    _order['dropOpenedAt'] = '2026-09-21T10:00:00';
     return {
       'token': base64Url.encode(List<int>.filled(91, 1)),
       'nonce': '0123456789abcdef',
@@ -174,6 +176,12 @@ class _FakeSendLockerOpsService extends LockerOpsService {
 
   @override
   Future<List<Map<String, dynamic>>> paymentsByOrder(int orderId) async => const [];
+
+  @override
+  Future<Map<String, dynamic>> cancelOrder(int orderId, {int? reason}) async {
+    cancelCalls++;
+    return {'id': orderId, 'status': 'CANCELED'};
+  }
 
   /// Bản ghi tủ — màn kết quả tra địa chỉ để ghi vào tin nhắn chia sẻ mã.
   @override
@@ -259,19 +267,21 @@ void main() {
     expect(find.text('Tạm tính'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).first, '090900000');
-    await tester.tap(find.text('Tạo đơn & lấy PIN bỏ hàng'));
+    await tester.tap(find.text('Tạo đơn gửi hàng'));
     await tester.pumpAndSettle();
     expect(find.text('Số điện thoại gồm 10 số, bắt đầu bằng 0'), findsOneWidget);
     expect(find.text('Nhập email người nhận để Lock.R gửi mã mở tủ'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).first, '0909000000');
     await tester.enterText(find.byKey(const ValueKey('send-receiver-email')), 'nhan@');
-    await tester.tap(find.text('Tạo đơn & lấy PIN bỏ hàng'));
+    await tester.tap(find.text('Tạo đơn gửi hàng'));
     await tester.pumpAndSettle();
     expect(find.text('Email không hợp lệ'), findsOneWidget);
     expect(service.sentReceiverEmail, isNull);
-    expect(find.textContaining('Lock.R gửi email cho người nhận ngay khi đơn được thanh toán'),
-        findsOneWidget);
+    expect(
+      find.textContaining('Lock.R báo người nhận qua email sau khi thanh toán và tự động gửi kèm mã OTP mở ô ngay khi bạn xác nhận đã bỏ hàng vào tủ'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('chưa chọn ô: thẻ cỡ ô có số ô trống, cỡ hết ô bị khoá và tự '
@@ -326,12 +336,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ô vừa được đặt — chọn ô khác'), findsOneWidget);
     final button = tester.widget<OpsPrimaryButton>(
-      find.widgetWithText(OpsPrimaryButton, 'Tạo đơn & lấy PIN bỏ hàng'),
+      find.widgetWithText(OpsPrimaryButton, 'Tạo đơn gửi hàng'),
     );
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('thanh toán thật rồi mới mở ô và xác nhận bỏ hàng', (tester) async {
+  testWidgets('thanh toán thật rồi mở ô 1 lần bỏ hàng, xác nhận xong mới bàn giao & ẩn OTP/Chia sẻ', (tester) async {
     useBusinessConfig();
     await tester.binding.setSurfaceSize(const Size(800, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -352,7 +362,7 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).first, '0909000000');
     await tester.enterText(find.byKey(const ValueKey('send-receiver-email')), 'nhan@example.com');
-    await tester.tap(find.text('Tạo đơn & lấy PIN bỏ hàng'));
+    await tester.tap(find.text('Tạo đơn gửi hàng'));
     // Mã VietQR có vòng chờ chạy liên tục ⇒ chỉ pump theo khung.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
@@ -369,7 +379,7 @@ void main() {
     expect(find.text('Mở ô để bỏ hàng'), findsNothing);
     expect(service.unlockCalls, 0);
 
-    // Tiền về: lần hỏi nền kế tiếp (~3 s) thấy PAID, hiện bước mở ô.
+    // Tiền về: lần hỏi nền kế tiếp (~3 s) thấy PAID ⇒ hiện Bước 1 bỏ hàng (1 lần).
     service.paid = true;
     await tester.pump(const Duration(seconds: 3));
     await tester.pump();
@@ -378,39 +388,39 @@ void main() {
 
     expect(service.checkoutCalls, 1);
     expect(find.text('Quét mã VietQR để thanh toán'), findsNothing);
+    expect(find.text('Bước 1 — Bỏ hàng vào ô'), findsOneWidget);
     expect(find.text('Mở ô để bỏ hàng'), findsOneWidget);
     expect(service.confirmDropCalls, 0);
-    // PIN bỏ hàng là của người gửi — chưa có gì để chia sẻ cho người nhận.
     expect(find.text('Chia sẻ mã cho người nhận'), findsNothing);
 
-    // Một nút "Mở ô": thử Bluetooth ngay (mã theo đơn), không mở từ xa qua Internet.
+    // Mở ô 1 lần qua Bluetooth để bỏ hàng; bấm lần thứ 2 bị khoá (không gọi thêm BLE).
     await tester.tap(find.text('Mở ô để bỏ hàng'));
     await tester.pump();
     await tester.pumpAndSettle();
     expect(service.bleTokenCalls, 1);
     expect(service.unlockCalls, 0);
-    expect(service.confirmDropCalls, 0);
-    // Làm mới đơn thêm một lần sau ~2 s (chờ tủ báo về server).
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Mở ô để bỏ hàng'));
+    await tester.pumpAndSettle();
+    expect(service.bleTokenCalls, 1);
+
+    // Xác nhận đã bỏ hàng: bàn giao sang STORING, ẩn OTP & không còn nút Chia sẻ mã hay Mở ô.
     await tester.tap(find.text('Tôi đã bỏ hàng vào ô'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(service.confirmDropCalls, 1);
-    expect(find.text('Bước 2 — Đã bỏ hàng xong'), findsOneWidget);
+    expect(find.text('Bước 2 — Đã bỏ hàng & bàn giao'), findsOneWidget);
 
-    // Bỏ hàng xong: PIN nhận hàng mới, người gửi tự chia sẻ được cho người nhận.
     await tester.pumpAndSettle();
-    expect(find.text('Chia sẻ mã cho người nhận'), findsOneWidget);
-    expect(find.text('Nhắn SMS'), findsOneWidget);
-    final share = tester
-        .widget<PickupCodeShareActions>(find.byType(PickupCodeShareActions))
-        .share;
-    expect(share.code, '222222');
-    expect(share.receiverPhone, '0909000000');
-    expect(share.message, contains('gửi tới tủ Tủ demo, Toà Thử Nghiệm.'));
-    expect(share.message, contains('Mã lấy hàng: 222222.'));
+    expect(find.text('222222'), findsNothing);
+    expect(find.byType(AccessCredentials), findsNothing);
+    expect(find.text('Chia sẻ mã cho người nhận'), findsNothing);
+    expect(find.byType(PickupCodeShareActions), findsNothing);
+    expect(find.text('Mở ô để bỏ hàng'), findsNothing);
+    expect(find.text('Tôi đã bỏ hàng vào ô'), findsNothing);
+    expect(find.text('Hoàn tất'), findsOneWidget);
     await drainToasts(tester);
   });
 
@@ -440,6 +450,7 @@ void main() {
           'pointsDiscount': 7500,
           'totalPrice': 0,
           'amountDue': 0,
+          'status': 'INITIALIZED',
           'paymentStatus': 'PAID',
         };
 
@@ -468,16 +479,17 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField).first, '0909000000');
       await tester.enterText(find.byKey(const ValueKey('send-receiver-email')), 'nhan@example.com');
-      await tester.tap(find.text('Tạo đơn & lấy PIN bỏ hàng'));
+      await tester.tap(find.text('Tạo đơn gửi hàng'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
 
       expect(service.sentPointsToUse, 75);
-      // Server ghi PAID (0đ) ⇒ không tạo checkout SePay, hiện ngay mã bỏ hàng.
+      // Server ghi PAID (0đ) ⇒ không tạo checkout SePay, vào ngay bước 1 mở ô bỏ hàng.
       expect(service.checkoutCalls, 0);
       expect(find.text('Quét mã VietQR để thanh toán'), findsNothing);
       expect(find.text('Mở ô để bỏ hàng'), findsOneWidget);
+      expect(find.text('Tôi đã bỏ hàng vào ô'), findsOneWidget);
       // Bảng giá theo số liệu server.
       expect(find.text('-7.500đ (GIAM50)'), findsOneWidget);
       expect(find.text('-7.500đ (75 điểm)'), findsOneWidget);
@@ -534,7 +546,7 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).first, '0909000000');
     await tester.enterText(find.byKey(const ValueKey('send-receiver-email')), 'nhan@example.com');
-    await tester.tap(find.text('Tạo đơn & lấy PIN bỏ hàng'));
+    await tester.tap(find.text('Tạo đơn gửi hàng'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(service.sentStorageHours, 72);
@@ -569,10 +581,76 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).first, '0909000000');
     await tester.enterText(find.byKey(const ValueKey('send-receiver-email')), 'nhan@example.com');
-    await tester.tap(find.text('Tạo đơn & lấy PIN bỏ hàng'));
+    await tester.tap(find.text('Tạo đơn gửi hàng'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(service.sentPointsToUse, isNull);
     expect(service.checkoutCalls, 1);
+  });
+
+  testWidgets('bấm quay lại ở màn thanh toán QR trở về màn điền thông tin đã nhập', (
+    tester,
+  ) async {
+    useBusinessConfig();
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final service = _FakeSendLockerOpsService();
+    var exited = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  await Navigator.of(ctx).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SendParcelPage(
+                        initialLockerId: 5,
+                        initialLockerName: 'Tủ demo',
+                        service: service,
+                      ),
+                    ),
+                  );
+                  exited = true;
+                },
+                child: const Text('Mở gửi hàng'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mở gửi hàng'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).first, '0909123456');
+    await tester.enterText(
+      find.byKey(const ValueKey('send-receiver-email')),
+      'giu@example.com',
+    );
+    await tester.tap(find.text('Tạo đơn gửi hàng'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Quét mã VietQR để thanh toán'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Quay lại sửa thông tin?'), findsOneWidget);
+
+    await tester.tap(find.text('Quay lại sửa'));
+    await tester.pumpAndSettle();
+
+    expect(exited, isFalse);
+    expect(service.cancelCalls, 1);
+    expect(find.text('Quét mã VietQR để thanh toán'), findsNothing);
+    expect(find.text('0909123456'), findsOneWidget);
+    expect(find.text('giu@example.com'), findsOneWidget);
+    await drainToasts(tester);
   });
 }

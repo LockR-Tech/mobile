@@ -9,14 +9,12 @@ import 'package:smart_laundry_locker/core/config/business_config_provider.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
-import 'package:smart_laundry_locker/features/locker_ops/domain/pickup_code_share.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_picker.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/loyalty_redeem_toggle.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_extras.dart';
-import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/pickup_code_share_actions.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/sepay_payment.dart';
 import 'package:smart_laundry_locker/features/locker/domain/utils/locker_layout_helper.dart';
 import 'package:smart_laundry_locker/features/notifications/infrastructure/services/realtime_notification_service.dart';
@@ -112,11 +110,6 @@ class _SendParcelPageState extends State<SendParcelPage>
 
   /// Tên tủ hiển thị khi mở từ lưới ô mà nơi gọi chỉ truyền id.
   String? _lockerName;
-
-  /// Địa chỉ tủ cho tin nhắn chia sẻ mã — tải một lần khi hàng đã vào ô mà
-  /// danh sách tủ không có sẵn (mở từ lưới ô).
-  String? _lockerAddress;
-  bool _lockerInfoRequested = false;
   StreamSubscription<AppEvent>? _eventSub;
   StreamSubscription<int>? _availabilitySub;
 
@@ -198,60 +191,6 @@ class _SendParcelPageState extends State<SendParcelPage>
     return null;
   }
 
-  /// Hàng đã vào ô ⇒ người gửi sắp chia sẻ mã: tra tên + địa chỉ tủ nếu danh
-  /// sách tủ không có sẵn. Lỗi thì tin nhắn bỏ phần địa chỉ.
-  Future<void> _loadLockerInfoForShare(Map<String, dynamic> order) async {
-    if (_lockerInfoRequested ||
-        (order['status'] as String?) != 'STORING' ||
-        _listedLocker(order) != null) {
-      return;
-    }
-    final lockerId = (order['lockerId'] as int?) ?? _lockerId;
-    if (lockerId == null) return;
-    _lockerInfoRequested = true;
-    try {
-      final locker = await _service.locker(lockerId);
-      if (!mounted) return;
-      final name = locker['name']?.toString().trim();
-      final address = locker['address']?.toString().trim();
-      setState(() {
-        if ((_lockerName ?? '').trim().isEmpty &&
-            name != null &&
-            name.isNotEmpty) {
-          _lockerName = name;
-        }
-        if (address != null && address.isNotEmpty) _lockerAddress = address;
-      });
-    } catch (_) {
-      // Không tra được địa chỉ thì tin nhắn chỉ ghi tên tủ.
-    }
-  }
-
-  /// Mã người nhận cần, khi người gửi nên tự chuyển (hàng đã vào ô).
-  PickupCodeShare? _receiverShare(Map<String, dynamic> order) {
-    final listed = _listedLocker(order);
-    final listedName = listed?['name']?.toString().trim();
-    final listedAddress = listed?['address']?.toString().trim();
-    final rawBox = order['sendBoxNumber'];
-    final boxNumber = rawBox is int
-        ? rawBox
-        : int.tryParse('${rawBox ?? ''}') ??
-              (widget.initialBoxId != null &&
-                      order['sendBoxId'] == widget.initialBoxId
-                  ? widget.initialBoxNumber
-                  : null);
-    return pickupCodeShareForOrder(
-      order,
-      lockerName: (listedName == null || listedName.isEmpty)
-          ? _lockerName
-          : listedName,
-      lockerAddress: (listedAddress == null || listedAddress.isEmpty)
-          ? _lockerAddress ?? widget.locationName
-          : listedAddress,
-      boxNumber: boxNumber,
-    );
-  }
-
   // Người gửi có thể thanh toán qua cổng ngoài hoặc xác nhận bỏ hàng ngay tại
   // kiosk — quay lại app thì tải lại đơn để thấy trạng thái mới.
   @override
@@ -322,9 +261,11 @@ class _SendParcelPageState extends State<SendParcelPage>
     _payment = null;
     payment.removeListener(_onPaymentChanged);
     scheduleMicrotask(payment.dispose);
-    setState(() => _order = {...?_order, 'paymentStatus': 'PAID'});
+    setState(() {
+      _order = {...?_order, 'paymentStatus': 'PAID'};
+    });
     _refreshOrder();
-    _snack(context.l10n.commonPaySuccessPinReady);
+    _snack(context.l10n.sendPaySuccessHandedOver);
   }
 
   Future<void> _loadLockers() async {
@@ -451,31 +392,33 @@ class _SendParcelPageState extends State<SendParcelPage>
       final fresh = await _service.order(id);
       if (!mounted || fresh.isEmpty) return;
       setState(() {
-        // Vừa thấy PAID qua /status mà bản đơn chưa kịp cập nhật ⇒ giữ PAID.
+        // Vừa thấy PAID / vừa mở ô 1 lần mà bản đơn chưa kịp cập nhật ⇒ giữ lại.
         final wasPaid = (_order?['paymentStatus'] as String?) == 'PAID';
         final freshPaid = (fresh['paymentStatus'] as String?) == 'PAID';
+        final prevDropOpenedAt = _order?['dropOpenedAt'];
         _order = {
           ...fresh,
           if (wasPaid && !freshPaid) 'paymentStatus': 'PAID',
+          if (prevDropOpenedAt != null && fresh['dropOpenedAt'] == null)
+            'dropOpenedAt': prevDropOpenedAt,
         };
       });
       _syncPayment();
-      unawaited(_loadLockerInfoForShare(fresh));
     } catch (_) {
       // Giữ bản đang hiển thị; lần sau quay lại app sẽ thử tải lại.
     }
   }
 
-  /// "Mở ô để bỏ hàng": thử Bluetooth thật ngay (mã theo đơn ghi thẳng cho Pi); không được thì
-  /// khách chọn quét tem QR trên tủ (⇒ mở từ xa như trước) hoặc dùng mã OTP ở kiosk.
+  /// "Mở ô để bỏ hàng": chỉ mở 1 lần để đặt hàng vào ô qua Bluetooth (hoặc quét QR trên tủ).
+  /// Sau khi đã bỏ hàng và bấm xác nhận, mã mới sẽ gửi cho người nhận và người gửi không mở lại được.
   Future<void> _openBox() async {
     final order = _order;
-    final orderId = order?['id'] as int?;
-    final lockerId = order?['lockerId'] as int?;
-    final boxId = order?['sendBoxId'] as int?;
-    final pin = order?['pinCode'] as String?;
-    if (order == null ||
-        orderId == null ||
+    if (order == null || order['dropOpenedAt'] != null) return;
+    final orderId = order['id'] as int?;
+    final lockerId = order['lockerId'] as int?;
+    final boxId = order['sendBoxId'] as int?;
+    final pin = order['pinCode'] as String?;
+    if (orderId == null ||
         lockerId == null ||
         boxId == null ||
         pin == null ||
@@ -503,6 +446,9 @@ class _SendParcelPageState extends State<SendParcelPage>
     );
     if (action == null || !mounted) return;
     if (action.method == OrderOpenMethod.bluetooth) {
+      setState(() {
+        _order = {...?_order, 'dropOpenedAt': DateTime.now().toIso8601String()};
+      });
       _snack(L10n.current.sendBoxOpened);
       await OrderBleOpen.refreshAfterOpen(
         orderId: orderId,
@@ -516,6 +462,12 @@ class _SendParcelPageState extends State<SendParcelPage>
     try {
       final res = await _service.unlock(lockerId, boxId, pin);
       final message = res['message']?.toString();
+      if (res['accepted'] == true && mounted) {
+        setState(() {
+          _order = {...?_order, 'dropOpenedAt': DateTime.now().toIso8601String()};
+        });
+        unawaited(_refreshOrder());
+      }
       _snack(
         res['accepted'] == true
             ? L10n.current.sendBoxOpened
@@ -537,7 +489,6 @@ class _SendParcelPageState extends State<SendParcelPage>
       if (!mounted) return;
       setState(() => _order = updated);
       _syncPayment();
-      unawaited(_loadLockerInfoForShare(updated));
       _snack(context.l10n.sendDroppedShare);
     } catch (e) {
       _snack(LockerOpsService.errorMessage(e));
@@ -608,16 +559,18 @@ class _SendParcelPageState extends State<SendParcelPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Row(
           children: [
-            Icon(LucideIcons.triangleAlert, color: Color(0xFFEA580C)),
-            SizedBox(width: 8),
-            Text(
-              context.l10n.sendCancelCreateQuestion,
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+            const Icon(LucideIcons.triangleAlert, color: Color(0xFFEA580C)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                context.l10n.sendBackToEditQuestion,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+              ),
             ),
           ],
         ),
         content: Text(
-          context.l10n.sendCancelCreateBody(businessConfig.autoCancelUnpaidMinutes),
+          context.l10n.sendBackToEditBody(businessConfig.autoCancelUnpaidMinutes),
           style: const TextStyle(fontSize: 14, color: opsDark, height: 1.4),
         ),
         actions: [
@@ -630,7 +583,7 @@ class _SendParcelPageState extends State<SendParcelPage>
               backgroundColor: const Color(0xFFDC2626),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(context.l10n.commonCancelAndExit),
+            child: Text(context.l10n.commonBackToEditForm),
           ),
         ],
       ),
@@ -647,10 +600,15 @@ class _SendParcelPageState extends State<SendParcelPage>
           lockerId: _lockerId?.toString(),
         ));
         AppEventBus.instance.emit(OrderChangedEvent(orderId: orderId.toString()));
+        AppEventBus.instance.emit(LoyaltyUpdatedEvent());
       } catch (_) {}
     }
-    if (mounted) {
-      Navigator.of(context).pop();
+    if (!mounted) return;
+    // Quay lại màn hình đang điền thông tin (giữ nguyên toàn bộ dữ liệu đã nhập).
+    _disposePayment();
+    setState(() => _order = null);
+    if (_lockerId != null) {
+      unawaited(_loadLayout(_lockerId!));
     }
   }
 
@@ -683,7 +641,17 @@ class _SendParcelPageState extends State<SendParcelPage>
               onBack: _handleBack,
             ),
             Expanded(
-              child: _order == null ? _buildForm() : _buildResult(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Visibility(
+                    visible: _order == null,
+                    maintainState: true,
+                    child: _buildForm(),
+                  ),
+                  if (_order != null) _buildResult(),
+                ],
+              ),
             ),
           ],
         ),
@@ -1326,6 +1294,7 @@ class _SendParcelPageState extends State<SendParcelPage>
     final order = _order!;
     final status = order['status'] as String?;
     final isDropped = status == 'STORING';
+    final dropAlreadyOpened = order['dropOpenedAt'] != null;
     final hasReceiverAccount = order['receiverId'] != null;
     final total = order['totalPrice'];
     final hasFee = total is num ? total > 0 : _netFee > 0;
@@ -1357,8 +1326,6 @@ class _SendParcelPageState extends State<SendParcelPage>
         ],
       );
     }
-
-    final receiverShare = isDropped ? _receiverShare(order) : null;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1425,21 +1392,16 @@ class _SendParcelPageState extends State<SendParcelPage>
                         : context.l10n.sendSharePinWithRecipient,
                   ),
                 ],
-                const SizedBox(height: 16),
-                AccessCredentials(
-                  pin: order['pinCode'] as String?,
-                  qrToken: order['qrToken'] as String?,
-                  caption: isDropped
-                      ? context.l10n.sendRecipientEntersPin
-                      : context.l10n.sendEnterPinToDrop,
-                ),
-                // Chỉ PIN nhận hàng (sau khi bỏ hàng) mới chia sẻ; PIN bỏ hàng
-                // là của người gửi.
-                if (receiverShare != null) ...[
-                  const SizedBox(height: 14),
-                  TourAnchor(
-                    'send-share',
-                    child: PickupCodeShareActions(share: receiverShare),
+                if (!isDropped ||
+                    (order['userId'] != null &&
+                        order['receiverId'] == order['userId'])) ...[
+                  const SizedBox(height: 16),
+                  AccessCredentials(
+                    pin: order['pinCode'] as String?,
+                    qrToken: order['qrToken'] as String?,
+                    caption: isDropped
+                        ? context.l10n.sendRecipientEntersPin
+                        : context.l10n.sendEnterPinToDrop,
                   ),
                 ],
               ],
@@ -1532,7 +1494,7 @@ class _SendParcelPageState extends State<SendParcelPage>
             icon: LucideIcons.lockKeyholeOpen,
             color: opsPrimary,
             loading: _loading,
-            onPressed: _openBox,
+            onPressed: dropAlreadyOpened ? null : _openBox,
             ),
           ),
           const SizedBox(height: 12),

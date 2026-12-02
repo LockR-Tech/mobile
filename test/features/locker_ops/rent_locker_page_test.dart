@@ -18,6 +18,7 @@ class _FakeRentLockerOpsService extends LockerOpsService {
   int checkoutCalls = 0;
   int confirmDropCalls = 0;
   int unlockCalls = 0;
+  int cancelCalls = 0;
   int? lastCheckoutOrderId;
   String? lastCheckoutMethod;
   int? lastConfirmOrderId;
@@ -162,6 +163,12 @@ class _FakeRentLockerOpsService extends LockerOpsService {
       'paymentStatus': 'UNPAID',
       'pickupDeadline': '2026-07-24T13:00:00',
     };
+  }
+
+  @override
+  Future<Map<String, dynamic>> cancelOrder(int orderId, {int? reason}) async {
+    cancelCalls++;
+    return {'id': orderId, 'status': 'CANCELED'};
   }
 
   @override
@@ -464,4 +471,68 @@ void main() {
       expect(service.sentPointsToUse, 150);
     },
   );
+
+  testWidgets('bấm quay lại ở màn thanh toán QR trở về màn chọn thông tin thuê', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final service = _FakeRentLockerOpsService();
+    var exited = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  await Navigator.of(ctx).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => RentLockerPage(
+                        initialLockerId: 5,
+                        initialLockerName: 'Tủ demo',
+                        initialCellType: 'STANDARD',
+                        service: service,
+                      ),
+                    ),
+                  );
+                  exited = true;
+                },
+                child: const Text('Mở thuê tủ'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mở thuê tủ'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('12h'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Cất ba lô');
+    await tester.tap(find.text('Thuê ngay'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Quét mã VietQR để thanh toán'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Quay lại sửa thông tin?'), findsOneWidget);
+
+    await tester.tap(find.text('Quay lại sửa'));
+    await tester.pumpAndSettle();
+
+    expect(exited, isFalse);
+    expect(service.cancelCalls, 1);
+    expect(find.text('Quét mã VietQR để thanh toán'), findsNothing);
+    expect(find.text('12 giờ'), findsOneWidget);
+    expect(find.text('Cất ba lô'), findsOneWidget);
+    await drainToasts(tester);
+  });
 }
