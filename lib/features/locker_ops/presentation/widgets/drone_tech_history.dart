@@ -292,6 +292,18 @@ class DroneOrderHistorySheet extends StatelessWidget {
 }
 
 /// Nhật ký drone ↔ tủ của một đơn, thu gọn mặc định; mở ra mới tải (F3-G19).
+/// Một thông điệp drone – tủ có phải lỗi không — cùng quy tắc với web admin (`isDroneCommLogError`).
+/// SUCCESS / PROCESSED / IGNORED có mã hay ghi chú vẫn là thông tin (vd. "Xác thực mã ArUco hợp lệ",
+/// DUPLICATE_MARKER); còn lại là lỗi khi có mã lỗi hoặc trạng thái xử lý báo lỗi.
+bool isDroneCommLogError(Map<String, dynamic> log) {
+  final processing = '${log['processingStatus'] ?? ''}'.toUpperCase();
+  if (const {'IGNORED', 'SUCCESS', 'PROCESSED'}.contains(processing)) return false;
+  final status = processing.isNotEmpty ? processing : '${log['ackStatus'] ?? log['publishStatus'] ?? ''}'.toUpperCase();
+  final code = log['errorCode'];
+  return (code != null && '$code'.trim().isNotEmpty) ||
+      const {'REJECTED', 'FAILED', 'ERROR', 'ABORTED', 'TIMEOUT'}.contains(status);
+}
+
 class DroneCommLogSection extends StatefulWidget {
   const DroneCommLogSection({super.key, required this.orderId, required this.load});
 
@@ -397,13 +409,17 @@ class _DroneCommLogSectionState extends State<DroneCommLogSection> {
   Widget _logRow(Map<String, dynamic> log) {
     final at = parseServerDateTime(log['timestamp']);
     final status = '${log['processingStatus'] ?? log['ackStatus'] ?? log['publishStatus'] ?? ''}'.toUpperCase();
-    final failed = log['errorCode'] != null ||
-        log['errorMessage'] != null ||
-        const {'FAILED', 'ERROR', 'TIMEOUT', 'REJECTED'}.contains(status);
+    final failed = isDroneCommLogError(log);
+    final pending = !failed && const {'PENDING', 'PROCESSING'}.contains(status);
     final source = '${log['sourceDevice'] ?? ''}'.trim();
     final destination = '${log['destinationDevice'] ?? ''}'.trim();
     final devices = source.isEmpty && destination.isEmpty ? null : '${source.isEmpty ? '?' : source} → ${destination.isEmpty ? '?' : destination}';
-    final error = [log['errorCode'], log['errorMessage']].whereType<Object>().map((e) => '$e').join(' — ');
+    // Backend ghi cả ghi chú của bước thành công vào errorMessage ⇒ chỉ tô đỏ và hiện mã lỗi khi bước lỗi thật.
+    final note = [if (failed) log['errorCode'], log['errorMessage']]
+        .whereType<Object>()
+        .map((e) => '$e'.trim())
+        .where((e) => e.isNotEmpty)
+        .join(' — ');
     return Container(
       key: ValueKey('drone-comm-log-${log['id']}'),
       margin: const EdgeInsets.only(top: 8),
@@ -430,7 +446,11 @@ class _DroneCommLogSectionState extends State<DroneCommLogSection> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: failed ? const Color(0xFFB91C1C) : const Color(0xFF15803D),
+                    color: failed
+                        ? const Color(0xFFB91C1C)
+                        : pending
+                            ? const Color(0xFFB45309)
+                            : const Color(0xFF15803D),
                   ),
                 ),
             ],
@@ -440,9 +460,13 @@ class _DroneCommLogSectionState extends State<DroneCommLogSection> {
             [formatDateTimeVn(at), if (devices != null) devices].join(' · '),
             style: const TextStyle(fontSize: 11.5, color: opsMutedText),
           ),
-          if (error.isNotEmpty) ...[
+          if (note.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(error, style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
+            Text(
+              note,
+              key: ValueKey('drone-comm-log-note-${log['id']}'),
+              style: TextStyle(fontSize: 12, color: failed ? const Color(0xFFB91C1C) : opsMutedText),
+            ),
           ],
         ],
       ),

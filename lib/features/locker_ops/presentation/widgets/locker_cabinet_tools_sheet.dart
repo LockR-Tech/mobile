@@ -193,13 +193,17 @@ class _LockerCabinetToolsSheetState extends State<LockerCabinetToolsSheet> {
     return '#$boxId';
   }
 
+  /// Ô còn hàng của đơn: OCCUPIED, hoặc bị báo sự cố khi đang chứa hàng (`preFaultStatus` = OCCUPIED).
+  static bool _holdsParcel(Map<String, dynamic> cell) =>
+      '${cell['status']}'.toUpperCase() == 'OCCUPIED' || '${cell['preFaultStatus']}'.toUpperCase() == 'OCCUPIED';
+
   Future<void> _testOpen() async {
     final l10n = context.l10n;
     int? boxId = widget.boxId;
     Object? number = widget.boxNumber;
     if (boxId == null) {
       final free = _cells
-          .where((c) => '${c['status']}'.toUpperCase() != 'OCCUPIED' && c['id'] is num)
+          .where((c) => !_holdsParcel(c) && c['id'] is num)
           .toList()
         ..sort((a, b) => ((a['boxNumber'] as num?) ?? 0).compareTo((b['boxNumber'] as num?) ?? 0));
       if (free.isEmpty) {

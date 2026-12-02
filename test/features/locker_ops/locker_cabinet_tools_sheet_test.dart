@@ -34,6 +34,7 @@ class _FakeCabinetService extends LockerOpsService {
           {'id': 44, 'boxNumber': 1, 'status': 'FAULT'},
           {'id': 45, 'boxNumber': 2, 'status': 'OCCUPIED'},
           {'id': 46, 'boxNumber': 3, 'status': 'AVAILABLE'},
+          {'id': 47, 'boxNumber': 4, 'status': 'FAULT', 'preFaultStatus': 'OCCUPIED'},
         ],
       };
 
@@ -136,6 +137,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('cabinet-pick-box-44')), findsOneWidget);
     expect(find.byKey(const ValueKey('cabinet-pick-box-45')), findsNothing);
+    expect(find.byKey(const ValueKey('cabinet-pick-box-47')), findsNothing, reason: 'ô báo lỗi nhưng còn hàng');
     await tester.tap(find.byKey(const ValueKey('cabinet-pick-box-46')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Mở thử ô'));
