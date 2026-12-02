@@ -112,8 +112,11 @@ class ReceiverOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDone = order.isFinished;
+    final isDone = order.isExpiredOrClosed;
     final overdue = order.overdue && !isDone;
+    final isNew = order.isNew();
+    final isAwaiting = !isDone && !order.delegated && order.isActive;
+    final isDark = context.isDark;
     final status = (order.type == 'DRONE_DELIVERY' &&
             (order.deliveryStage ?? '').isNotEmpty)
         ? order.deliveryStage
@@ -125,10 +128,55 @@ class ReceiverOrderCard extends StatelessWidget {
         : ((order.lockerCode ?? '').trim().isNotEmpty
             ? context.l10n.recvLockerWithCode('${order.lockerCode}')
             : L10n.current.ordLockrLocker);
+    final cardColor = overdue
+        ? (isDark
+            ? Color.alphaBlend(
+                const Color(0xFFDC2626).withValues(alpha: 0.12),
+                context.cardBg,
+              )
+            : const Color(0xFFFFF5F5))
+        : isNew
+            ? (isDark
+                ? Color.alphaBlend(
+                    const Color(0xFFF59E0B).withValues(alpha: 0.10),
+                    context.cardBg,
+                  )
+                : const Color(0xFFFFFDF5))
+            : isAwaiting
+                ? (isDark
+                    ? Color.alphaBlend(
+                        const Color(0xFF0284C7).withValues(alpha: 0.10),
+                        context.cardBg,
+                      )
+                    : const Color(0xFFF0F9FF))
+                : context.cardBg;
+    final borderColor = overdue
+        ? const Color(0xFFFCA5A5)
+        : isNew
+            ? (isDark
+                ? const Color(0xFFF59E0B).withValues(alpha: 0.55)
+                : const Color(0xFFFDE68A))
+            : isAwaiting
+                ? (isDark
+                    ? const Color(0xFF38BDF8).withValues(alpha: 0.45)
+                    : const Color(0xFF7DD3FC))
+                : context.borderColor.withValues(alpha: 0.65);
+    final borderWidth = (overdue || isNew) ? 1.4 : (isAwaiting ? 1.2 : 1.0);
 
     return Material(
-      color: context.cardBg,
-      borderRadius: BorderRadius.circular(16),
+      color: cardColor,
+      elevation: (overdue || isNew) ? 2.0 : (isAwaiting ? 1.0 : 0.0),
+      shadowColor: overdue
+          ? const Color(0xFFDC2626).withValues(alpha: 0.18)
+          : isNew
+              ? const Color(0xFFF59E0B).withValues(alpha: 0.18)
+              : isAwaiting
+                  ? const Color(0xFF0284C7).withValues(alpha: 0.12)
+                  : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor, width: borderWidth),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -168,16 +216,26 @@ class ReceiverOrderCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
-                            child: Text(
-                              order.displayCode,
-                              style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w800,
-                                color: context.textPrimary,
-                                letterSpacing: -0.2,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    order.displayCode,
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.textPrimary,
+                                      letterSpacing: -0.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (isNew)
+                                  const OpsNewBadge(
+                                    margin: EdgeInsets.only(left: 6),
+                                  ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 8),

@@ -28,6 +28,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/mode
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_delivery_detail.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/drone_technician_errors.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_rules.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_session.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/complete_inspection_sheet.dart';
@@ -1355,6 +1356,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       avatarUrl = context.watch<ProfileProvider>().profile?.avatarUrl;
     } catch (_) {}
 
+    final droneScheduleAlert = _schedules.any(
+      (s) =>
+          s['reassignedToOther'] != true &&
+          (s['assignedTechnicianId'] == null || _isScheduleMine(s)) &&
+          (s['due'] == true || isRecentSchedule(s)),
+    );
+
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -1639,7 +1647,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       '${_schedules.length}',
                       context.l10n.dtHudRoutine,
                       const Color(0xFFA78BFA),
-                      false,
+                      droneScheduleAlert,
                       () => _tabs.animateTo(4),
                       tour: (c) => TourAnchor('drone-hud-routine', child: c),
                     ),
@@ -3079,10 +3087,20 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final assignedToMe = _isDroneReportAssignedToMe(report);
     final canClaim = _canClaimDroneReport(report);
     final isOverdue = report['overdue'] == true;
+    final isNew = status == 'OPEN';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: OpsCard(
+        color: isNew
+            ? const Color(0xFFFFFDF5)
+            : (isOverdue ? const Color(0xFFFFFBFB) : Colors.white),
+        border: Border.all(
+          color: isNew
+              ? const Color(0xFFFDE68A)
+              : (isOverdue ? const Color(0xFFFECACA) : opsBorder),
+          width: isNew || isOverdue ? 1.3 : 1.0,
+        ),
         onTap: () => _showDroneReportDetail(report),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3107,6 +3125,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     ),
                   ),
                 ),
+                if (isNew) const OpsNewBadge(margin: EdgeInsets.only(left: 6)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -3603,6 +3622,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final assignedToMe = _isScheduleMine(s);
     final assignedId = s['assignedTechnicianId'];
     final isReassigned = s['reassignedToOther'] == true || !assignedToMe;
+    final isRecent = !isReassigned && isRecentSchedule(s);
     final newTechName =
         (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
             ? s['assignedTechnicianName'].toString().trim()
@@ -3634,23 +3654,38 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: OpsCard(
-        color: altBg ? const Color(0xFFF0F7FF) : Colors.white,
+        color: isRecent && !due
+            ? const Color(0xFFFFFDF5)
+            : (altBg ? const Color(0xFFF0F7FF) : Colors.white),
         border: Border.all(
-          color: altBg ? const Color(0xFFBFDBFE) : opsBorder,
+          color: due
+              ? const Color(0xFFFCA5A5)
+              : (isRecent
+                  ? const Color(0xFFFDE68A)
+                  : (altBg ? const Color(0xFFBFDBFE) : opsBorder)),
+          width: due || isRecent ? 1.3 : 1.0,
         ),
         onTap: () => _showDroneScheduleDetail(s),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${s['title'] ?? ''}',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-                color: opsDark,
-              ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    '${s['title'] ?? ''}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: opsDark,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (isRecent) const OpsNewBadge(margin: EdgeInsets.only(left: 6)),
+              ],
             ),
             const SizedBox(height: 6),
             Wrap(

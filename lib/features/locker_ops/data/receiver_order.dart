@@ -116,8 +116,27 @@ class ReceiverOrder {
   bool get isFinished =>
       status == 'COMPLETED' || status == 'CANCELED' || status == 'CANCELLED';
 
+  bool get isExpiredOrClosed => isFinished || status == 'EXPIRED';
+
   /// Đang chờ lấy và còn mở được bằng mã.
   bool get isActive => readyForPickup && !isFinished;
+
+  /// Đơn nhận mới phát sinh trong `window` (mặc định 24 giờ) và chưa kết thúc / chưa uỷ quyền.
+  bool isNew({
+    DateTime? now,
+    Duration window = const Duration(hours: 24),
+  }) {
+    if (isExpiredOrClosed || delegated) return false;
+    final created = createdAt;
+    if (created == null) return false;
+    final current = (now ?? DateTime.now()).toLocal();
+    final age = current.difference(created);
+    return !age.isNegative && age <= window;
+  }
+
+  /// Đơn nhận còn cần người nhận theo dõi (đang chờ lấy hoặc vừa mới tạo).
+  bool needsAttention({DateTime? now}) =>
+      !isExpiredOrClosed && !delegated && (isActive || isNew(now: now));
 
   /// Có đủ dữ liệu để mở ô bằng mã ngay trên app.
   bool get canUnlockWithCode =>
