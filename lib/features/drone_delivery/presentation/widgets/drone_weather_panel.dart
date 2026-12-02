@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 /// Kết quả kiểm tra thời tiết của server (`DroneWeatherAssessment`): cùng một
 /// nguồn với bước chặn đặt đơn / phóng drone, nên khách, KTV và admin thấy như nhau.
@@ -352,6 +353,8 @@ class DroneLockerWeatherList extends StatefulWidget {
     this.load,
     this.onLoaded,
     this.refreshKey,
+    this.loadMyStations,
+    this.onPauseStation,
   });
 
   final DroneLockerWeatherLoader? load;
@@ -362,6 +365,12 @@ class DroneLockerWeatherList extends StatefulWidget {
   /// Đổi giá trị ⇒ tải lại lặng lẽ (vd. mỗi lần màn điều phối làm mới).
   final Object? refreshKey;
 
+  /// KTV drone (F3-G19): `{onDuty, lockerIds}` — trạm KTV được tạm dừng bay.
+  final Future<Map<String, dynamic>> Function()? loadMyStations;
+
+  /// KTV bấm "Tạm dừng bay ở trạm này"; trả `true` khi đã dừng được ⇒ tải lại danh sách.
+  final Future<bool> Function(Map<String, dynamic> locker)? onPauseStation;
+
   @override
   State<DroneLockerWeatherList> createState() => _DroneLockerWeatherListState();
 }
@@ -371,6 +380,8 @@ class _DroneLockerWeatherListState extends State<DroneLockerWeatherList> {
   String? _error;
   bool _loading = true;
   bool _expanded = false;
+  Set<String> _myStations = const {};
+  bool _onDuty = false;
 
   @override
   void initState() {
@@ -394,6 +405,7 @@ class _DroneLockerWeatherListState extends State<DroneLockerWeatherList> {
     try {
       final lockers =
           await (widget.load ?? LockerOpsService().droneLockerWeather)();
+      await _fetchMyStations();
       if (!mounted) return;
       setState(() {
         _lockers = lockers;
@@ -412,6 +424,26 @@ class _DroneLockerWeatherListState extends State<DroneLockerWeatherList> {
     }
   }
 
+  Future<void> _fetchMyStations() async {
+    final load = widget.loadMyStations;
+    if (load == null) return;
+    try {
+      final mine = await load();
+      _onDuty = mine['onDuty'] == true;
+      _myStations = {
+        for (final id in (mine['lockerIds'] as List? ?? const [])) '$id',
+      };
+    } catch (_) {
+      // Không tải được thì ẩn nút dừng; danh sách thời tiết vẫn hiện.
+      _myStations = const {};
+    }
+  }
+
+  Future<void> _pause(Map<String, dynamic> locker) async {
+    final ok = await widget.onPauseStation!(locker);
+    if (ok && mounted) await _fetch(silent: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Chưa có tủ nào có bãi đáp: không chiếm chỗ trên màn điều phối.
@@ -428,6 +460,12 @@ class _DroneLockerWeatherListState extends State<DroneLockerWeatherList> {
     ];
     final weathers = [...all.where(grounded), ...all.where((e) => !grounded(e))];
     final unsafe = weathers.where(grounded).length;
+    // Trạm KTV được tạm dừng (F3-G19); nút đầu tiên mang neo hướng dẫn.
+    bool pausable(Map<String, dynamic> locker) =>
+        widget.onPauseStation != null &&
+        locker['suspension'] is! Map &&
+        _myStations.contains('${locker['lockerId']}');
+    final firstPausable = weathers.map((e) => e.$1).where(pausable).firstOrNull;
     final windowMinutes = weathers
             .map((e) => e.$2?.windowMinutes)
             .whereType<int>()
@@ -513,6 +551,11 @@ class _DroneLockerWeatherListState extends State<DroneLockerWeatherList> {
                                     ),
                                   ),
                                 ),
+                              if (pausable(locker))
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: _pauseButton(locker, tour: identical(locker, firstPausable)),
+                                ),
                             ],
                           ),
                         ),
@@ -523,5 +566,24 @@ class _DroneLockerWeatherListState extends State<DroneLockerWeatherList> {
         ),
       ),
     );
+  }
+
+  Widget _pauseButton(Map<String, dynamic> locker, {required bool tour}) {
+    final l10n = context.l10n;
+    final button = TextButton.icon(
+      key: ValueKey('drone-station-pause-${locker['lockerId']}'),
+      onPressed: _onDuty ? () => _pause(locker) : null,
+      style: TextButton.styleFrom(
+        foregroundColor: const Color(0xFFB91C1C),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        visualDensity: VisualDensity.compact,
+      ),
+      icon: const Icon(Icons.pause_circle_outline, size: 18),
+      label: Text(
+        _onDuty ? l10n.dtStationPause : l10n.dtStationPauseOffDuty,
+        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+      ),
+    );
+    return tour ? TourAnchor('drone-dispatch-station-pause', child: button) : button;
   }
 }

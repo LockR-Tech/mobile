@@ -179,6 +179,8 @@ class Installation {
     this.cabinetSerial,
     this.notes,
     this.returnReason,
+    this.cancelReason,
+    this.cancelledAt,
     this.startedAt,
     this.submittedAt,
     this.approvedAt,
@@ -207,6 +209,10 @@ class Installation {
   final String? cabinetSerial;
   final String? notes;
   final String? returnReason;
+
+  /// Lý do admin huỷ hồ sơ (F3-G19) — KTV thấy vì sao việc lắp đặt dừng.
+  final String? cancelReason;
+  final DateTime? cancelledAt;
   final DateTime? startedAt;
   final DateTime? submittedAt;
   final DateTime? approvedAt;
@@ -251,6 +257,8 @@ class Installation {
       cabinetSerial: _str(json['cabinetSerial']),
       notes: _str(json['notes']),
       returnReason: _str(json['returnReason']),
+      cancelReason: _str(json['cancelReason']),
+      cancelledAt: _time(json['cancelledAt']),
       startedAt: _time(json['startedAt']),
       submittedAt: _time(json['submittedAt']),
       approvedAt: _time(json['approvedAt']),

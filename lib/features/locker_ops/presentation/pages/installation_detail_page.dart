@@ -416,7 +416,16 @@ class _InstallationDetailPageState extends State<InstallationDetailPage> {
       if (data.status == InstallationStatus.approved)
         InstallationNotice(icon: Icons.verified, color: const Color(0xFF059669), text: l10n.instApprovedHint),
       if (data.status == InstallationStatus.cancelled)
-        InstallationNotice(icon: Icons.block, color: const Color(0xFF64748B), text: l10n.instCancelledHint),
+        TourAnchor(
+          'tech-install-cancel-reason',
+          child: InstallationNotice(
+            icon: Icons.block,
+            color: const Color(0xFF64748B),
+            text: data.cancelReason == null
+                ? l10n.instCancelledHint
+                : l10n.instCancelledReason(data.cancelReason!),
+          ),
+        ),
       if (!data.iotAvailable)
         InstallationNotice(icon: Icons.cloud_off, color: const Color(0xFFB45309), text: l10n.instIotUnavailable),
     ];

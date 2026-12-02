@@ -15942,4 +15942,257 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dbBackToEditUnpaid =>
       'Payment wasn\'t completed. The unpaid draft was cancelled so you can edit your details.';
+
+  @override
+  String instCancelledReason(Object reason) {
+    return 'Cancelled by admin: $reason';
+  }
+
+  @override
+  String get techCabToolsOpen => 'Locker controls & logs';
+
+  @override
+  String get techCabToolsSubtitle =>
+      'Lid home, stop lid, test-open a box; control and IoT logs';
+
+  @override
+  String get techCabToolsHint =>
+      'Safe commands while you repair the locker. Lid tuning and hardware settings are done by an admin on the web.';
+
+  @override
+  String get techCabSafeCommands => 'Safe commands';
+
+  @override
+  String get techCabLidHome => 'Lid to home';
+
+  @override
+  String get techCabLidStop => 'Stop lid';
+
+  @override
+  String get techCabTestOpen => 'Test-open box';
+
+  @override
+  String techCabTestOpenBox(Object box) {
+    return 'Test-open box $box';
+  }
+
+  @override
+  String get techCabLidHomeConfirm =>
+      'Send the sliding lid to its home position? Make sure no hands or objects are in its path.';
+
+  @override
+  String techCabTestOpenConfirm(Object box) {
+    return 'Test-open box $box? A box holding a customer\'s parcel will not open.';
+  }
+
+  @override
+  String get techCabPickBox => 'Choose a box to test-open';
+
+  @override
+  String get techCabNoFreeBox =>
+      'No box can be test-opened (boxes holding parcels are skipped).';
+
+  @override
+  String get techCabResultOk => 'The locker accepted the command';
+
+  @override
+  String get techCabResultTimeout =>
+      'The locker did not respond — check its power and network';
+
+  @override
+  String techCabResultFailed(Object message) {
+    return 'The locker could not run the command: $message';
+  }
+
+  @override
+  String get techCabControlLogs => 'Control log';
+
+  @override
+  String get techCabAccessLogs => 'IoT log';
+
+  @override
+  String get techCabLogsEmpty => 'No entries yet';
+
+  @override
+  String get techCabSourceCabinet => 'At the locker';
+
+  @override
+  String get techCabSourceRemote => 'From app / web';
+
+  @override
+  String techCabBoxLabel(Object box) {
+    return 'Box $box';
+  }
+
+  @override
+  String techCabActBoxOpen(Object box) {
+    return 'Open box $box';
+  }
+
+  @override
+  String techCabActBoxTest(Object box) {
+    return 'QR test-open box $box';
+  }
+
+  @override
+  String get techCabActLidOpen => 'Open lid';
+
+  @override
+  String get techCabActLidClose => 'Close lid';
+
+  @override
+  String techCabActLidJog(Object revs) {
+    return 'Run lid $revs turns';
+  }
+
+  @override
+  String get techCabActLidTune => 'Tune lid';
+
+  @override
+  String get techCabCredHardware => 'Hardware alert';
+
+  @override
+  String get techCabStatusOk => 'Success';
+
+  @override
+  String get techCabStatusTimeout => 'No response';
+
+  @override
+  String get techCabStatusFailed => 'Failed';
+
+  @override
+  String get techCabErrForbidden =>
+      'You neither look after this locker nor hold one of its tickets.';
+
+  @override
+  String get techCabErrBoxInUse =>
+      'This box holds an order\'s parcel, so it cannot be test-opened. Use Emergency open to take the parcel out.';
+
+  @override
+  String get dtFlightHistory => 'Flight history';
+
+  @override
+  String dtFlightHistoryOf(Object drone) {
+    return 'Flights of $drone, newest first';
+  }
+
+  @override
+  String get dtFlightHistoryEmpty => 'This drone has not flown yet';
+
+  @override
+  String get dtFlightHandledByMe => 'Handled by you';
+
+  @override
+  String dtFlightHandledBy(Object name) {
+    return 'Technician: $name';
+  }
+
+  @override
+  String dtFlightLaunchedAt(Object time) {
+    return 'Took off $time';
+  }
+
+  @override
+  String dtFlightEndedAt(Object time) {
+    return 'Ended $time';
+  }
+
+  @override
+  String dtFlightBattery(Object percent) {
+    return 'Battery at take-off $percent%';
+  }
+
+  @override
+  String get dtHistoryLoadMore => 'Load more';
+
+  @override
+  String get dtOrderHistory => 'Finished orders';
+
+  @override
+  String get dtOrderHistoryHint =>
+      'Completed, cancelled or expired orders you handled, newest first';
+
+  @override
+  String get dtOrderHistoryEmpty => 'You have no finished orders yet';
+
+  @override
+  String dtOrderHistoryUpdated(Object time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get dtCommLogTitle => 'Drone – locker log';
+
+  @override
+  String get dtCommLogHint =>
+      'Messages between the drone and the locker for this order, newest first. Tap to view.';
+
+  @override
+  String get dtCommLogEmpty => 'No drone–locker messages yet';
+
+  @override
+  String dtCommLogCount(Object count) {
+    return '$count messages';
+  }
+
+  @override
+  String get dtStationPause => 'Pause flights at this station';
+
+  @override
+  String get dtStationPauseOffDuty => 'Go on shift to pause flights here';
+
+  @override
+  String dtStationPauseTitle(Object station) {
+    return 'Pause flights at $station?';
+  }
+
+  @override
+  String get dtStationPauseBody =>
+      'Drones will no longer take off from or land at this station. Only an admin can resume it; admins are notified right away.';
+
+  @override
+  String get dtStationPauseReason => 'Reason';
+
+  @override
+  String get dtStationPauseNote => 'Describe the situation (required)';
+
+  @override
+  String get dtStationReasonWeather => 'Bad weather';
+
+  @override
+  String get dtStationReasonLandingPad => 'Landing pad unsafe';
+
+  @override
+  String get dtStationReasonAirspace => 'Airspace restriction';
+
+  @override
+  String get dtStationReasonOperational => 'Operational reason';
+
+  @override
+  String get dtStationReasonOther => 'Other reason';
+
+  @override
+  String get dtStationPauseConfirm => 'Pause flights';
+
+  @override
+  String get dtStationPaused =>
+      'Flights are paused at the station. An admin will resume them when it is safe.';
+
+  @override
+  String get dtStationErrOffDuty =>
+      'Go on shift before pausing flights at a station.';
+
+  @override
+  String get dtStationErrNotYours =>
+      'You can only pause the station of a drone you look after or of a flight you are running.';
+
+  @override
+  String get dtStationErrAlready => 'This station is already paused.';
+
+  @override
+  String get dtStationErrNote => 'Say why flights must stop at the station.';
+
+  @override
+  String get dtErrDroneNotYours =>
+      'Only the technician who looks after this drone can see its flight history.';
 }

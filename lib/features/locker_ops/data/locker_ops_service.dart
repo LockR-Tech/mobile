@@ -1648,6 +1648,61 @@ class LockerOpsService {
         await _map('POST', '/api/locker-technician/devices/$id/restart'),
       );
 
+  // ---- F3-G19: KTV tủ đang sửa tủ — lệnh an toàn + nhật ký tủ ----
+  // Server cho KTV phụ trách tủ hoặc KTV đang giữ phiếu sự cố của tủ. Lệnh trả
+  // 200 kèm {accepted, status, message} cả khi tủ không làm được.
+
+  /// Nắp trục 1: [action] = home (về gốc) | stop (dừng).
+  Future<Map<String, dynamic>> cabinetLid(int lockerId, String action, {int axis = 1}) =>
+      _map('POST', '/api/locker-technician/cabinet/$lockerId/lid/$axis/$action');
+
+  /// Mở thử một ô; server từ chối ô đang giữ hàng của đơn (`BOX_IN_USE`).
+  Future<Map<String, dynamic>> cabinetOpenBox(int lockerId, int boxId) =>
+      _map('POST', '/api/locker-technician/cabinet/$lockerId/boxes/$boxId/open');
+
+  /// Nhật ký điều khiển tủ (mở ô, chạy nắp), mới nhất trước.
+  Future<List<Map<String, dynamic>>> cabinetControlLogs(int lockerId, {int limit = 50}) =>
+      _list('/api/locker-technician/cabinet/$lockerId/logs', query: {'limit': limit});
+
+  /// Nhật ký mở ô của tủ (khách, kiosk, KTV, cảnh báo phần cứng), mới nhất trước.
+  Future<List<Map<String, dynamic>>> cabinetAccessLogs(int lockerId, {int limit = 100}) =>
+      _list('/api/locker-technician/cabinet/$lockerId/access-logs', query: {'limit': limit});
+
+  // ---- F3-G19: KTV drone — chỉ xem + dừng bay ở trạm ----
+
+  /// Đơn đã xong mà KTV từng phụ trách (trang Spring: content, totalPages…).
+  Future<Map<String, dynamic>> droneOrderHistory({int page = 0, int size = 20}) => _map(
+    'GET',
+    '/api/drone-technician/drone-orders/history',
+    query: {'page': page, 'size': size},
+  );
+
+  /// Các chuyến của một drone KTV phụ trách, mới nhất trước.
+  Future<Map<String, dynamic>> droneFlightHistory(int droneUnitId, {int page = 0, int size = 20}) => _map(
+    'GET',
+    '/api/drone-technician/drone-orders/drones/$droneUnitId/flights',
+    query: {'page': page, 'size': size},
+  );
+
+  /// Nhật ký drone ↔ tủ của một đơn KTV đang / đã phụ trách, mới nhất trước.
+  Future<List<Map<String, dynamic>>> droneOrderCommLogs(int orderId, {int limit = 100}) =>
+      _list('/api/drone-technician/drone-orders/$orderId/comm-logs', query: {'limit': limit});
+
+  /// `{onDuty, lockerIds}`: trạm KTV được tạm dừng bay.
+  Future<Map<String, dynamic>> myDroneStations() =>
+      _map('GET', '/api/drone-technician/drone-orders/stations/mine');
+
+  /// KTV tạm dừng bay ở trạm — chỉ dừng, admin mới mở lại.
+  Future<Map<String, dynamic>> suspendDroneStation(
+    int lockerId, {
+    required String reason,
+    required String note,
+  }) => _map(
+    'PUT',
+    '/api/drone-technician/drone-orders/stations/$lockerId/suspension',
+    body: {'reason': reason, 'note': note},
+  );
+
   /// Mã lỗi nghiệp vụ (`code` của ApiResponse lỗi), ví dụ `REPORT_OPEN`.
   static String? errorCode(Object error) {
     if (error is! DioException) return null;
@@ -1800,6 +1855,14 @@ class LockerOpsService {
     'INTERNAL_ERROR':
         L10n.current.apiErrInternal,
     'NOT_FOUND': L10n.current.apiErrNotFound,
+    // F3-G19 — câu của server là tiếng Việt, app thay bằng câu đúng ngôn ngữ.
+    'CABINET_FORBIDDEN': L10n.current.techCabErrForbidden,
+    'BOX_IN_USE': L10n.current.techCabErrBoxInUse,
+    'DRONE_STATION_OFF_DUTY': L10n.current.dtStationErrOffDuty,
+    'DRONE_STATION_NOT_YOURS': L10n.current.dtStationErrNotYours,
+    'DRONE_STATION_ALREADY_SUSPENDED': L10n.current.dtStationErrAlready,
+    'DRONE_STATION_NOTE_REQUIRED': L10n.current.dtStationErrNote,
+    'DRONE_NOT_ASSIGNED_TO_YOU': L10n.current.dtErrDroneNotYours,
   };
 
   /// Mã mà server đã kèm câu tiếng Việt có số liệu cụ thể (giới hạn, số phiếu…)

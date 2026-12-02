@@ -26466,6 +26466,420 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa hoàn tất thanh toán. Đơn tạm đã được hủy để bạn chỉnh sửa lại thông tin.'**
   String get dbBackToEditUnpaid;
+
+  /// No description provided for @instCancelledReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Admin đã huỷ hồ sơ: {reason}'**
+  String instCancelledReason(Object reason);
+
+  /// No description provided for @techCabToolsOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điều khiển & nhật ký tủ'**
+  String get techCabToolsOpen;
+
+  /// No description provided for @techCabToolsSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nắp về gốc, dừng nắp, mở thử ô; xem nhật ký điều khiển và IoT'**
+  String get techCabToolsSubtitle;
+
+  /// No description provided for @techCabToolsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệnh an toàn khi đang sửa tủ. Chỉnh thông số nắp và cấu hình phần cứng do quản trị viên làm trên web.'**
+  String get techCabToolsHint;
+
+  /// No description provided for @techCabSafeCommands.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệnh an toàn'**
+  String get techCabSafeCommands;
+
+  /// No description provided for @techCabLidHome.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nắp về gốc'**
+  String get techCabLidHome;
+
+  /// No description provided for @techCabLidStop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng nắp'**
+  String get techCabLidStop;
+
+  /// No description provided for @techCabTestOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở thử ô'**
+  String get techCabTestOpen;
+
+  /// No description provided for @techCabTestOpenBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở thử ô {box}'**
+  String techCabTestOpenBox(Object box);
+
+  /// No description provided for @techCabLidHomeConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa nắp trượt về vị trí gốc? Kiểm tra không có tay hay vật cản trên đường chạy của nắp.'**
+  String get techCabLidHomeConfirm;
+
+  /// No description provided for @techCabTestOpenConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở thử ô {box}? Ô đang giữ hàng của khách sẽ không mở.'**
+  String techCabTestOpenConfirm(Object box);
+
+  /// No description provided for @techCabPickBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ô để mở thử'**
+  String get techCabPickBox;
+
+  /// No description provided for @techCabNoFreeBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có ô nào mở thử được (ô đang giữ hàng không mở thử).'**
+  String get techCabNoFreeBox;
+
+  /// No description provided for @techCabResultOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tủ đã nhận lệnh'**
+  String get techCabResultOk;
+
+  /// No description provided for @techCabResultTimeout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tủ không phản hồi — kiểm tra nguồn và mạng của tủ'**
+  String get techCabResultTimeout;
+
+  /// No description provided for @techCabResultFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tủ không thực hiện được lệnh: {message}'**
+  String techCabResultFailed(Object message);
+
+  /// No description provided for @techCabControlLogs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhật ký điều khiển'**
+  String get techCabControlLogs;
+
+  /// No description provided for @techCabAccessLogs.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhật ký IoT'**
+  String get techCabAccessLogs;
+
+  /// No description provided for @techCabLogsEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có nhật ký'**
+  String get techCabLogsEmpty;
+
+  /// No description provided for @techCabSourceCabinet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tại tủ'**
+  String get techCabSourceCabinet;
+
+  /// No description provided for @techCabSourceRemote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từ app / web'**
+  String get techCabSourceRemote;
+
+  /// No description provided for @techCabBoxLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô {box}'**
+  String techCabBoxLabel(Object box);
+
+  /// No description provided for @techCabActBoxOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô {box}'**
+  String techCabActBoxOpen(Object box);
+
+  /// No description provided for @techCabActBoxTest.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở thử ô {box} bằng QR'**
+  String techCabActBoxTest(Object box);
+
+  /// No description provided for @techCabActLidOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở nắp'**
+  String get techCabActLidOpen;
+
+  /// No description provided for @techCabActLidClose.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng nắp'**
+  String get techCabActLidClose;
+
+  /// No description provided for @techCabActLidJog.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạy nắp {revs} vòng'**
+  String techCabActLidJog(Object revs);
+
+  /// No description provided for @techCabActLidTune.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉnh thông số nắp'**
+  String get techCabActLidTune;
+
+  /// No description provided for @techCabCredHardware.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cảnh báo phần cứng'**
+  String get techCabCredHardware;
+
+  /// No description provided for @techCabStatusOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thành công'**
+  String get techCabStatusOk;
+
+  /// No description provided for @techCabStatusTimeout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phản hồi'**
+  String get techCabStatusTimeout;
+
+  /// No description provided for @techCabStatusFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lỗi'**
+  String get techCabStatusFailed;
+
+  /// No description provided for @techCabErrForbidden.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không phụ trách tủ này và không giữ phiếu nào của tủ.'**
+  String get techCabErrForbidden;
+
+  /// No description provided for @techCabErrBoxInUse.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô đang giữ hàng của đơn nên không mở thử. Cần lấy hàng ra thì dùng Mở khẩn cấp.'**
+  String get techCabErrBoxInUse;
+
+  /// No description provided for @dtFlightHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử chuyến bay'**
+  String get dtFlightHistory;
+
+  /// No description provided for @dtFlightHistoryOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Các chuyến của {drone}, mới nhất trước'**
+  String dtFlightHistoryOf(Object drone);
+
+  /// No description provided for @dtFlightHistoryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone này chưa bay chuyến nào'**
+  String get dtFlightHistoryEmpty;
+
+  /// No description provided for @dtFlightHandledByMe.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn phụ trách'**
+  String get dtFlightHandledByMe;
+
+  /// No description provided for @dtFlightHandledBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV: {name}'**
+  String dtFlightHandledBy(Object name);
+
+  /// No description provided for @dtFlightLaunchedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cất cánh {time}'**
+  String dtFlightLaunchedAt(Object time);
+
+  /// No description provided for @dtFlightEndedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc {time}'**
+  String dtFlightEndedAt(Object time);
+
+  /// No description provided for @dtFlightBattery.
+  ///
+  /// In vi, this message translates to:
+  /// **'Pin lúc cất cánh {percent}%'**
+  String dtFlightBattery(Object percent);
+
+  /// No description provided for @dtHistoryLoadMore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem thêm'**
+  String get dtHistoryLoadMore;
+
+  /// No description provided for @dtOrderHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã xong'**
+  String get dtOrderHistory;
+
+  /// No description provided for @dtOrderHistoryHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn hoàn tất, huỷ hoặc quá hạn mà bạn đã phụ trách, mới nhất trước'**
+  String get dtOrderHistoryHint;
+
+  /// No description provided for @dtOrderHistoryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có đơn nào đã xong'**
+  String get dtOrderHistoryEmpty;
+
+  /// No description provided for @dtOrderHistoryUpdated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cập nhật {time}'**
+  String dtOrderHistoryUpdated(Object time);
+
+  /// No description provided for @dtCommLogTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhật ký drone – tủ'**
+  String get dtCommLogTitle;
+
+  /// No description provided for @dtCommLogHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thông điệp giữa drone và tủ của đơn này, mới nhất trước. Bấm để xem.'**
+  String get dtCommLogHint;
+
+  /// No description provided for @dtCommLogEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có thông điệp nào giữa drone và tủ'**
+  String get dtCommLogEmpty;
+
+  /// No description provided for @dtCommLogCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} thông điệp'**
+  String dtCommLogCount(Object count);
+
+  /// No description provided for @dtStationPause.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng bay ở trạm này'**
+  String get dtStationPause;
+
+  /// No description provided for @dtStationPauseOffDuty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vào ca để tạm dừng bay ở trạm'**
+  String get dtStationPauseOffDuty;
+
+  /// No description provided for @dtStationPauseTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng bay ở {station}?'**
+  String dtStationPauseTitle(Object station);
+
+  /// No description provided for @dtStationPauseBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone sẽ không cất cánh hoặc hạ cánh ở trạm này nữa. Chỉ quản trị viên mở lại được; hệ thống báo ngay cho quản trị viên.'**
+  String get dtStationPauseBody;
+
+  /// No description provided for @dtStationPauseReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do'**
+  String get dtStationPauseReason;
+
+  /// No description provided for @dtStationPauseNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi rõ tình hình (bắt buộc)'**
+  String get dtStationPauseNote;
+
+  /// No description provided for @dtStationReasonWeather.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời tiết xấu'**
+  String get dtStationReasonWeather;
+
+  /// No description provided for @dtStationReasonLandingPad.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bãi đáp không an toàn'**
+  String get dtStationReasonLandingPad;
+
+  /// No description provided for @dtStationReasonAirspace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lệnh cấm bay khu vực'**
+  String get dtStationReasonAirspace;
+
+  /// No description provided for @dtStationReasonOperational.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do vận hành'**
+  String get dtStationReasonOperational;
+
+  /// No description provided for @dtStationReasonOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do khác'**
+  String get dtStationReasonOther;
+
+  /// No description provided for @dtStationPauseConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng bay'**
+  String get dtStationPauseConfirm;
+
+  /// No description provided for @dtStationPaused.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tạm dừng bay ở trạm. Quản trị viên sẽ mở lại khi an toàn.'**
+  String get dtStationPaused;
+
+  /// No description provided for @dtStationErrOffDuty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vào ca trước khi tạm dừng bay ở trạm.'**
+  String get dtStationErrOffDuty;
+
+  /// No description provided for @dtStationErrNotYours.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chỉ tạm dừng được trạm của drone mình phụ trách hoặc trạm của chuyến mình đang chạy.'**
+  String get dtStationErrNotYours;
+
+  /// No description provided for @dtStationErrAlready.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạm này đang tạm dừng bay rồi.'**
+  String get dtStationErrAlready;
+
+  /// No description provided for @dtStationErrNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi rõ vì sao cần dừng bay ở trạm.'**
+  String get dtStationErrNote;
+
+  /// No description provided for @dtErrDroneNotYours.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ KTV phụ trách drone này xem được lịch sử chuyến bay.'**
+  String get dtErrDroneNotYours;
 }
 
 class _AppLocalizationsDelegate
