@@ -59,6 +59,8 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
 
   /// Link MJPEG đang phát (đã ký, có hạn) và hẹn giờ xin link mới trước khi hết hạn.
   String? _mjpegUrl;
+  bool _hasFrame = false;
+  int _reconnectToken = 0;
   Timer? _renew;
   // Giữ một Idempotency-Key cho lần báo rơi kiện tới khi server xác nhận: bấm
   // lại sau lỗi mạng không tạo thêm sự cố/phiếu trùng.
@@ -90,20 +92,40 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
     _renew = Timer(wait, _renewLink);
   }
 
-  /// Ký lại link khi sắp hết hạn: ảnh cũ vẫn trên màn tới khi luồng mới có ảnh.
-  Future<void> _renewLink() async {
+  static bool _isMjpegCamera(Map<String, dynamic> camera, String url) {
+    final type = '${camera['streamType'] ?? ''}'.trim().toUpperCase();
+    if (type == 'MJPEG') return true;
+    if (type == 'HLS') return false;
+    return !url.toLowerCase().contains('.m3u8');
+  }
+
+  /// Ký lại link khi sắp hết hạn hoặc sau khi đứt luồng: ảnh cũ vẫn trên màn tới khi luồng mới có ảnh.
+  Future<void> _renewLink({bool forceReconnect = false}) async {
     try {
       final camera = await _fetch();
       if (!mounted) return;
-      final url = camera['streamUrl']?.toString();
+      final available = camera['integrationAvailable'] == true;
+      final url = camera['streamUrl']?.toString().trim();
       setState(() {
         _camera = camera;
-        if (url != null && url.isNotEmpty) _mjpegUrl = url;
+        if (available && url != null && url.isNotEmpty && _isMjpegCamera(camera, url)) {
+          _mjpegUrl = url;
+          if (forceReconnect) _reconnectToken++;
+        } else {
+          _mjpegUrl = null;
+          _hasFrame = false;
+          _state = 'UNAVAILABLE';
+        }
       });
-      _scheduleRenew(camera);
+      if (_mjpegUrl != null) _scheduleRenew(camera);
     } catch (_) {
       // Mạng chập: thử lại sau ít giây, luồng đang phát vẫn chạy tới khi hết hạn.
-      if (mounted) _renew = Timer(const Duration(seconds: 10), _renewLink);
+      if (mounted) {
+        _renew = Timer(
+          const Duration(seconds: 10),
+          () => _renewLink(forceReconnect: forceReconnect),
+        );
+      }
     }
   }
 
@@ -111,6 +133,7 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
     setState(() {
       _state = 'CONNECTING';
       _error = null;
+      _hasFrame = false;
     });
     try {
       final camera = await _fetch();
@@ -120,11 +143,12 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
       _mjpegUrl = null;
       _renew?.cancel();
       final available = camera['integrationAvailable'] == true;
-      final url = camera['streamUrl']?.toString();
-      final mjpeg = '${camera['streamType'] ?? ''}'.toUpperCase() == 'MJPEG';
+      final url = camera['streamUrl']?.toString().trim();
+      final mjpeg = url != null && url.isNotEmpty && _isMjpegCamera(camera, url);
       if (available && url != null && url.isNotEmpty && mjpeg) {
         // F1-G16: camera Pi qua Cloudflare Tunnel — luồng MJPEG, trạng thái LIVE khi có ảnh đầu.
         _mjpegUrl = url;
+        _reconnectToken++;
         _scheduleRenew(camera);
       } else if (available && url != null && url.isNotEmpty) {
         final player = VideoPlayerController.networkUrl(Uri.parse(url));
@@ -144,6 +168,45 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
         _error = droneTechnicianErrorMessage(error);
       });
     }
+  }
+
+  Future<void> _openFullscreen() async {
+    final url = _mjpegUrl;
+    if (url == null || !mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (dialogCtx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: InteractiveViewer(
+                  minScale: 1.0,
+                  maxScale: 4.0,
+                  child: MjpegView(
+                    url: url,
+                    reconnectToken: _reconnectToken,
+                    fit: BoxFit.contain,
+                    clientFactory: widget.mjpegClientFactory,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 12,
+                right: 12,
+                child: IconButton.filled(
+                  style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                  onPressed: () => Navigator.of(dialogCtx).pop(),
+                  icon: const Icon(Icons.close, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -174,6 +237,24 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
+                if (_mjpegUrl != null) ...[
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                    tooltip: context.l10n.commonRetry,
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh, size: 18, color: Color(0xFF0369A1)),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                    onPressed: _openFullscreen,
+                    icon: const Icon(Icons.fullscreen, size: 20, color: Color(0xFF0369A1)),
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 _StatePill(state: _state),
               ],
             ),
@@ -189,22 +270,69 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
                   ? SizedBox(
                       // Khung 4:3 nhưng không cao quá 260 để còn thấy số đo bay bên dưới.
                       height: 260,
-                      child: MjpegView(
-                        key: const ValueKey('drone-camera-mjpeg'),
-                        url: _mjpegUrl!,
-                        clientFactory: widget.mjpegClientFactory,
-                        onFirstFrame: () {
-                          if (mounted && _state != 'LIVE') {
-                            setState(() => _state = 'LIVE');
-                          }
-                        },
-                        onError: (_) {
-                          // Luồng đứt (hết hạn / mất mạng): xin link mới ngay, ảnh cuối vẫn hiện.
-                          if (!mounted) return;
-                          setState(() => _state = 'RECONNECTING');
-                          _renew?.cancel();
-                          _renew = Timer(const Duration(seconds: 3), _renewLink);
-                        },
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          MjpegView(
+                            key: const ValueKey('drone-camera-mjpeg'),
+                            url: _mjpegUrl!,
+                            reconnectToken: _reconnectToken,
+                            clientFactory: widget.mjpegClientFactory,
+                            onFirstFrame: () {
+                              if (!mounted) return;
+                              if (!_hasFrame || _state != 'LIVE') {
+                                setState(() {
+                                  _hasFrame = true;
+                                  _state = 'LIVE';
+                                });
+                              }
+                            },
+                            onError: (_) {
+                              // Luồng đứt (hết hạn / mất mạng): xin link mới ngay, ảnh cuối vẫn hiện.
+                              if (!mounted) return;
+                              setState(() => _state = 'RECONNECTING');
+                              _renew?.cancel();
+                              _renew = Timer(
+                                const Duration(seconds: 3),
+                                () => _renewLink(forceReconnect: true),
+                              );
+                            },
+                          ),
+                          if (!_hasFrame)
+                            ColoredBox(
+                              color: const Color(0x88020617),
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 26,
+                                      height: 26,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      _state == 'RECONNECTING'
+                                          ? 'RECONNECTING...'
+                                          : context.l10n.dtCamConnecting,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    if (_state == 'RECONNECTING')
+                                      TextButton(
+                                        onPressed: _load,
+                                        child: Text(context.l10n.commonRetry),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     )
                   : player != null && player.value.isInitialized

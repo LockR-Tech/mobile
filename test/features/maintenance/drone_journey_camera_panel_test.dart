@@ -184,4 +184,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Card), findsNothing);
   });
+
+  testWidgets('đứt luồng MJPEG sẽ nối lại ngay cả khi link không đổi và vẫn hỗ trợ thiếu streamType', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    final streams = <StreamController<List<int>>>[];
+    Future<Map<String, dynamic>> load() async => {
+      'status': 'CONNECTING',
+      'integrationAvailable': true,
+      'droneCode': 'DRONE-S550-07',
+      'journeyStatus': 'EN_ROUTE',
+      // Cố tình bỏ trống streamType: link MJPEG vẫn phải mở bằng MjpegView.
+      'streamUrl': 'https://drone-cam.example/stream.mjpg?drone=DRONE-S550-07&exp=999&sig=same',
+    };
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DroneJourneyCameraPanel(
+            orderId: 21,
+            service: _UnavailableCameraService(),
+            onIncidentReported: () async {},
+            loadCamera: load,
+            allowReport: false,
+            mjpegClientFactory: () => mjpegClient(opened, streams),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.byKey(const ValueKey('drone-camera-mjpeg')), findsOneWidget);
+    expect(opened.length, 1);
+    expect(find.text('LIVE'), findsOneWidget);
+
+    // Giả lập luồng bị ngắt kết nối đột ngột ⇒ sau 3s phải nối lại dù URL y hệt.
+    await streams.first.close();
+    await tester.pump();
+    expect(find.text('RECONNECTING'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(opened.length, 2);
+    expect(find.text('LIVE'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    for (final s in streams) {
+      if (!s.isClosed) unawaited(s.close());
+    }
+  });
 }

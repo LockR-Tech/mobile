@@ -10,6 +10,9 @@ class MjpegView extends StatefulWidget {
     super.key,
     required this.url,
     this.fit = BoxFit.contain,
+    this.reconnectToken = 0,
+    this.connectTimeout = const Duration(seconds: 12),
+    this.stallTimeout = const Duration(seconds: 12),
     this.onFirstFrame,
     this.onError,
     this.clientFactory,
@@ -17,6 +20,9 @@ class MjpegView extends StatefulWidget {
 
   final String url;
   final BoxFit fit;
+  final int reconnectToken;
+  final Duration connectTimeout;
+  final Duration stallTimeout;
   final VoidCallback? onFirstFrame;
   final ValueChanged<Object>? onError;
 
@@ -36,10 +42,23 @@ class _MjpegViewState extends State<MjpegView> {
     _ => 'contain',
   };
 
+  void _reloadSrc() {
+    final img = _img;
+    if (img == null) return;
+    img.setProperty('src'.toJS, ''.toJS);
+    Future<void>.microtask(() {
+      if (mounted) _img?.setProperty('src'.toJS, widget.url.trim().toJS);
+    });
+  }
+
   @override
   void didUpdateWidget(covariant MjpegView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) _img?.setProperty('src'.toJS, widget.url.toJS);
+    if (oldWidget.url != widget.url) {
+      _img?.setProperty('src'.toJS, widget.url.trim().toJS);
+    } else if (oldWidget.reconnectToken != widget.reconnectToken) {
+      _reloadSrc();
+    }
   }
 
   @override
@@ -73,7 +92,7 @@ class _MjpegViewState extends State<MjpegView> {
             if (mounted) widget.onError?.call(StateError('camera stream failed'));
           }).toJS,
         );
-        img.setProperty('src'.toJS, widget.url.toJS);
+        img.setProperty('src'.toJS, widget.url.trim().toJS);
       },
     );
   }
