@@ -69,5 +69,44 @@ void main() {
       expect(list.single.id, 5);
       expect(list.single.lockerLatitude, isNull);
     });
+
+    test('isNew & needsAttention phân biệt đơn nhận mới vs đơn cũ/hoàn tất/uỷ quyền', () {
+      final now = DateTime.utc(2026, 12, 2, 12, 0, 0).toLocal();
+      final newActive = ReceiverOrder.tryParse({
+        'id': 10,
+        'status': 'STORING',
+        'readyForPickup': true,
+        'createdAt': '2026-12-02T10:00:00Z',
+      })!;
+      expect(newActive.isNew(now: now), isTrue);
+      expect(newActive.needsAttention(now: now), isTrue);
+
+      final oldActive = ReceiverOrder.tryParse({
+        'id': 11,
+        'status': 'STORING',
+        'readyForPickup': true,
+        'createdAt': '2026-11-30T10:00:00Z',
+      })!;
+      expect(oldActive.isNew(now: now), isFalse);
+      expect(oldActive.needsAttention(now: now), isTrue);
+
+      final finishedRecent = ReceiverOrder.tryParse({
+        'id': 12,
+        'status': 'COMPLETED',
+        'createdAt': '2026-12-02T10:00:00Z',
+      })!;
+      expect(finishedRecent.isNew(now: now), isFalse);
+      expect(finishedRecent.needsAttention(now: now), isFalse);
+
+      final delegatedRecent = ReceiverOrder.tryParse({
+        'id': 13,
+        'status': 'STORING',
+        'readyForPickup': true,
+        'delegated': true,
+        'createdAt': '2026-12-02T10:00:00Z',
+      })!;
+      expect(delegatedRecent.isNew(now: now), isFalse);
+      expect(delegatedRecent.needsAttention(now: now), isFalse);
+    });
   });
 }

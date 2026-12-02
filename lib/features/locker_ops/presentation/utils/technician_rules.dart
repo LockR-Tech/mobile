@@ -3,6 +3,7 @@
 library;
 
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 
 int? _int(dynamic value) {
   if (value is int) return value;
@@ -219,4 +220,20 @@ String? deviceLockerLabel(Map<String, dynamic> device) {
   if (name.isEmpty) return code;
   if (code.isEmpty) return name;
   return '$name · $code';
+}
+
+/// Lịch bảo trì định kỳ mới được tạo (chưa nghiệm thu lần nào và trong `window`
+/// kể từ `createdAt`, mặc định 24 giờ) để làm nổi bật ở HUD và danh sách KTV.
+bool isRecentSchedule(
+  Map<String, dynamic> schedule, {
+  DateTime? now,
+  Duration window = const Duration(hours: 24),
+}) {
+  final lastDone = schedule['lastDoneAt']?.toString().trim() ?? '';
+  if (lastDone.isNotEmpty && lastDone != 'null') return false;
+  final createdAt = parseServerDateTime(schedule['createdAt']);
+  if (createdAt == null) return false;
+  final current = (now ?? DateTime.now()).toLocal();
+  final age = current.difference(createdAt);
+  return !age.isNegative && age <= window;
 }

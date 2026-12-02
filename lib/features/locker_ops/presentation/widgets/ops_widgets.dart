@@ -856,3 +856,45 @@ class LocationHint extends StatelessWidget {
     );
   }
 }
+
+/// Nhãn nổi bật "MỚI" dùng chung cho phiếu sự cố OPEN và lịch bảo trì mới tạo.
+class OpsNewBadge extends StatelessWidget {
+  final String? label;
+  final EdgeInsetsGeometry margin;
+
+  const OpsNewBadge({
+    super.key,
+    this.label,
+    this.margin = EdgeInsets.zero,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: margin,
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+        ),
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
+            blurRadius: 4,
+            offset: const Offset(0, 1.5),
+          ),
+        ],
+      ),
+      child: Text(
+        label ?? context.l10n.techHomeNewBadge,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+          fontSize: 9.5,
+          letterSpacing: 0.3,
+        ),
+      ),
+    );
+  }
+}

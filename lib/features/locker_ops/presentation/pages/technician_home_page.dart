@@ -1363,6 +1363,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     required int mineInProgress,
     required int mineCount,
     required List<Map<String, dynamic>> kioskSchedules,
+    required bool hasScheduleAlert,
   }) {
     String? avatarUrl;
     try {
@@ -1751,6 +1752,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                             value: '${kioskSchedules.length}',
                             label: context.l10n.techHomeHudRoutine,
                             accentColor: const Color(0xFFA78BFA),
+                            isAlert: hasScheduleAlert,
                             onTap: () => _tabs.animateTo(3),
                           ),
                           const SizedBox(width: 4),
@@ -1811,6 +1813,13 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final mineInProgress = _myReports.where((r) => r['status'] == 'IN_PROGRESS').length;
     final mineCount = activeReportsCount + myDueKioskSchedulesCount;
     final resolvedTechName = _getResolvedTechnicianName(context);
+    final hasKioskScheduleAlert = myDueKioskSchedulesCount > 0 ||
+        kioskSchedules.any(
+          (s) =>
+              s['reassignedToOther'] != true &&
+              (s['assignedTechnicianId'] == null || _isScheduleMine(s)) &&
+              isRecentSchedule(s),
+        );
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F8FA),
@@ -1823,6 +1832,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             mineInProgress: mineInProgress,
             mineCount: mineCount,
             kioskSchedules: kioskSchedules,
+            hasScheduleAlert: hasKioskScheduleAlert,
           ),
           TourAnchor('tech-home-tabs', child: Material(
             color: Colors.white,
@@ -4722,6 +4732,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             ? s['assignedTechnicianName'].toString().trim()
             : (assignedId != null ? 'KTV #$assignedId' : 'KTV khác');
     final lastDone = _fmtDate(s['lastDoneAt']);
+    final isRecent = !isReassigned && isRecentSchedule(s);
     final canInspect = !isReassigned &&
         id != null &&
         due &&
@@ -4747,23 +4758,29 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           child: Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: altBg ? const Color(0xFFFFF7ED) : Colors.white,
+              color: isRecent && !due
+                  ? const Color(0xFFFFFDF5)
+                  : (altBg ? const Color(0xFFFFF7ED) : Colors.white),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: due
                     ? const Color(0xFFFCA5A5)
-                    : (pendingReportId != null
-                        ? const Color(0xFFFED7AA)
-                        : (altBg
+                    : (isRecent
+                        ? const Color(0xFFFDE68A)
+                        : (pendingReportId != null
                             ? const Color(0xFFFED7AA)
-                            : const Color(0xFFE2E8F0))),
-                width: due || pendingReportId != null ? 1.3 : 1.0,
+                            : (altBg
+                                ? const Color(0xFFFED7AA)
+                                : const Color(0xFFE2E8F0)))),
+                width: due || isRecent || pendingReportId != null ? 1.3 : 1.0,
               ),
               boxShadow: [
                 BoxShadow(
                   color: due
                       ? const Color(0xFFDC2626).withValues(alpha: 0.06)
-                      : const Color(0xFF0F172A).withValues(alpha: 0.04),
+                      : (isRecent
+                          ? const Color(0xFFF59E0B).withValues(alpha: 0.07)
+                          : const Color(0xFF0F172A).withValues(alpha: 0.04)),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -4789,6 +4806,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (isRecent) const OpsNewBadge(margin: EdgeInsets.only(left: 6)),
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -5754,34 +5772,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         ),
                       ),
                     ),
-                    if (isNew) ...[
-                      Container(
-                        margin: const EdgeInsets.only(left: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1.5),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          context.l10n.techHomeNewBadge,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 9.5,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ),
-                    ],
+                    if (isNew) const OpsNewBadge(margin: EdgeInsets.only(left: 6)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(

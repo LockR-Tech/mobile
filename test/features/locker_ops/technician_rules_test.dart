@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/device_restart_result.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_rules.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 
 void main() {
   group('SlaExtensionPolicy (K7)', () {
@@ -190,5 +192,48 @@ void main() {
     expect(failed.isAccepted, isFalse);
     expect(failed.status, 'FAILED');
     expect(failed.displayMessage, contains('Không gửi được'));
+  });
+
+  group('isRecentSchedule', () {
+    final now = DateTime.utc(2026, 12, 2, 12, 0, 0).toLocal();
+
+    test('true when createdAt is within 24h and never inspected yet', () {
+      expect(
+        isRecentSchedule(
+          {'createdAt': '2026-12-02T02:00:00Z', 'lastDoneAt': null},
+          now: now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('false when already inspected or older than 24h or missing createdAt', () {
+      expect(
+        isRecentSchedule(
+          {'createdAt': '2026-12-02T02:00:00Z', 'lastDoneAt': '2026-12-02T03:00:00Z'},
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(
+        isRecentSchedule(
+          {'createdAt': '2026-12-01T11:59:00Z'},
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(isRecentSchedule({'createdAt': ''}, now: now), isFalse);
+    });
+  });
+
+  testWidgets('OpsNewBadge renders provided label', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: OpsNewBadge(label: 'MỚI'),
+        ),
+      ),
+    );
+    expect(find.text('MỚI'), findsOneWidget);
   });
 }

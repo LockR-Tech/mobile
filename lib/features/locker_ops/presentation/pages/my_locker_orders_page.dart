@@ -120,6 +120,8 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
           event is PaymentCompletedEvent ||
           event is PaymentFailedEvent) {
         _load();
+      } else if (event is NavigationTabSelectedEvent && event.branchIndex == 2) {
+        _loadIncoming();
       }
     });
   }
@@ -313,6 +315,8 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   }
 
   int get _incomingReadyCount => _incoming.where((o) => o.isActive).length;
+
+  int get _incomingNewCount => _incoming.where((o) => o.isNew()).length;
 
   bool _isIncomingRecent(ReceiverOrder o) {
     final d = _parseIncomingDate(o);
@@ -1836,6 +1840,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
             child: _ScopeTabs(
               showIncoming: showIncoming,
               incomingReadyCount: _incomingReadyCount,
+              incomingNewCount: _incomingNewCount,
               onChanged: (incoming) => setState(() => _showIncoming = incoming),
             ),
           ),
@@ -1922,6 +1927,8 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
                     label: context.l10n.ordTabRecent,
                     count: _incomingCountRecent,
                     selected: _incomingFilter == 'RECENT',
+                    dotColor:
+                        _incomingNewCount > 0 ? const Color(0xFFF59E0B) : null,
                     onTap: () => _setIncomingFilter('RECENT'),
                   ),
                   const SizedBox(width: 8),
@@ -1929,6 +1936,8 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
                     label: context.l10n.ordTabAwaitingPickup,
                     count: _incomingCountActive,
                     selected: _incomingFilter == 'ACTIVE',
+                    dotColor:
+                        _incomingCountActive > 0 ? const Color(0xFF0284C7) : null,
                     onTap: () => _setIncomingFilter('ACTIVE'),
                   ),
                   const SizedBox(width: 8),
@@ -2290,23 +2299,35 @@ class _IncomingListItem {
   bool get isHeader => header != null;
 }
 
-/// "Đơn của tôi" | "Hàng chờ nhận" (kèm số đơn đang chờ lấy).
+/// "Đơn của tôi" | "Hàng chờ nhận" (kèm số đơn đang chờ lấy / đơn mới).
 class _ScopeTabs extends StatelessWidget {
   const _ScopeTabs({
     required this.showIncoming,
     required this.incomingReadyCount,
+    this.incomingNewCount = 0,
     required this.onChanged,
   });
 
   final bool showIncoming;
   final int incomingReadyCount;
+  final int incomingNewCount;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    Widget tab(String label, bool selected, VoidCallback onTap, {int? badge}) {
+    Widget tab(
+      String label,
+      bool selected,
+      VoidCallback onTap, {
+      int? badge,
+      bool hasNew = false,
+      Color badgeColor = const Color(0xFFDC2626),
+    }) {
+      final highlightBg = !selected && hasNew
+          ? const Color(0xFFF59E0B).withValues(alpha: 0.14)
+          : (selected ? context.cardBg : Colors.transparent);
       return Material(
-          color: selected ? context.cardBg : Colors.transparent,
+          color: highlightBg,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -2316,6 +2337,17 @@ class _ScopeTabs extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  if (hasNew) ...[
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF59E0B),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                  ],
                   Flexible(
                     child: Text(
                       label,
@@ -2323,8 +2355,16 @@ class _ScopeTabs extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                        color: selected ? context.textPrimary : context.textMuted,
+                        fontWeight: selected || (!selected && hasNew)
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: selected
+                            ? context.textPrimary
+                            : (hasNew
+                                ? (context.isDark
+                                    ? const Color(0xFFFCD34D)
+                                    : const Color(0xFFB45309))
+                                : context.textMuted),
                       ),
                     ),
                   ),
@@ -2336,7 +2376,7 @@ class _ScopeTabs extends StatelessWidget {
                         vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDC2626),
+                        color: badgeColor,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -2355,6 +2395,13 @@ class _ScopeTabs extends StatelessWidget {
           ),
       );
     }
+
+    final attentionBadge =
+        incomingReadyCount > 0 ? incomingReadyCount : incomingNewCount;
+    final hasNewIncoming = incomingNewCount > 0;
+    final badgeColor = incomingReadyCount > 0
+        ? const Color(0xFFDC2626)
+        : const Color(0xFFD97706);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -2381,7 +2428,9 @@ class _ScopeTabs extends StatelessWidget {
                   context.l10n.ordIncoming,
                   showIncoming,
                   () => onChanged(true),
-                  badge: incomingReadyCount,
+                  badge: attentionBadge,
+                  hasNew: hasNewIncoming,
+                  badgeColor: badgeColor,
                 ),
               ),
             ),
@@ -2412,11 +2461,13 @@ class _TypeChip extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.count,
+    this.dotColor,
   });
   final String label;
   final bool selected;
   final VoidCallback onTap;
   final int? count;
+  final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
@@ -2454,6 +2505,17 @@ class _TypeChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (dotColor != null && !selected) ...[
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
               Text(
                 label,
                 style: TextStyle(

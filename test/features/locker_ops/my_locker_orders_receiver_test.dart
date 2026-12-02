@@ -10,11 +10,15 @@ import '../../helpers/test_helpers.dart';
 
 /// Đơn của tôi: một đơn gửi đang nằm trong ô (STORING, đã trả tiền).
 class _FakeService extends LockerOpsService {
-  _FakeService({this.incomingError, this.ordersOverride})
-    : super(dio: createMockDio().dio);
+  _FakeService({
+    this.incomingError,
+    this.ordersOverride,
+    this.incomingOverride,
+  }) : super(dio: createMockDio().dio);
 
   final Object? incomingError;
   final List<Map<String, dynamic>>? ordersOverride;
+  final List<Map<String, dynamic>>? incomingOverride;
   int resetPinCalls = 0;
 
   @override
@@ -62,6 +66,7 @@ class _FakeService extends LockerOpsService {
   }) async {
     final error = incomingError;
     if (error != null) throw error;
+    if (incomingOverride != null) return incomingOverride!;
     return [
       {
         'id': 90,
@@ -398,6 +403,52 @@ void main() {
       expect(find.text('+2 giờ'), findsOneWidget);
       expect(find.text('Tổng thời gian giữ hàng'), findsOneWidget);
       expect(find.text('50 giờ'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'tab Hàng chờ nhận hiện OpsNewBadge cho đơn mới phát sinh và ẩn với đơn hoàn tất',
+    (tester) async {
+      final nowUtc = DateTime.now().toUtc();
+      final recentIso =
+          nowUtc.subtract(const Duration(minutes: 10)).toIso8601String();
+      final service = _FakeService(
+        incomingOverride: [
+          {
+            'id': 91,
+            'orderCode': 'ORD-NEW',
+            'type': 'SEND',
+            'status': 'STORING',
+            'senderName': 'Nguyễn An',
+            'lockerId': 7,
+            'lockerName': 'Tủ thư viện',
+            'boxNumber': 2,
+            'readyForPickup': true,
+            'pickupPin': '246810',
+            'createdAt': recentIso,
+          },
+          {
+            'id': 92,
+            'orderCode': 'ORD-DONE',
+            'type': 'SEND',
+            'status': 'COMPLETED',
+            'senderName': 'Trần Bình',
+            'lockerId': 7,
+            'lockerName': 'Tủ thư viện',
+            'boxNumber': 4,
+            'readyForPickup': false,
+            'createdAt': recentIso,
+          },
+        ],
+      );
+      await _pump(tester, service);
+
+      await tester.tap(find.text('Hàng chờ nhận'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('#ORD-NEW'), findsOneWidget);
+      expect(find.text('#ORD-DONE'), findsOneWidget);
+      expect(find.byType(OpsNewBadge), findsOneWidget);
     },
   );
 }
