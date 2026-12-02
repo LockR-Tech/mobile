@@ -141,7 +141,7 @@ void main() {
     expect(find.text('Bạn chưa có đơn nào đã xong'), findsOneWidget);
   });
 
-  testWidgets('Nhật ký drone – tủ chỉ tải khi mở ra, dòng lỗi tô đỏ', (tester) async {
+  testWidgets('Nhật ký drone – tủ chỉ tải khi mở ra, chỉ dòng lỗi thật tô đỏ', (tester) async {
     var loads = 0;
     await _pump(
       tester,
@@ -159,7 +159,13 @@ void main() {
               'processingStatus': 'FAILED',
               'errorMessage': 'Tủ không trả lời',
             },
-            {'id': 1, 'timestamp': '2026-12-01T02:05:00', 'eventType': 'ARRIVED', 'processingStatus': 'SUCCESS'},
+            {
+              'id': 1,
+              'timestamp': '2026-12-01T02:05:00',
+              'eventType': 'MARKER_DETECTED',
+              'processingStatus': 'SUCCESS',
+              'errorMessage': 'Xác thực mã ArUco hợp lệ',
+            },
           ];
         },
       ),
@@ -172,6 +178,18 @@ void main() {
     expect(find.text('LID_OPEN_REQUEST'), findsOneWidget);
     expect(find.text('Tủ không trả lời'), findsOneWidget);
     expect(find.textContaining('DRONE-09 → LOCKER-7'), findsOneWidget);
+    Color? noteColor(int id) => tester.widget<Text>(find.byKey(ValueKey('drone-comm-log-note-$id'))).style?.color;
+    expect(noteColor(2), const Color(0xFFB91C1C));
+    expect(noteColor(1), isNot(const Color(0xFFB91C1C)), reason: 'ghi chú của bước thành công không phải lỗi');
+  });
+
+  test('isDroneCommLogError khớp quy tắc của web admin', () {
+    expect(isDroneCommLogError({'processingStatus': 'SUCCESS', 'errorMessage': 'Xác thực mã ArUco hợp lệ'}), isFalse);
+    expect(isDroneCommLogError({'processingStatus': 'IGNORED', 'errorCode': 'DUPLICATE_MARKER'}), isFalse);
+    expect(isDroneCommLogError({'processingStatus': 'PENDING', 'errorMessage': 'Đã gửi lệnh mở nắp'}), isFalse);
+    expect(isDroneCommLogError({'processingStatus': 'REJECTED', 'errorCode': 'WRONG_MARKER'}), isTrue);
+    expect(isDroneCommLogError({'processingStatus': 'FAILED'}), isTrue);
+    expect(isDroneCommLogError({'processingStatus': 'PENDING', 'errorCode': 'LOCKER_NO_ACK'}), isTrue);
   });
 
   group('Tạm dừng bay ở trạm (F3-G19)', () {
