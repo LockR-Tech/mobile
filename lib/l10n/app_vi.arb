@@ -1475,6 +1475,10 @@
   "ordOriginalPin": "Mã PIN ban đầu",
   "ordOrderDate": "Ngày đặt",
   "ordRentalDuration": "Thời gian thuê",
+  "ordInitialDuration": "Thời gian ban đầu",
+  "ordExtendedDuration": "Thời gian gia hạn thêm",
+  "ordTotalRentalDuration": "Tổng thời gian thuê",
+  "ordTotalStorageDuration": "Tổng thời gian giữ hàng",
   "ordOriginalDeadlineShort": "Hạn ban đầu",
   "ordCapRuleShort": "Quy định trần",
   "ordOvertimeFeeEstimate": "Phí quá giờ tạm tính",
@@ -1626,14 +1630,14 @@
   "sendCancelledReleased": "Đã hủy đơn hàng và giải phóng ô tủ.",
   "sendTitle": "Gửi hàng qua tủ",
   "sendSubtitle": "Gửi đồ nhanh chóng & tiện lợi",
-  "sendCreateAndGetPin": "Tạo đơn & lấy PIN bỏ hàng",
+  "sendCreateAndGetPin": "Tạo đơn gửi hàng",
   "sendLoadingLockers": "Đang tải danh sách tủ...",
-  "sendIntro": "Gửi hàng cho người khác qua tủ: bạn bỏ hàng vào ô bằng PIN, hệ thống sinh PIN mới gửi người nhận để họ tới lấy.",
+  "sendIntro": "Gửi hàng qua tủ 2 bước: (1) Bạn mở ô 1 lần để bỏ hàng rồi xác nhận → (2) Hệ thống cấp OTP mới gửi người nhận qua email/app; sau đó bạn chỉ xem được chi tiết đơn.",
   "sendStandardOnly": "Gửi hàng dùng ô thường; ô vali (XL) chỉ để thuê giữ đồ. Hãy chắc kiện hàng vừa ô trước khi tạo đơn.",
   "sendRecipientPhoneHint": "Số điện thoại người nhận",
   "sendRecipientNameHint": "Tên người nhận (tùy chọn)",
   "sendRecipientEmailHint": "Email người nhận",
-  "sendEmailInfo": "Lock.R gửi email cho người nhận ngay khi đơn được thanh toán (báo có hàng sắp tới) và gửi mã lấy hàng khi bạn bỏ hàng vào ô. Gửi lại được trong chi tiết đơn; bấm \"Chia sẻ mã cho người nhận\" để gửi thêm qua Zalo/SMS.",
+  "sendEmailInfo": "Lock.R báo người nhận qua email sau khi thanh toán và tự động gửi kèm mã OTP mở ô ngay khi bạn xác nhận đã bỏ hàng vào tủ. Có thể bấm gửi lại email trong chi tiết đơn.",
   "sendRecipientMessage": "Lời nhắn cho người nhận",
   "sendMessageHint": "VD: Hàng dễ vỡ, mở nhẹ tay (tùy chọn)",
   "sendBoxSize": "Ô {size}",
@@ -1657,14 +1661,15 @@
       "box": {}
     }
   },
-  "sendStep2Title": "Bước 2 — Đã bỏ hàng xong",
-  "sendPinSentToRecipient": "PIN nhận hàng đã được gửi tới tài khoản người nhận.",
-  "sendSharePinWithRecipient": "Hãy chuyển mã PIN nhận hàng bên dưới cho người nhận.",
+  "sendStep2Title": "Bước 2 — Đã bỏ hàng & bàn giao",
+  "sendPinSentToRecipient": "OTP mở ô mới đã được gửi qua email và mục Hàng chờ nhận của người nhận (OTP ẩn khỏi phía người gửi).",
+  "sendSharePinWithRecipient": "OTP mở ô mới đã được gửi tự động tới email người nhận (OTP ẩn khỏi phía người gửi).",
+  "sendPaySuccessHandedOver": "Thanh toán thành công! Hãy mở ô 1 lần để bỏ hàng vào tủ rồi bấm xác nhận.",
   "sendRecipientEntersPin": "Người nhận nhập PIN tại tủ để lấy hàng",
-  "sendEnterPinToDrop": "Nhập PIN tại tủ để mở ô và bỏ hàng",
+  "sendEnterPinToDrop": "PIN bỏ hàng 1 lần (nhập tại tủ để mở ô bỏ đồ; xác nhận xong sẽ đổi sang OTP mới gửi người nhận)",
   "sendLockrAccount": "Tài khoản Lock.R",
-  "sendHasAccount": "Đã có — PIN gửi thẳng vào app",
-  "sendNoAccount": "Chưa có — bạn cần chuyển PIN cho người nhận",
+  "sendHasAccount": "Đã có — OTP gửi vào app & email sau khi bỏ hàng",
+  "sendNoAccount": "Chưa có — OTP sẽ gửi qua email sau khi bỏ hàng",
   "sendPickupBefore": "Người nhận cần lấy hàng trước {deadline} ({remaining}). {policy}",
   "@sendPickupBefore": {
     "placeholders": {
@@ -1673,7 +1678,7 @@
       "policy": {}
     }
   },
-  "sendDropInstructions": "Mở ô bằng nút bên dưới hoặc nhập PIN tại tủ, đặt hàng vào, đóng cửa rồi xác nhận. Xác nhận ngay trên màn hình tủ cũng được.",
+  "sendDropInstructions": "Mở ô 1 lần bằng nút bên dưới hoặc nhập PIN tại tủ, đặt hàng vào, đóng cửa rồi xác nhận. Xác nhận ngay trên màn hình tủ cũng được.",
   "sendOpenToDrop": "Mở ô để bỏ hàng",
   "sendIDropped": "Tôi đã bỏ hàng vào ô",
   "sendStepDrop": "Bỏ hàng",
@@ -8507,5 +8512,21 @@
   "lcMismatchApproved": "Admin đã duyệt cân lệch {diff} — được phóng.",
   "@lcMismatchApproved": {"placeholders": {"diff": {"type": "String"}}},
   "lcOperatorNoteLine": "Lưu ý vận hành: {note}",
-  "@lcOperatorNoteLine": {"placeholders": {"note": {"type": "String"}}}
+  "@lcOperatorNoteLine": {"placeholders": {"note": {"type": "String"}}},
+  "commonBackToEditForm": "Quay lại sửa",
+  "sendBackToEditQuestion": "Quay lại sửa thông tin?",
+  "sendBackToEditBody": "Đơn hàng chưa được thanh toán. Quay lại sửa thông tin sẽ hủy đơn tạm hiện tại để trả lại ô tủ trong vòng {minutes} phút chờ và giữ nguyên các thông tin bạn đã nhập.",
+  "@sendBackToEditBody": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "rentBackToEditQuestion": "Quay lại sửa thông tin?",
+  "rentBackToEditBody": "Đơn thuê tủ chưa được thanh toán. Quay lại sửa thông tin sẽ hủy đơn tạm hiện tại để trả lại ô tủ trong vòng {minutes} phút chờ và giữ nguyên lựa chọn của bạn.",
+  "@rentBackToEditBody": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "dbBackToEditUnpaid": "Chưa hoàn tất thanh toán. Đơn tạm đã được hủy để bạn chỉnh sửa lại thông tin."
 }

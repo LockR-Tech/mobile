@@ -4401,10 +4401,9 @@ class _DetailSheet extends StatelessWidget {
       logs: faultLogs,
     );
 
-    // Mã người nhận cần để mở ô (đơn gửi hàng / giao drone đã vào ô). "Đơn của
-    // tôi" chỉ gồm đơn mình đặt nên người xem ở đây luôn là người gửi; người
-    // nhận xem mã ở "Hàng chờ nhận", không có nút chia sẻ.
-    final receiverShare = canUsePickupActions
+    // Đơn gửi hàng thanh toán xong chuyển thẳng tới người nhận (không còn nút Chia sẻ mã hay OTP);
+    // chỉ đơn giao drone mới còn nút chia sẻ mã.
+    final receiverShare = canUsePickupActions && type != 'SEND'
         ? pickupCodeShareForOrder(
             order,
             lockerName: lockerName,
@@ -4510,10 +4509,12 @@ class _DetailSheet extends StatelessWidget {
         overtimeFee > 0;
     final needsPayOvertime = overdue && !isOvertimePaid && overtimeFee > 0;
 
-    // Gia hạn giữ hàng chờ trả không chặn bỏ hàng (server bỏ qua phần đó khi kiểm đã thanh toán).
+    // Đơn gửi hàng chỉ cho mở ô BỎ đồ đúng 1 lần trước khi xác nhận bàn giao cho người nhận.
     final pendingExtensionHours = _asInt(order['pendingExtensionHours']) ?? 0;
+    final dropAlreadyOpened = type == 'SEND' && order['dropOpenedAt'] != null;
     final canDrop =
         rawStatus == 'INITIALIZED' &&
+        !dropAlreadyOpened &&
         (paymentStatus == 'PAID' ||
             pendingExtensionHours > 0 ||
             totalNum <= 0 ||
@@ -5033,27 +5034,14 @@ class _DetailSheet extends StatelessWidget {
                   label: context.l10n.ordOrderDate,
                   value: fmtDateTime(createdAt),
                 ),
-              if (isRental && rentalHours != null)
-                OpsInfoRow(
-                  icon: LucideIcons.timer,
-                  label: context.l10n.ordRentalDuration,
-                  value: pendingExtensionHours > 0
-                      ? context.l10n.ordSendStoragePending(
-                          rentalHours,
-                          pendingExtensionHours,
-                        )
-                      : context.l10n.hoursValue(rentalHours),
-                ),
-              if (type == 'SEND' && rentalHours != null)
-                OpsInfoRow(
-                  icon: LucideIcons.timer,
-                  label: context.l10n.sendStorageTime,
-                  value: (_asInt(order['pendingExtensionHours']) ?? 0) > 0
-                      ? context.l10n.ordSendStoragePending(
-                          rentalHours,
-                          _asInt(order['pendingExtensionHours'])!,
-                        )
-                      : context.l10n.hoursValue(rentalHours),
+              if ((isRental || type == 'SEND') && rentalHours != null)
+                ...orderDurationRows(
+                  context,
+                  isRental: isRental,
+                  totalHours: rentalHours,
+                  extendedHours: _asInt(order['extendedHours']),
+                  initialHours: _asInt(order['initialDurationHours']),
+                  pendingExtensionHours: pendingExtensionHours,
                 ),
               if (deadline != null)
                 OpsInfoRow(

@@ -3084,6 +3084,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ordRentalDuration => 'Rental duration';
 
   @override
+  String get ordInitialDuration => 'Initial duration';
+
+  @override
+  String get ordExtendedDuration => 'Extended time';
+
+  @override
+  String get ordTotalRentalDuration => 'Total rental duration';
+
+  @override
+  String get ordTotalStorageDuration => 'Total storage time';
+
+  @override
   String get ordOriginalDeadlineShort => 'Original deadline';
 
   @override
@@ -3408,14 +3420,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendSubtitle => 'Send items quickly & easily';
 
   @override
-  String get sendCreateAndGetPin => 'Create order & get drop-off PIN';
+  String get sendCreateAndGetPin => 'Create send order';
 
   @override
   String get sendLoadingLockers => 'Loading lockers...';
 
   @override
   String get sendIntro =>
-      'Send a parcel to someone via a locker: you drop it off with a PIN, and the system generates a new PIN for the recipient to pick it up.';
+      '2-step parcel send: (1) Open the compartment once to drop off your parcel & confirm → (2) Lock.R issues a fresh pickup OTP via email/app to the recipient; afterwards you can only view order details.';
 
   @override
   String get sendStandardOnly =>
@@ -3432,7 +3444,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendEmailInfo =>
-      'Lock.R emails the recipient as soon as the order is paid (an upcoming-parcel notice) and sends the pickup code when you drop the parcel off. You can resend it from the order details; tap \"Share code with recipient\" to also send it via Zalo/SMS.';
+      'Lock.R emails the recipient after payment and automatically sends the pickup OTP once you confirm dropping the parcel off. You can resend the email from order details.';
 
   @override
   String get sendRecipientMessage => 'Message for the recipient';
@@ -3466,15 +3478,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sendStep2Title => 'Step 2 — Parcel dropped off';
+  String get sendStep2Title => 'Step 2 — Dropped off & handed over';
 
   @override
   String get sendPinSentToRecipient =>
-      'The pickup PIN has been sent to the recipient\'s account.';
+      'A fresh pickup OTP has been sent to the recipient\'s email and Incoming Orders tab (OTP hidden from sender).';
 
   @override
   String get sendSharePinWithRecipient =>
-      'Please send the pickup PIN below to the recipient.';
+      'A fresh pickup OTP has been sent automatically to the recipient\'s email (OTP hidden from sender).';
+
+  @override
+  String get sendPaySuccessHandedOver =>
+      'Payment successful! Open the compartment once to drop off, then confirm.';
 
   @override
   String get sendRecipientEntersPin =>
@@ -3482,16 +3498,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendEnterPinToDrop =>
-      'Enter the PIN at the locker to open the compartment and drop off';
+      'One-time drop-off PIN (enter at the locker to put parcel in; confirming generates a fresh OTP for the recipient)';
 
   @override
   String get sendLockrAccount => 'Lock.R account';
 
   @override
-  String get sendHasAccount => 'Yes — the PIN goes straight to the app';
+  String get sendHasAccount => 'Yes — OTP sent to app & email after drop-off';
 
   @override
-  String get sendNoAccount => 'No — you need to send the PIN to the recipient';
+  String get sendNoAccount => 'No — OTP sent via email after drop-off';
 
   @override
   String sendPickupBefore(Object deadline, Object remaining, Object policy) {
@@ -3500,7 +3516,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendDropInstructions =>
-      'Open the compartment with the button below or enter the PIN at the locker, put the parcel in, close the door and confirm. You can also confirm on the locker screen.';
+      'Open the compartment once with the button below or enter the PIN at the locker, put the parcel in, close the door and confirm. You can also confirm on the locker screen.';
 
   @override
   String get sendOpenToDrop => 'Open compartment to drop off';
@@ -15903,4 +15919,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String lcOperatorNoteLine(String note) {
     return 'Operator note: $note';
   }
+
+  @override
+  String get commonBackToEditForm => 'Back to edit';
+
+  @override
+  String get sendBackToEditQuestion => 'Back to edit details?';
+
+  @override
+  String sendBackToEditBody(Object minutes) {
+    return 'The order isn\'t paid yet. Going back to edit your details cancels this temporary unpaid order (normally held $minutes minutes) to release the compartment while keeping all the details you entered.';
+  }
+
+  @override
+  String get rentBackToEditQuestion => 'Back to edit details?';
+
+  @override
+  String rentBackToEditBody(Object minutes) {
+    return 'The rental isn\'t paid yet. Going back to edit your details cancels this temporary unpaid order (normally held $minutes minutes) to release the compartment while keeping all your selections.';
+  }
+
+  @override
+  String get dbBackToEditUnpaid =>
+      'Payment wasn\'t completed. The unpaid draft was cancelled so you can edit your details.';
 }

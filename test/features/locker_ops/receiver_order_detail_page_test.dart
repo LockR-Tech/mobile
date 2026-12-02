@@ -75,18 +75,6 @@ class _FakeService extends LockerOpsService {
     if (next is Map<String, dynamic>) return next;
     throw next;
   }
-
-  /// Kết quả "Gửi lại qua email": Map ⇒ trả về, Object khác ⇒ ném lỗi.
-  Object emailResult = const {'maskedEmail': 'bi***@example.com', 'includesPickupCode': true};
-  int emailCalls = 0;
-
-  @override
-  Future<Map<String, dynamic>> resendReceiverEmail(int orderId) async {
-    emailCalls++;
-    final result = emailResult;
-    if (result is Map<String, dynamic>) return result;
-    throw result;
-  }
 }
 
 DioException _http(int status, {String? code}) {
@@ -347,38 +335,32 @@ void main() {
     expect(find.text('Theo dõi drone'), findsNothing);
   });
 
-  testWidgets('"Gửi lại thông tin qua email" gọi API và báo email đã che', (tester) async {
+  testWidgets('đơn nhận không hiện nút gửi lại thông tin qua email', (tester) async {
     final service = _FakeService([_fullDetail()]);
     await _pump(tester, service);
 
-    await tester.tap(find.byKey(const ValueKey('receiver-resend-email')));
-    await tester.pumpAndSettle();
-
-    expect(service.emailCalls, 1);
-    expect(find.text('Đã gửi thông tin đơn kèm mã mở tủ tới bi***@example.com.'), findsOneWidget);
-    await drainToasts(tester);
-  });
-
-  testWidgets('tài khoản chưa có email ⇒ hỏi bổ sung email', (tester) async {
-    final service = _FakeService([_fullDetail()])
-      ..emailResult = _http(400, code: 'RECEIVER_EMAIL_MISSING');
-    await _pump(tester, service);
-
-    await tester.tap(find.byKey(const ValueKey('receiver-resend-email')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Chưa có email'), findsOneWidget);
-    expect(find.text('Bổ sung email'), findsOneWidget);
-    await tester.tap(find.text('Để sau'));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('đơn đã xong thì không còn nút gửi lại email', (tester) async {
-    final service = _FakeService([
-      _fullDetail(overrides: {'status': 'COMPLETED', 'readyForPickup': false, 'pickupPin': null}),
-    ]);
-    await _pump(tester, service);
-
     expect(find.byKey(const ValueKey('receiver-resend-email')), findsNothing);
+    expect(find.text('Gửi lại thông tin qua email'), findsNothing);
   });
+
+  testWidgets(
+    'đơn nhận đã gia hạn hiển thị Thời gian ban đầu, Thời gian gia hạn thêm và Tổng thời gian giữ hàng',
+    (tester) async {
+      final detail = _fullDetail(
+        overrides: {
+          'rentalDurationHours': 50,
+          'extendedHours': 2,
+          'initialDurationHours': 48,
+        },
+      );
+      await _pump(tester, _FakeService([detail]));
+
+      expect(find.text('Thời gian ban đầu'), findsOneWidget);
+      expect(find.text('48 giờ'), findsOneWidget);
+      expect(find.text('Thời gian gia hạn thêm'), findsOneWidget);
+      expect(find.text('+2 giờ'), findsOneWidget);
+      expect(find.text('Tổng thời gian giữ hàng'), findsOneWidget);
+      expect(find.text('50 giờ'), findsOneWidget);
+    },
+  );
 }

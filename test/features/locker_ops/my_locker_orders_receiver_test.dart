@@ -10,29 +10,33 @@ import '../../helpers/test_helpers.dart';
 
 /// Đơn của tôi: một đơn gửi đang nằm trong ô (STORING, đã trả tiền).
 class _FakeService extends LockerOpsService {
-  _FakeService({this.incomingError}) : super(dio: createMockDio().dio);
+  _FakeService({this.incomingError, this.ordersOverride})
+    : super(dio: createMockDio().dio);
 
   final Object? incomingError;
+  final List<Map<String, dynamic>>? ordersOverride;
   int resetPinCalls = 0;
 
   @override
-  Future<List<Map<String, dynamic>>> myOrders() async => [
-    {
-      'id': 61,
-      'type': 'SEND',
-      'status': 'STORING',
-      'paymentStatus': 'PAID',
-      'totalPrice': 15000,
-      'lockerId': 7,
-      'receiveBoxId': 7003,
-      'pinCode': '654321',
-      'orderCode': 'ORD-61',
-      'createdAt': '2026-07-15T10:00:00',
-      'userId': 99,
-      'receiverName': 'Lê Bình',
-      'receiverPhone': '0912000111',
-    },
-  ];
+  Future<List<Map<String, dynamic>>> myOrders() async =>
+      ordersOverride ??
+      [
+        {
+          'id': 61,
+          'type': 'SEND',
+          'status': 'STORING',
+          'paymentStatus': 'PAID',
+          'totalPrice': 15000,
+          'lockerId': 7,
+          'receiveBoxId': 7003,
+          'pinCode': '654321',
+          'orderCode': 'ORD-61',
+          'createdAt': '2026-07-15T10:00:00',
+          'userId': 99,
+          'receiverName': 'Lê Bình',
+          'receiverPhone': '0912000111',
+        },
+      ];
 
   @override
   Future<Map<String, dynamic>> locker(int lockerId) async => {
@@ -191,7 +195,7 @@ void main() {
     expect(find.byType(PickupCodeShareActions), findsNothing);
   });
 
-  testWidgets('người gửi chia sẻ mã nhận hàng từ chi tiết đơn gửi đã vào ô', (
+  testWidgets('đơn gửi đã vào ô: người gửi không thấy OTP hay nút chia sẻ mã, vẫn gửi lại được email', (
     tester,
   ) async {
     await _pump(tester, _FakeService());
@@ -199,19 +203,10 @@ void main() {
     await tester.tap(find.text('Tủ kiểm thử'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Chia sẻ mã cho người nhận'));
-    expect(find.text('Chia sẻ mã cho người nhận'), findsOneWidget);
-    expect(find.text('Nhắn SMS'), findsOneWidget);
-    expect(find.text('Sao chép tin nhắn'), findsOneWidget);
-    final share = tester
-        .widget<PickupCodeShareActions>(find.byType(PickupCodeShareActions))
-        .share;
-    expect(share.receiverPhone, '0912000111');
-    expect(
-      share.message,
-      'Lock.R: Bạn có kiện hàng gửi tới tủ Tủ kiểm thử. Ô số 3. '
-      'Mã lấy hàng: 654321. Nhập mã tại màn hình tủ (kiosk) để mở ô.',
-    );
+    expect(find.byType(AccessCredentials), findsNothing);
+    expect(find.text('Chia sẻ mã cho người nhận'), findsNothing);
+    expect(find.byType(PickupCodeShareActions), findsNothing);
+    expect(find.byKey(const ValueKey('send-receiver-email-action')), findsOneWidget);
   });
 
   testWidgets(
@@ -316,9 +311,9 @@ void main() {
     await tester.ensureVisible(find.text('Mốc thời gian'));
     expect(find.text('Đơn được tạo'), findsOneWidget);
     expect(find.text('Hàng đã vào ô, chờ lấy'), findsOneWidget);
-    // Mã và nút chia sẻ của người gửi vẫn còn.
-    await tester.ensureVisible(find.text('Chia sẻ mã cho người nhận'));
-    expect(find.text('Chia sẻ mã cho người nhận'), findsOneWidget);
+    // Đơn gửi đã bàn giao: ẩn OTP và nút chia sẻ mã khỏi người gửi.
+    expect(find.byType(AccessCredentials), findsNothing);
+    expect(find.text('Chia sẻ mã cho người nhận'), findsNothing);
   });
 
   testWidgets('đơn cũ không có phần chi tiết ⇒ không hiện mục rỗng', (
@@ -367,4 +362,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('#ORD-90'), findsOneWidget);
   });
+
+  testWidgets(
+    'chi tiết đơn đã gia hạn tách riêng Thời gian ban đầu, Thời gian gia hạn thêm và Tổng thời gian giữ hàng',
+    (tester) async {
+      final service = _FakeService(
+        ordersOverride: [
+          {
+            'id': 240,
+            'type': 'SEND',
+            'status': 'STORING',
+            'paymentStatus': 'PAID',
+            'totalPrice': 4500,
+            'lockerId': 7,
+            'receiveBoxId': 7003,
+            'orderCode': 'ORD-240',
+            'createdAt': '2026-12-02T08:45:16',
+            'userId': 99,
+            'receiverName': 'tuine',
+            'receiverPhone': '0123456789',
+            'rentalDurationHours': 50,
+            'extendedHours': 2,
+            'initialDurationHours': 48,
+          },
+        ],
+      );
+      await _pump(tester, service);
+
+      await tester.tap(find.text('#ORD-240'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Thời gian ban đầu'), findsOneWidget);
+      expect(find.text('48 giờ'), findsOneWidget);
+      expect(find.text('Thời gian gia hạn thêm'), findsOneWidget);
+      expect(find.text('+2 giờ'), findsOneWidget);
+      expect(find.text('Tổng thời gian giữ hàng'), findsOneWidget);
+      expect(find.text('50 giờ'), findsOneWidget);
+    },
+  );
 }

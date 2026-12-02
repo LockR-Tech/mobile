@@ -67,6 +67,13 @@ class _FakeOffersService extends LockerOpsService {
   final List<int?> activeLockerIds = [];
   final List<({String code, int? lockerId, int? orderTotal})> validated = [];
   final List<int> previewTotals = [];
+  int cancelCalls = 0;
+
+  @override
+  Future<Map<String, dynamic>> cancelOrder(int orderId, {int? reason}) async {
+    cancelCalls++;
+    return {'id': orderId, 'status': 'CANCELED'};
+  }
 
   @override
   Future<List<Map<String, dynamic>>> activePromotions({int? lockerId}) async {
@@ -166,6 +173,8 @@ void main() {
     Object? quoteError,
     bool weatherSafe = true,
     LockerOpsService? service,
+    OrderPaymentOutcome payOutcome = OrderPaymentOutcome.paid,
+    List<String>? idempotencyKeys,
     Map<String, dynamic> createResponse = const {
       'orderId': 77,
       'totalPrice': 24000,
@@ -234,12 +243,13 @@ void main() {
 
           createOrder: (request, key) async {
             created.add(request);
+            idempotencyKeys?.add(key);
             steps.add('create');
             return createResponse;
           },
           payOrder: (context, {required orderId, required total}) async {
             steps.add('pay $orderId $total');
-            return OrderPaymentOutcome.paid;
+            return payOutcome;
           },
           onBooked: (orderId) => steps.add('booked $orderId'),
           showMessage: messages.add,
@@ -627,4 +637,41 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets(
+    'đóng bảng thanh toán QR khi chưa trả tiền ⇒ giữ lại màn điền thông tin và huỷ đơn tạm',
+    (tester) async {
+      final service = _FakeOffersService();
+      final keys = <String>[];
+      await pump(
+        tester,
+        service: service,
+        payOutcome: OrderPaymentOutcome.pending,
+        idempotencyKeys: keys,
+      );
+      await tester.tap(find.byKey(const ValueKey('drone-pickup-location')));
+      await tester.pumpAndSettle();
+      await fillReceiver(tester);
+      await tester.tap(find.byKey(const ValueKey('drone-category-DOCUMENT')));
+      await tester.tap(
+        find.byKey(const ValueKey('drone-prohibited-declaration')),
+      );
+      await tester.pumpAndSettle();
+
+      await submit(tester);
+
+      expect(service.cancelCalls, 1);
+      expect(steps, ['create', 'pay 77 24000.0']);
+      expect(find.text('Trần Thị Nhận'), findsOneWidget);
+      expect(find.text('nhan@gmail.com'), findsOneWidget);
+      expect(messages.last, contains('Chưa hoàn tất thanh toán'));
+
+      // Sửa lại thông tin và bấm đặt lại ⇒ tạo với khoá idempotency mới.
+      await type(tester, 'drone-receiver-name', 'Trần Văn Mới');
+      await submit(tester);
+      expect(keys.length, 2);
+      expect(keys[1], isNot(keys[0]));
+      expect(created.last.receiver.name, 'Trần Văn Mới');
+    },
+  );
 }

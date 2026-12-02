@@ -3038,6 +3038,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ordRentalDuration => 'Thời gian thuê';
 
   @override
+  String get ordInitialDuration => 'Thời gian ban đầu';
+
+  @override
+  String get ordExtendedDuration => 'Thời gian gia hạn thêm';
+
+  @override
+  String get ordTotalRentalDuration => 'Tổng thời gian thuê';
+
+  @override
+  String get ordTotalStorageDuration => 'Tổng thời gian giữ hàng';
+
+  @override
   String get ordOriginalDeadlineShort => 'Hạn ban đầu';
 
   @override
@@ -3354,14 +3366,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sendSubtitle => 'Gửi đồ nhanh chóng & tiện lợi';
 
   @override
-  String get sendCreateAndGetPin => 'Tạo đơn & lấy PIN bỏ hàng';
+  String get sendCreateAndGetPin => 'Tạo đơn gửi hàng';
 
   @override
   String get sendLoadingLockers => 'Đang tải danh sách tủ...';
 
   @override
   String get sendIntro =>
-      'Gửi hàng cho người khác qua tủ: bạn bỏ hàng vào ô bằng PIN, hệ thống sinh PIN mới gửi người nhận để họ tới lấy.';
+      'Gửi hàng qua tủ 2 bước: (1) Bạn mở ô 1 lần để bỏ hàng rồi xác nhận → (2) Hệ thống cấp OTP mới gửi người nhận qua email/app; sau đó bạn chỉ xem được chi tiết đơn.';
 
   @override
   String get sendStandardOnly =>
@@ -3378,7 +3390,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sendEmailInfo =>
-      'Lock.R gửi email cho người nhận ngay khi đơn được thanh toán (báo có hàng sắp tới) và gửi mã lấy hàng khi bạn bỏ hàng vào ô. Gửi lại được trong chi tiết đơn; bấm \"Chia sẻ mã cho người nhận\" để gửi thêm qua Zalo/SMS.';
+      'Lock.R báo người nhận qua email sau khi thanh toán và tự động gửi kèm mã OTP mở ô ngay khi bạn xác nhận đã bỏ hàng vào tủ. Có thể bấm gửi lại email trong chi tiết đơn.';
 
   @override
   String get sendRecipientMessage => 'Lời nhắn cho người nhận';
@@ -3411,30 +3423,36 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get sendStep2Title => 'Bước 2 — Đã bỏ hàng xong';
+  String get sendStep2Title => 'Bước 2 — Đã bỏ hàng & bàn giao';
 
   @override
   String get sendPinSentToRecipient =>
-      'PIN nhận hàng đã được gửi tới tài khoản người nhận.';
+      'OTP mở ô mới đã được gửi qua email và mục Hàng chờ nhận của người nhận (OTP ẩn khỏi phía người gửi).';
 
   @override
   String get sendSharePinWithRecipient =>
-      'Hãy chuyển mã PIN nhận hàng bên dưới cho người nhận.';
+      'OTP mở ô mới đã được gửi tự động tới email người nhận (OTP ẩn khỏi phía người gửi).';
+
+  @override
+  String get sendPaySuccessHandedOver =>
+      'Thanh toán thành công! Hãy mở ô 1 lần để bỏ hàng vào tủ rồi bấm xác nhận.';
 
   @override
   String get sendRecipientEntersPin => 'Người nhận nhập PIN tại tủ để lấy hàng';
 
   @override
-  String get sendEnterPinToDrop => 'Nhập PIN tại tủ để mở ô và bỏ hàng';
+  String get sendEnterPinToDrop =>
+      'PIN bỏ hàng 1 lần (nhập tại tủ để mở ô bỏ đồ; xác nhận xong sẽ đổi sang OTP mới gửi người nhận)';
 
   @override
   String get sendLockrAccount => 'Tài khoản Lock.R';
 
   @override
-  String get sendHasAccount => 'Đã có — PIN gửi thẳng vào app';
+  String get sendHasAccount =>
+      'Đã có — OTP gửi vào app & email sau khi bỏ hàng';
 
   @override
-  String get sendNoAccount => 'Chưa có — bạn cần chuyển PIN cho người nhận';
+  String get sendNoAccount => 'Chưa có — OTP sẽ gửi qua email sau khi bỏ hàng';
 
   @override
   String sendPickupBefore(Object deadline, Object remaining, Object policy) {
@@ -3443,7 +3461,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sendDropInstructions =>
-      'Mở ô bằng nút bên dưới hoặc nhập PIN tại tủ, đặt hàng vào, đóng cửa rồi xác nhận. Xác nhận ngay trên màn hình tủ cũng được.';
+      'Mở ô 1 lần bằng nút bên dưới hoặc nhập PIN tại tủ, đặt hàng vào, đóng cửa rồi xác nhận. Xác nhận ngay trên màn hình tủ cũng được.';
 
   @override
   String get sendOpenToDrop => 'Mở ô để bỏ hàng';
@@ -15535,4 +15553,27 @@ class AppLocalizationsVi extends AppLocalizations {
   String lcOperatorNoteLine(String note) {
     return 'Lưu ý vận hành: $note';
   }
+
+  @override
+  String get commonBackToEditForm => 'Quay lại sửa';
+
+  @override
+  String get sendBackToEditQuestion => 'Quay lại sửa thông tin?';
+
+  @override
+  String sendBackToEditBody(Object minutes) {
+    return 'Đơn hàng chưa được thanh toán. Quay lại sửa thông tin sẽ hủy đơn tạm hiện tại để trả lại ô tủ trong vòng $minutes phút chờ và giữ nguyên các thông tin bạn đã nhập.';
+  }
+
+  @override
+  String get rentBackToEditQuestion => 'Quay lại sửa thông tin?';
+
+  @override
+  String rentBackToEditBody(Object minutes) {
+    return 'Đơn thuê tủ chưa được thanh toán. Quay lại sửa thông tin sẽ hủy đơn tạm hiện tại để trả lại ô tủ trong vòng $minutes phút chờ và giữ nguyên lựa chọn của bạn.';
+  }
+
+  @override
+  String get dbBackToEditUnpaid =>
+      'Chưa hoàn tất thanh toán. Đơn tạm đã được hủy để bạn chỉnh sửa lại thông tin.';
 }
