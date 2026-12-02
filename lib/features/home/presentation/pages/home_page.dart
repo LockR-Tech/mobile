@@ -23,8 +23,10 @@ import 'package:smart_laundry_locker/features/stores/presentation/pages/store_lo
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_locker_picker_sheet.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/receiver_order_detail_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart'
-    show statusLabel, typeLabel, statusColor, fmtDateTime;
+    show OpsNewBadge, statusLabel, typeLabel, statusColor, fmtDateTime;
+import 'package:smart_laundry_locker/features/home/presentation/utils/home_active_order.dart';
 import 'package:smart_laundry_locker/shared/widgets/app_lottie.dart';
 import 'package:smart_laundry_locker/shared/widgets/home_motion.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
@@ -44,8 +46,8 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage>
     with SingleTickerProviderStateMixin {
   final LockerOpsService _opsService = LockerOpsService();
-  static Map<String, dynamic>? _cachedActiveOrder;
-  Map<String, dynamic>? _activeOrder;
+  static HomeActiveOrderEntry? _cachedActiveOrder;
+  HomeActiveOrderEntry? _activeOrder;
   StreamSubscription<AppEvent>? _eventSub;
 
   @override
@@ -90,17 +92,8 @@ class _HomePageState extends ConsumerState<HomePage>
     super.dispose();
   }
 
-  /// Đơn đã kết thúc — không còn là "đơn đang xử lý".
-  static const _finishedStatuses = {
-    'COMPLETED',
-    'CANCELED',
-    'CANCELLED',
-    'EXPIRED',
-    'REFUNDED',
-  };
-
-  /// Đơn đang xử lý gần nhất của khách; không có (hoặc lỗi / chưa đăng nhập)
-  /// thì ẩn thẻ — không bao giờ hiện đơn mẫu.
+  /// Đơn đang xử lý gần nhất của khách (gồm cả đơn mình tạo và "Hàng chờ nhận");
+  /// không có (hoặc lỗi / chưa đăng nhập) thì ẩn thẻ — không bao giờ hiện đơn mẫu.
   Future<void> _loadActiveOrder() async {
     if (!TokenService.authState.value) {
       _cachedActiveOrder = null;
@@ -108,18 +101,24 @@ class _HomePageState extends ConsumerState<HomePage>
       return;
     }
     try {
-      final orders = await _opsService.myOrders();
+      final results = await Future.wait<List<Map<String, dynamic>>>([
+        _opsService.myOrders(),
+        _opsService
+            .incomingOrders(activeOnly: true)
+            .catchError((_) => <Map<String, dynamic>>[]),
+      ]);
       if (!mounted) return;
-      final active = orders.where((o) {
-        final s = (o['status'] as String? ?? '').toUpperCase();
-        return s.isNotEmpty && !_finishedStatuses.contains(s);
-      }).firstOrNull;
-      if (active == null) {
+      final picked = pickHomeActiveOrder(
+        myOrders: results[0],
+        incomingOrders: results[1],
+      );
+      if (picked == null) {
         _cachedActiveOrder = null;
         if (mounted) setState(() => _activeOrder = null);
         return;
       }
 
+      final active = picked.data;
       final lockerId = int.tryParse(
         '${active['lockerId'] ?? active['destinationLockerId'] ?? ''}',
       );
@@ -163,13 +162,10 @@ class _HomePageState extends ConsumerState<HomePage>
         }
       }
 
-      final resolved = Map<String, dynamic>.from(active);
-      if (lockerName != null && lockerName.isNotEmpty) {
-        resolved['lockerName'] = lockerName;
-      }
-      if (boxNumber != null) {
-        resolved['boxNumber'] = boxNumber;
-      }
+      final resolved = picked.copyWithLocation(
+        lockerName: lockerName,
+        boxNumber: boxNumber,
+      );
 
       _cachedActiveOrder = resolved;
       if (mounted) {
@@ -657,7 +653,17 @@ class _HomePageState extends ConsumerState<HomePage>
     return '${order['status'] ?? ''}'.toUpperCase();
   }
 
-  void _openActiveOrder(Map<String, dynamic> order) {
+  Future<void> _openActiveOrder(HomeActiveOrderEntry entry) async {
+    final order = entry.data;
+    if (entry.isIncoming && entry.receiverOrder != null) {
+      await ReceiverOrderDetailPage.open(
+        context,
+        order: entry.receiverOrder!,
+        service: _opsService,
+      );
+      if (mounted) _loadActiveOrder();
+      return;
+    }
     final id = order['id'] ?? order['orderId'];
     if (_isDroneOrder('${order['type'] ?? ''}') && id != null) {
       context.push(AppRouter.droneDeliveryTracking, extra: '$id');
@@ -681,8 +687,12 @@ class _HomePageState extends ConsumerState<HomePage>
 
   Widget _buildActiveShipmentSection(
     BuildContext context,
-    Map<String, dynamic> order,
+    HomeActiveOrderEntry entry,
   ) {
+    final order = entry.data;
+    final isIncoming = entry.isIncoming;
+    final receiverOrder = entry.receiverOrder;
+    final isNewIncoming = isIncoming && (receiverOrder?.isNew() ?? false);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
     final cardBorder = isDark
@@ -696,10 +706,16 @@ class _HomePageState extends ConsumerState<HomePage>
         code.isNotEmpty ? '#$code' : context.l10n.orderHash(order['id'] ?? '');
     final rawType = order['type'] as String? ?? '';
     final boxNum = order['boxNumber'];
-    final typeName = _orderTypeLabel(rawType);
-    final subtitle = boxNum != null
-        ? '$typeName • ${context.l10n.boxNumberLabel(boxNum)}'
-        : typeName;
+    final senderName = (receiverOrder?.senderName ?? '').trim();
+    final typeName = isIncoming
+        ? L10n.current.recvIncomingParcel
+        : _orderTypeLabel(rawType);
+    final subtitleParts = <String>[
+      typeName,
+      if (senderName.isNotEmpty) senderName,
+      if (boxNum != null) context.l10n.boxNumberLabel(boxNum),
+    ];
+    final subtitle = subtitleParts.join(' • ');
     final routeText = (order['lockerName'] as String?)?.trim() ?? '';
     final rawStatus = _displayStatus(order);
     final displayStatus = statusLabel(rawStatus);
@@ -728,7 +744,9 @@ class _HomePageState extends ConsumerState<HomePage>
               TourAnchor(
                 'home-active-see-all',
                 child: GestureDetector(
-                onTap: () => context.go(AppRouter.orders),
+                onTap: () => context.go(
+                  isIncoming ? '${AppRouter.orders}?tab=incoming' : AppRouter.orders,
+                ),
                 behavior: HitTestBehavior.opaque,
                 child: Row(
                   children: [
@@ -751,7 +769,7 @@ class _HomePageState extends ConsumerState<HomePage>
           const SizedBox(height: 12),
           // Shipment Card
           GestureDetector(
-            onTap: () => _openActiveOrder(order),
+            onTap: () => _openActiveOrder(entry),
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -817,13 +835,25 @@ class _HomePageState extends ConsumerState<HomePage>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              orderCode,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: titleColor,
-                              ),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    orderCode,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: titleColor,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (isNewIncoming)
+                                  const OpsNewBadge(
+                                    margin: EdgeInsets.only(left: 6),
+                                  ),
+                              ],
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -913,7 +943,11 @@ class _HomePageState extends ConsumerState<HomePage>
                   ),
                   const SizedBox(height: 18),
                   // Bottom Stepper (4 steps dynamic matching actual order status)
-                  _buildShipmentStepper(context, order: order),
+                  _buildShipmentStepper(
+                    context,
+                    order: order,
+                    isIncoming: isIncoming,
+                  ),
                 ],
               ),
             ),
@@ -926,6 +960,7 @@ class _HomePageState extends ConsumerState<HomePage>
   Widget _buildShipmentStepper(
     BuildContext context, {
     required Map<String, dynamic> order,
+    bool isIncoming = false,
   }) {
     final activeColor = const Color(0xFF10B981);
     final inactiveColor = const Color(0xFFCBD5E1);
@@ -934,13 +969,15 @@ class _HomePageState extends ConsumerState<HomePage>
     final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final mutedText = const Color(0xFF94A3B8);
 
-    final rawStatus = (order['status'] as String? ?? '').toUpperCase();
     final rawType = (order['type'] as String? ?? '').toUpperCase();
     final isRental = rawType.contains('RENT') || rawType.contains('STORAGE');
     final isDrone = _isDroneOrder(rawType);
 
     final List<String> titles;
-    final int activeStepCount;
+    final int activeStepCount = computeHomeActiveStepCount(
+      order,
+      isIncoming: isIncoming,
+    );
 
     // Chỉ mốc tạo đơn có giờ thật; các mốc khác không bịa giờ.
     final createdStr = order['createdAt'] != null
@@ -954,43 +991,10 @@ class _HomePageState extends ConsumerState<HomePage>
       titles = dropReported
           ? [L10n.current.stepCreateOrder, L10n.current.stepFlightTeamAccepted, L10n.current.stepFlying, L10n.current.stepDropReported]
           : [L10n.current.stepCreateOrder, L10n.current.stepFlightTeamAccepted, L10n.current.stepFlying, L10n.current.stepIntoLocker];
-      activeStepCount = switch (stage) {
-        'ACCEPTED' || 'LOADING_CONFIRMED' => 2,
-        'LAUNCHING' ||
-        'DEPARTED' ||
-        'EN_ROUTE' ||
-        'APPROACHING' ||
-        'ARRIVED' ||
-        'DELAYED' => 3,
-        'DROP_REPORTED' => 4,
-        'READY_FOR_PICKUP' => 4,
-        _ => 1,
-      };
     } else if (isRental) {
       titles = [L10n.current.stepCreateOrder, L10n.current.stepDropIntoLocker, L10n.current.stepStoring, L10n.current.commonDone];
-      if (rawStatus == 'INITIALIZED') {
-        activeStepCount = 1;
-      } else if (rawStatus == 'STORING') {
-        activeStepCount = 3;
-      } else {
-        activeStepCount = 2;
-      }
     } else {
       titles = [L10n.current.stepCreateOrder, L10n.current.stepInLocker, L10n.current.stepTransit, L10n.current.stepAwaitingPickup];
-      if (rawStatus == 'INITIALIZED') {
-        activeStepCount = 1;
-      } else if (rawStatus == 'STORING') {
-        activeStepCount = 2;
-      } else if (rawStatus == 'COLLECTED' ||
-          rawStatus == 'PROCESSING' ||
-          rawStatus == 'RETURNED' ||
-          rawStatus == 'READY') {
-        activeStepCount = 3;
-      } else if (rawStatus == 'READY_FOR_PICKUP') {
-        activeStepCount = 4;
-      } else {
-        activeStepCount = 2;
-      }
     }
 
     final dropReported =
