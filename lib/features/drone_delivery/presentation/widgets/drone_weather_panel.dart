@@ -87,10 +87,14 @@ typedef DroneLockerWeatherLoader =
 
 /// Một dòng tóm tắt thời tiết (dùng trong thẻ tuyến bay và danh sách tủ).
 class DroneWeatherSummary extends StatelessWidget {
-  const DroneWeatherSummary({super.key, required this.weather, this.title});
+  const DroneWeatherSummary({super.key, required this.weather, this.title, this.footer = const []});
 
   final DroneWeather weather;
   final String? title;
+
+  /// Phần thuộc riêng trạm này (trạm đang tạm dừng, nút tạm dừng bay) — nằm trong cùng khung, dưới đường kẻ,
+  /// để không lẫn với trạm kế bên trong danh sách.
+  final List<Widget> footer;
 
   @override
   Widget build(BuildContext context) {
@@ -202,6 +206,10 @@ class DroneWeatherSummary extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (footer.isNotEmpty) ...[
+                  Divider(height: 16, thickness: 1, color: tone.withValues(alpha: 0.25)),
+                  ...footer,
+                ],
               ],
             ),
           ),
@@ -527,28 +535,24 @@ class _DroneLockerWeatherListState extends State<DroneLockerWeatherList> {
                       if (weather != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              DroneWeatherSummary(
-                                weather: weather,
-                                title:
-                                    '${locker['name'] ?? locker['code'] ?? context.l10n.dtWxLockerNumber('${locker['lockerId']}')}',
-                              ),
+                          // Trạm đang dừng / nút tạm dừng nằm trong khung của chính trạm đó (F3-G19).
+                          child: DroneWeatherSummary(
+                            key: ValueKey('drone-station-card-${locker['lockerId']}'),
+                            weather: weather,
+                            title:
+                                '${locker['name'] ?? locker['code'] ?? context.l10n.dtWxLockerNumber('${locker['lockerId']}')}',
+                            footer: [
                               if (locker['suspension'] case final Map stop)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(
-                                    context.l10n.dtWxStationSuspended(
-                                      '${stop['reasonLabel'] ?? stop['reason'] ?? ''}'
-                                      '${stop['note'] == null ? '' : ' — ${stop['note']}'}',
-                                    ),
-                                    key: ValueKey('drone-station-suspended-${locker['lockerId']}'),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF92400E),
-                                    ),
+                                Text(
+                                  context.l10n.dtWxStationSuspended(
+                                    '${stop['reasonLabel'] ?? stop['reason'] ?? ''}'
+                                    '${stop['note'] == null ? '' : ' — ${stop['note']}'}',
+                                  ),
+                                  key: ValueKey('drone-station-suspended-${locker['lockerId']}'),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF92400E),
                                   ),
                                 ),
                               if (pausable(locker))

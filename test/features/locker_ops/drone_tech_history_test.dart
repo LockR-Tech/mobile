@@ -268,6 +268,12 @@ void main() {
       expect(find.byKey(const ValueKey('drone-station-pause-1')), findsOneWidget);
       expect(find.byKey(const ValueKey('drone-station-pause-2')), findsNothing);
       expect(find.byKey(const ValueKey('drone-station-pause-3')), findsNothing);
+      // Nút và dòng "đang tạm dừng" nằm trong khung của chính trạm đó, không lơ lửng giữa hai trạm.
+      Finder inCard(int id, Finder child) =>
+          find.descendant(of: find.byKey(ValueKey('drone-station-card-$id')), matching: child);
+      expect(inCard(1, find.byKey(const ValueKey('drone-station-pause-1'))), findsOneWidget);
+      expect(inCard(2, find.byKey(const ValueKey('drone-station-pause-1'))), findsNothing);
+      expect(inCard(3, find.byKey(const ValueKey('drone-station-suspended-3'))), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('drone-station-pause-1')));
       await tester.pumpAndSettle();
       expect(paused, [1]);
