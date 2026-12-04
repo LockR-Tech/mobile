@@ -24,6 +24,7 @@ import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/profile/domain/constants/profile_constants.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// SEND flow (gửi hàng C2C qua tủ).
 /// Stage 1: tạo đơn + nhận PIN bỏ hàng. Stage 2: thanh toán → mở ô → bỏ hàng →
@@ -1546,7 +1547,10 @@ class _SendParcelPageState extends State<SendParcelPage>
       maxLines: maxLines,
       maxLength: maxLength,
       decoration: InputDecoration(
-        hintText: hint,
+        hint: OptionalText(
+          hint,
+          style: TextStyle(color: Theme.of(context).hintColor),
+        ),
         prefixIcon: Icon(icon, size: 18, color: opsMutedText),
         filled: true,
         fillColor: Colors.white,

@@ -4258,6 +4258,8 @@
   "tagFieldNote": "[GHI CHÚ HIỆN TRƯỜNG]",
   "tagSlaExtended": "[GIA HẠN SLA]",
   "tagRepairProgress": "[TIẾN ĐỘ SỬA CHỮA]",
+  "tagAdditionalInfo": "[BỔ SUNG THÔNG TIN]",
+  "tagSceneConfirm": "[XÁC NHẬN HIỆN TRƯỜNG]",
   "urdInspectionPhotos": "KTV đã chụp ảnh kiểm tra hiện trường.",
   "urdProgressPhotos": "KTV cập nhật ảnh tiến độ xử lý.",
   "urdSlaExtended": "Phiếu được gia hạn thêm {hours} giờ.",
@@ -5538,6 +5540,13 @@
   "techHomeSceneConfirmTitle": "Xác nhận hiện trường",
   "techHomeSceneConfirmHint": "Chụp hiện trạng ô tủ ngay khi tới nơi (cửa, khoá, bo mạch...). Ảnh được lưu vào phiếu làm bằng chứng trước khi sửa.",
   "techHomeSceneNoteHint": "Ghi chú hiện trạng (tuỳ chọn)...",
+  "techHomeCapturedScenePhotos": "Ảnh hiện trường KTV đã chụp ({count}):",
+  "@techHomeCapturedScenePhotos": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "techHomeTakeMoreScenePhotos": "Chụp thêm ảnh hiện trường",
   "techHomeSaveScenePhotos": "Lưu ảnh hiện trường",
   "techHomeCustomerShort": "Khách",
   "techHomeOpenBoxError": "Lỗi mở ô: {error}",

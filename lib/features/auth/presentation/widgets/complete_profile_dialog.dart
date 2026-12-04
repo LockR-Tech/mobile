@@ -4,6 +4,7 @@ import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/features/profile/domain/profile_completion.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// "Hoàn tất đăng ký" sau khi đăng nhập bằng SĐT: tài khoản backend tự tạo chỉ
 /// có tên "User" ⇒ hỏi họ tên (email tuỳ chọn) và lưu qua
@@ -135,7 +136,7 @@ class _CompleteProfileDialogState extends State<CompleteProfileDialog> {
                   autofillHints: const [AutofillHints.email],
                   textInputAction: TextInputAction.done,
                   decoration: InputDecoration(
-                    labelText: context.l10n.authEmailOptional,
+                    label: OptionalText(context.l10n.authEmailOptional),
                     hintText: 'name@example.com',
                     border: OutlineInputBorder(),
                   ),

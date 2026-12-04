@@ -14840,6 +14840,18 @@ abstract class AppLocalizations {
   /// **'[TIẾN ĐỘ SỬA CHỮA]'**
   String get tagRepairProgress;
 
+  /// No description provided for @tagAdditionalInfo.
+  ///
+  /// In vi, this message translates to:
+  /// **'[BỔ SUNG THÔNG TIN]'**
+  String get tagAdditionalInfo;
+
+  /// No description provided for @tagSceneConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'[XÁC NHẬN HIỆN TRƯỜNG]'**
+  String get tagSceneConfirm;
+
   /// No description provided for @urdInspectionPhotos.
   ///
   /// In vi, this message translates to:
@@ -17755,6 +17767,18 @@ abstract class AppLocalizations {
   /// **'Ghi chú hiện trạng (tuỳ chọn)...'**
   String get techHomeSceneNoteHint;
 
+  /// No description provided for @techHomeCapturedScenePhotos.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh hiện trường KTV đã chụp ({count}):'**
+  String techHomeCapturedScenePhotos(Object count);
+
+  /// No description provided for @techHomeTakeMoreScenePhotos.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp thêm ảnh hiện trường mới (tuỳ chọn):'**
+  String get techHomeTakeMoreScenePhotos;
+
   /// No description provided for @techHomeSaveScenePhotos.
   ///
   /// In vi, this message translates to:
@@ -18060,12 +18084,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Ảnh hiện trường đối chứng'**
   String get techHomeComparisonScenePhotos;
-
-  /// No description provided for @techHomeTakeMoreScenePhotos.
-  ///
-  /// In vi, this message translates to:
-  /// **'Chụp thêm ảnh hiện trường mới (tuỳ chọn):'**
-  String get techHomeTakeMoreScenePhotos;
 
   /// No description provided for @techHomeStep5RepairPhotos.
   ///

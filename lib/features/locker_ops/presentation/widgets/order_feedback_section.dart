@@ -6,6 +6,7 @@ import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/shared/widgets/controller_disposer.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// Loại khiếu nại gửi lên `POST /api/orders/{id}/complaint` (server lưu viết hoa,
 /// không giới hạn danh sách) kèm nhãn hiển thị.
@@ -163,7 +164,10 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
                   maxLines: 3,
                   maxLength: 500,
                   decoration: InputDecoration(
-                    hintText: context.l10n.fbRateHint,
+                    hint: OptionalText(
+                      context.l10n.fbRateHint,
+                      style: TextStyle(color: Theme.of(context).hintColor),
+                    ),
                   ),
                 ),
                 if (error != null)

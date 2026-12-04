@@ -12,6 +12,7 @@ import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_rules.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// Hồ sơ xử lý sự cố dành riêng cho KTV Drone.
 ///
@@ -1273,7 +1274,7 @@ class _PhotoStageBox extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w800, color: color),
           ),
           const SizedBox(height: 3),
-          Text(
+          OptionalText(
             subtitle,
             style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
           ),

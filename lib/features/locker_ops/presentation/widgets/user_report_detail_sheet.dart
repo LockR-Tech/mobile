@@ -17,6 +17,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/op
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 import 'package:smart_laundry_locker/core/services/platform_info.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 const _maxReportPhotosPerReport = 10;
 int get _maxReportPhotosPerRequest =>
@@ -1224,6 +1225,8 @@ class _UserRepairLogsSection extends StatelessWidget {
     '[GHI CHÚ HIỆN TRƯỜNG]' => L10n.current.tagFieldNote,
     '[GIA HẠN SLA]' => L10n.current.tagSlaExtended,
     '[TIẾN ĐỘ SỬA CHỮA]' => L10n.current.tagRepairProgress,
+    '[BỔ SUNG THÔNG TIN]' => L10n.current.tagAdditionalInfo,
+    '[XÁC NHẬN HIỆN TRƯỜNG]' => L10n.current.tagSceneConfirm,
     _ => tag,
   };
 
@@ -1251,6 +1254,17 @@ class _UserRepairLogsSection extends StatelessWidget {
     if (upperTag.contains('KHÔNG XÁC NHẬN')) {
       tagBg = const Color(0xFFF1F5F9);
       tagFg = const Color(0xFF475569);
+    } else if (upperTag.contains('BỔ SUNG') ||
+        upperTag.contains('BÁO LẠI') ||
+        upperTag.contains('ADDITIONAL') ||
+        upperTag.contains('REPORTED AGAIN')) {
+      tag = '[BỔ SUNG THÔNG TIN]';
+      tagBg = const Color(0xFFFFE4E6);
+      tagFg = const Color(0xFFBE123C);
+    } else if (upperTag.contains('XÁC NHẬN HIỆN TRƯỜNG') || upperTag.contains('ON-SITE CONFIRMATION')) {
+      tag = '[XÁC NHẬN HIỆN TRƯỜNG]';
+      tagBg = const Color(0xFFFEF3C7);
+      tagFg = const Color(0xFFB45309);
     } else if (upperTag.contains('NGHIỆM THU') || upperTag.contains('THÀNH CÔNG')) {
       tag = '[NGHIỆM THU THÀNH CÔNG]';
       tagBg = const Color(0xFFDCFCE7);
@@ -1761,8 +1775,10 @@ class _ReportRatingSectionState extends State<_ReportRatingSection> {
               controller: _feedbackCtrl,
               maxLines: 2,
               decoration: InputDecoration(
-                hintText: context.l10n.urdRateHint,
-                hintStyle: const TextStyle(fontSize: 12, color: opsMutedText),
+                hint: OptionalText(
+                  context.l10n.urdRateHint,
+                  style: const TextStyle(fontSize: 12, color: opsMutedText),
+                ),
                 filled: true,
                 fillColor: Colors.white,
                 isDense: true,

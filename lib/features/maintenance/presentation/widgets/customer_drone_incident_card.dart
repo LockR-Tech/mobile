@@ -12,6 +12,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/presentation/drone_
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/payment/data/payment_service.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// Thẻ sự cố rơi kiện của một đơn drone trên màn theo dõi của khách: trạng
 /// thái xử lý, nhật ký gần nhất và phương án Lock.R đề xuất để khách phản hồi.
@@ -464,9 +465,11 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
             controller: note,
             maxLines: 3,
             decoration: InputDecoration(
-              labelText: accept
-                  ? context.l10n.cdiNoteOptional
-                  : context.l10n.cdiReviewReason,
+              label: OptionalText(
+                accept
+                    ? context.l10n.cdiNoteOptional
+                    : context.l10n.cdiReviewReason,
+              ),
               errorText: noteError,
               border: const OutlineInputBorder(),
             ),

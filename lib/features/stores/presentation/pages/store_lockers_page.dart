@@ -753,6 +753,15 @@ class _LockerCardState extends State<_LockerCard> {
     return (n?.isNotEmpty == true) ? n! : (c ?? context.l10n.lockerDefaultName);
   }
 
+  String? get _assignedTechnicianName {
+    final raw =
+        (_layout?['assignedTechnicianName'] ??
+                widget.locker['assignedTechnicianName'])
+            ?.toString()
+            .trim();
+    return (raw != null && raw.isNotEmpty) ? raw : null;
+  }
+
   List<Map<String, dynamic>> get _currentCells =>
       (_layout?['cells'] as List?)?.cast<Map<String, dynamic>>() ??
       const <Map<String, dynamic>>[];
@@ -1017,6 +1026,39 @@ class _LockerCardState extends State<_LockerCard> {
                           label: context.l10n.commonStatusSuspended,
                           bg: Color(0xFFF1F5F9),
                           fg: Color(0xFF64748B),
+                        ),
+                      if (_assignedTechnicianName != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEEF2FF),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFC7D2FE)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                LucideIcons.userCheck,
+                                size: 11.5,
+                                color: Color(0xFF3730A3),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                context.l10n.dtFlightHandledBy(
+                                  _assignedTechnicianName!,
+                                ),
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF3730A3),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       InkWell(
                         borderRadius: BorderRadius.circular(20),

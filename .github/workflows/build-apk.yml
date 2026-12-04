@@ -1,4 +1,5 @@
 name: Build APK
+run-name: "Build APK #${{ github.run_number }} (${{ github.ref_name }})"
 
 # Mỗi lần code app vào main: chạy test, build APK release, đăng lên GitHub Release.
 #
@@ -61,11 +62,15 @@ jobs:
         run: |
           name=$(sed -n 's/^version:[[:space:]]*\([^+]*\).*/\1/p' pubspec.yaml | tr -d '[:space:]')
           build=$(( ${{ github.run_number }} + 100 ))
+          date_tag=$(date -u +%Y%m%d)
+          short_sha=${GITHUB_SHA::7}
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "date=$date_tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$short_sha" >> "$GITHUB_OUTPUT"
           echo "tag=apk-$name-$build" >> "$GITHUB_OUTPUT"
-          echo "file=LockR-$name-build$build.apk" >> "$GITHUB_OUTPUT"
-          echo "Version $name+$build"
+          echo "file=LockR-$name-build$build-$date_tag-$short_sha.apk" >> "$GITHUB_OUTPUT"
+          echo "Version $name+$build ($date_tag-$short_sha)"
 
       - name: Nạp khoá ký
         env:
@@ -93,6 +98,13 @@ jobs:
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/${{ steps.ver.outputs.file }}"
           cp build/app/outputs/flutter-apk/app-release.apk dist/LockR-latest.apk
+
+      - name: Đính kèm Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LockR-${{ steps.ver.outputs.name }}-build${{ steps.ver.outputs.build }}-${{ steps.ver.outputs.date }}-${{ steps.ver.outputs.sha }}
+          path: dist/${{ steps.ver.outputs.file }}
+          retention-days: 14
 
       - name: Đăng GitHub Release
         if: github.event_name != 'pull_request'
