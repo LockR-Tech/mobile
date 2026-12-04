@@ -16,6 +16,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// Mã điểm bất thường KTV ghi lúc nhận kiện — khớp `DronePickupAnomalies` của order-service.
 const dronePickupAnomalyCodes = [
@@ -745,9 +746,11 @@ class _DronePickupChecklistPageState extends State<DronePickupChecklistPage> {
           maxLength: 500,
           onChanged: (_) => setState(() => _noteProblem = null),
           decoration: InputDecoration(
-            labelText: _anomalies.contains('OTHER')
-                ? context.l10n.pcNote
-                : context.l10n.dtNoteOptional,
+            label: OptionalText(
+              _anomalies.contains('OTHER')
+                  ? context.l10n.pcNote
+                  : context.l10n.dtNoteOptional,
+            ),
             errorText: _noteProblem,
             isDense: true,
           ),

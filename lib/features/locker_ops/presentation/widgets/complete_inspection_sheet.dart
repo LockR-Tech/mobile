@@ -4,6 +4,7 @@ import 'package:smart_laundry_locker/core/media/media.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// Kết quả 1 mục checklist kiểm tra định kỳ (giá trị `result` gửi server).
 enum InspectionResult {
@@ -460,7 +461,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
                 minLines: 2,
                 maxLines: 4,
                 decoration: InputDecoration(
-                  labelText: context.l10n.techUiInspectionNoteLabel,
+                  label: OptionalText(context.l10n.techUiInspectionNoteLabel),
                   hintText: isDrone
                       ? context.l10n.techUiInspectionNoteHintDrone
                       : context.l10n.techUiInspectionNoteHintKiosk,
@@ -602,9 +603,12 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
               minLines: 1,
               maxLines: 3,
               decoration: InputDecoration(
-                hintText: selected == InspectionResult.fail
-                    ? context.l10n.techUiFaultDescOptional
-                    : context.l10n.techUiNoteOptional,
+                hint: OptionalText(
+                  selected == InspectionResult.fail
+                      ? context.l10n.techUiFaultDescOptional
+                      : context.l10n.techUiNoteOptional,
+                  style: TextStyle(color: Theme.of(context).hintColor),
+                ),
                 isDense: true,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -660,7 +664,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
                                 : const Color(0xFF475569),
                           ),
                           icon: const Icon(Icons.add_a_photo_outlined, size: 15),
-                          label: Text(
+                          label: OptionalText(
                             hasItemPhotos
                                 ? 'Ảnh mục (${_itemPhotos[index].photos.length})'
                                 : 'Thêm ảnh (tuỳ chọn)',
@@ -774,7 +778,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          OptionalText(
             context.l10n.techUiFaultyBoxOptional,
             style: const TextStyle(
               fontSize: 12.5,
@@ -843,7 +847,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
             minLines: 1,
             maxLines: 3,
             decoration: InputDecoration(
-              labelText: context.l10n.techUiIncidentDescOptional,
+              label: OptionalText(context.l10n.techUiIncidentDescOptional),
               hintText: context.l10n.techUiIncidentDescHint,
               isDense: true,
               filled: true,

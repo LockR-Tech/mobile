@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// Thành phần dựng form đặt dịch vụ (Thuê tủ, Gửi hàng bằng drone): cùng thẻ trắng bo 16, viền
 /// xanh khi đang chọn / đang nhập, thanh giá ở đáy — để các trang đặt trông như nhau.
@@ -362,8 +363,17 @@ class OpsField extends StatelessWidget {
       color: opsDark,
     ),
     decoration: InputDecoration(
-      labelText: label,
-      hintText: hint,
+      label: OptionalText(label),
+      hint: hint == null
+          ? null
+          : OptionalText(
+              hint!,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w400,
+                color: opsMutedText,
+              ),
+            ),
       suffixText: suffix,
       isDense: true,
       filled: false,
@@ -417,7 +427,7 @@ class OpsHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 6),
-    child: Text(
+    child: OptionalText(
       text,
       key: textKey,
       style: TextStyle(fontSize: 12, color: color, height: 1.4),

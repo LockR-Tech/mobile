@@ -23,6 +23,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 class CreateReportPage extends StatefulWidget {
   final String lockerId;
@@ -96,6 +97,7 @@ class _CreateReportPageState extends State<CreateReportPage> {
   bool _isLoadingBoxes = false;
   bool _isPhysicalView = true;
   bool _isScreenIssueSelected = false;
+  bool _isSubmitting = false;
   StreamSubscription<AppEvent>? _busSub;
 
   /// Tủ do nơi mở trang truyền vào. Nơi gọi cũ gửi `cabinetId` = tủ và
@@ -305,6 +307,7 @@ class _CreateReportPageState extends State<CreateReportPage> {
   }
 
   Future<void> _submitReport() async {
+    if (_isSubmitting) return;
     if (_titleController.text.trim().isEmpty) {
       _safeShowToast(context.l10n.crEnterTitle);
       return;
@@ -323,101 +326,107 @@ class _CreateReportPageState extends State<CreateReportPage> {
       return;
     }
 
+    setState(() => _isSubmitting = true);
     _safeShowLoading(context.l10n.crSending);
+    try {
+      if (widget.isFromOrder && widget.orderId != null) {
+        try {
+          List<Map<String, dynamic>> attachments = const [];
+          if (_capturedPhotos.isNotEmpty) {
+            final uploads = await _mediaUploadService.uploadImages(
+              _capturedPhotos
+                  .take(_maxPhotos)
+                  .map((p) => XFile(p.path))
+                  .toList(growable: false),
+              MediaPurpose.reportEvidence,
+            );
+            final capturedAt = DateTime.now();
+            attachments = uploads
+                .map((u) => u.toAttachmentJson(capturedAt: capturedAt))
+                .toList();
+          }
 
-    if (widget.isFromOrder && widget.orderId != null) {
-      try {
-        List<Map<String, dynamic>> attachments = const [];
-        if (_capturedPhotos.isNotEmpty) {
-          final uploads = await _mediaUploadService.uploadImages(
-            _capturedPhotos
-                .take(_maxPhotos)
-                .map((p) => XFile(p.path))
-                .toList(growable: false),
-            MediaPurpose.reportEvidence,
+          final title = _titleController.text.trim();
+          final desc = _descriptionController.text.trim();
+          final reason = (title.isNotEmpty && title != desc) ? '$title\n$desc' : desc;
+
+          await _service.reportOrderFault(
+            widget.orderId!,
+            reason.isNotEmpty ? reason : L10n.current.ordBoxFaultDefault,
+            attachments: attachments.isNotEmpty ? attachments : null,
           );
-          final capturedAt = DateTime.now();
-          attachments = uploads
-              .map((u) => u.toAttachmentJson(capturedAt: capturedAt))
-              .toList();
+
+          _safeDismiss();
+          _safeShowToast(L10n.current.crSent);
+          AppEventBus.instance.emit(ReportUpdatedEvent(reportId: '${widget.orderId}'));
+          AppEventBus.instance.emit(OrderChangedEvent(orderId: '${widget.orderId}'));
+          if (lockerId != null) {
+            AppEventBus.instance.emit(LockerLayoutUpdatedEvent(
+              lockerId: '$lockerId',
+              boxId: _selectedBoxId?.toString(),
+            ));
+          }
+
+          if (widget.onSuccess != null) {
+            widget.onSuccess!();
+          }
+          if (!widget.isEmbedded && mounted) {
+            Navigator.of(context).pop(true);
+          }
+          return;
+        } catch (e) {
+          _safeDismiss();
+          final friendlyError = _friendlyErrorMessage(LockerOpsService.errorMessage(e));
+          _safeShowToast(L10n.current.crSendFailed(friendlyError));
+          return;
         }
+      }
 
-        final title = _titleController.text.trim();
-        final desc = _descriptionController.text.trim();
-        final reason = (title.isNotEmpty && title != desc) ? '$title\n$desc' : desc;
-
-        await _service.reportOrderFault(
-          widget.orderId!,
-          reason.isNotEmpty ? reason : L10n.current.ordBoxFaultDefault,
-          attachments: attachments.isNotEmpty ? attachments : null,
-        );
-
+      final provider = _provider;
+      if (provider == null) {
         _safeDismiss();
-        _safeShowToast(L10n.current.crSent);
-        AppEventBus.instance.emit(ReportUpdatedEvent(reportId: '${widget.orderId}'));
-        AppEventBus.instance.emit(OrderChangedEvent(orderId: '${widget.orderId}'));
-        if (lockerId != null) {
-          AppEventBus.instance.emit(LockerLayoutUpdatedEvent(
-            lockerId: '$lockerId',
-            boxId: _selectedBoxId?.toString(),
-          ));
-        }
+        return;
+      }
 
+      final result = await provider.createReport(
+        lockerId: '$lockerId',
+        cabinetId: '$lockerId',
+        title: _titleController.text,
+        description: _descriptionController.text,
+        photos: _capturedPhotos,
+        boxId: _selectedBoxId,
+      );
+
+      _safeDismiss();
+
+      if (result != null) {
+        _safeShowToast(L10n.current.crSent);
+        AppEventBus.instance.emit(ReportUpdatedEvent(reportId: result.id.toString()));
+        AppEventBus.instance.emit(LockerLayoutUpdatedEvent(
+          lockerId: '$lockerId',
+          boxId: _selectedBoxId?.toString(),
+        ));
+        if (widget.isEmbedded) {
+          _titleController.clear();
+          _descriptionController.clear();
+          _capturedPhotos.clear();
+          _selectedBoxId = null;
+          _isScreenIssueSelected = false;
+        }
         if (widget.onSuccess != null) {
           widget.onSuccess!();
         }
         if (!widget.isEmbedded && mounted) {
           Navigator.of(context).pop(true);
         }
-        return;
-      } catch (e) {
-        _safeDismiss();
-        final friendlyError = _friendlyErrorMessage(LockerOpsService.errorMessage(e));
+      } else {
+        final friendlyError = _friendlyErrorMessage(provider.error);
         _safeShowToast(L10n.current.crSendFailed(friendlyError));
-        return;
       }
-    }
-
-    final provider = _provider;
-    if (provider == null) {
-      _safeDismiss();
-      return;
-    }
-
-    final result = await provider.createReport(
-      lockerId: '$lockerId',
-      cabinetId: '$lockerId',
-      title: _titleController.text,
-      description: _descriptionController.text,
-      photos: _capturedPhotos,
-      boxId: _selectedBoxId,
-    );
-
-    _safeDismiss();
-
-    if (result != null) {
-      _safeShowToast(L10n.current.crSent);
-      AppEventBus.instance.emit(ReportUpdatedEvent(reportId: result.id.toString()));
-      AppEventBus.instance.emit(LockerLayoutUpdatedEvent(
-        lockerId: '$lockerId',
-        boxId: _selectedBoxId?.toString(),
-      ));
-      if (widget.isEmbedded) {
-        _titleController.clear();
-        _descriptionController.clear();
-        _capturedPhotos.clear();
-        _selectedBoxId = null;
-        _isScreenIssueSelected = false;
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
       }
-      if (widget.onSuccess != null) {
-        widget.onSuccess!();
-      }
-      if (!widget.isEmbedded && mounted) {
-        Navigator.of(context).pop(true);
-      }
-    } else {
-      final friendlyError = _friendlyErrorMessage(provider.error);
-      _safeShowToast(L10n.current.crSendFailed(friendlyError));
     }
   }
 
@@ -553,7 +562,7 @@ class _CreateReportPageState extends State<CreateReportPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: _submitReport,
+                  onPressed: _isSubmitting ? null : _submitReport,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AISLShadcnTheme.navyPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -988,10 +997,10 @@ class _CreateReportPageState extends State<CreateReportPage> {
                   children: [
                     TextSpan(
                       text: context.l10n.crOptional,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.normal,
-                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w600,
+                        color: kOptionalLabelColor,
                       ),
                     ),
                   ],
@@ -2031,18 +2040,35 @@ class _CreateReportPageState extends State<CreateReportPage> {
   }
 
   Widget _buildPhotoSection() {
+    final photoRequired = !widget.isFromOrder;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Expanded(
-              child: Text(
-                context.l10n.crPhotos,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+              child: Text.rich(
+                TextSpan(
+                  text: '${context.l10n.crPhotos} ',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: photoRequired
+                          ? '(${context.l10n.techHomeRequiredBadge})'
+                          : context.l10n.crOptional,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: photoRequired
+                            ? const Color(0xFFDC2626)
+                            : kOptionalLabelColor,
+                      ),
+                    ),
+                  ],
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

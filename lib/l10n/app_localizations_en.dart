@@ -8645,6 +8645,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagRepairProgress => '[REPAIR PROGRESS]';
 
   @override
+  String get tagAdditionalInfo => '[ADDITIONAL INFO]';
+
+  @override
+  String get tagSceneConfirm => '[ON-SITE CONFIRMATION]';
+
+  @override
   String get urdInspectionPhotos =>
       'The technician took on-site inspection photos.';
 
@@ -10564,6 +10570,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get techHomeSceneNoteHint => 'Condition note (optional)...';
 
   @override
+  String techHomeCapturedScenePhotos(Object count) {
+    return 'On-site photos captured by technician ($count):';
+  }
+
+  @override
+  String get techHomeTakeMoreScenePhotos =>
+      'Take more on-site photos (optional):';
+
+  @override
   String get techHomeSaveScenePhotos => 'Save on-site photos';
 
   @override
@@ -10762,10 +10777,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get techHomeComparisonScenePhotos => 'On-site comparison photos';
-
-  @override
-  String get techHomeTakeMoreScenePhotos =>
-      'Take more on-site photos (optional):';
 
   @override
   String get techHomeStep5RepairPhotos => '5. Repair progress photos:';

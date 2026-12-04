@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 const _defaultAccent = Color(0xFF1E5A8A);
 const _mutedText = Color(0xFF64748B);
@@ -162,7 +163,7 @@ class PhotoPickerField extends StatelessWidget {
             ),
             if (helperText != null) ...[
               const SizedBox(height: 4),
-              Text(
+              OptionalText(
                 helperText!,
                 style: const TextStyle(fontSize: 11, color: _mutedText),
               ),

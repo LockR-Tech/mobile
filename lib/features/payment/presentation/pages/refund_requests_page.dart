@@ -19,6 +19,7 @@ import 'package:smart_laundry_locker/features/payment/data/payment_service.dart'
 import 'package:smart_laundry_locker/features/payment/data/user_bank_account.dart';
 import 'package:smart_laundry_locker/features/payment/data/vietnamese_banks.dart';
 import 'package:smart_laundry_locker/shared/widgets/app_cached_image.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
@@ -1599,7 +1600,7 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
+            child: OptionalText(
               title,
               style: const TextStyle(
                 fontSize: 13.5,

@@ -24,6 +24,7 @@ import 'package:smart_laundry_locker/shared/shared.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// RENTAL flow: chọn tủ + loại ô + thời lượng, trả tiền theo giờ, PIN dùng
 /// nhiều lần tới hết hạn thuê (khớp `order-service` createRental/extend/end).
@@ -794,7 +795,10 @@ class _RentLockerPageState extends State<RentLockerPage>
           controller: _noteCtrl,
           maxLines: 2,
           decoration: InputDecoration(
-            hintText: context.l10n.rentOptionalHint,
+            hint: OptionalText(
+              context.l10n.rentOptionalHint,
+              style: TextStyle(color: Theme.of(context).hintColor),
+            ),
             prefixIcon: const Icon(LucideIcons.pencil, size: 18, color: opsMutedText),
             filled: true,
             fillColor: Colors.white,

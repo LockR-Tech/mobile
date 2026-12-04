@@ -68,7 +68,9 @@ class _TourOverlayState extends State<TourOverlay> {
     if (_plan.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) => widget.onClose(true));
     } else {
-      _enterStep();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _enterStep();
+      });
     }
   }
 

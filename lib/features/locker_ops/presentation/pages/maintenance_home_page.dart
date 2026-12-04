@@ -28,6 +28,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/mode
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_delivery_detail.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/drone_technician_errors.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_rules.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_session.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
@@ -5040,7 +5041,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               minLines: 1,
               maxLines: 3,
               decoration: InputDecoration(
-                labelText: context.l10n.dtNoteOptional,
+                label: OptionalText(context.l10n.dtNoteOptional),
                 isDense: true,
               ),
             ),
@@ -5418,7 +5419,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   maxLines: 3,
                   maxLength: 500,
                   decoration: InputDecoration(
-                    labelText: context.l10n.lcOperatorNote,
+                    label: OptionalText(context.l10n.lcOperatorNote),
                     isDense: true,
                   ),
                 ),
@@ -5427,7 +5428,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   minLines: 1,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: context.l10n.dtNoteOptional,
+                    label: OptionalText(context.l10n.dtNoteOptional),
                     isDense: true,
                   ),
                 ),
@@ -5639,9 +5640,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 minLines: 2,
                 maxLines: 4,
                 decoration: InputDecoration(
-                  labelText: selectedReason?.requiresNote == true
-                      ? context.l10n.dtNoteRequired
-                      : context.l10n.dtNoteOptional,
+                  label: OptionalText(
+                    selectedReason?.requiresNote == true
+                        ? context.l10n.dtNoteRequired
+                        : context.l10n.dtNoteOptional,
+                  ),
                   errorText: noteProblem,
                   isDense: true,
                 ),

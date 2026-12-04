@@ -23,6 +23,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/sc
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_substitution.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/technician_profile_page.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
@@ -2840,7 +2841,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   ),
                   if (!maintenanceMode) ...[
                     const SizedBox(height: 12),
-                    Text(
+                    OptionalText(
                       context.l10n.techHomeScenePhotosOptional(photos.maxPhotos),
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                     ),
@@ -3439,7 +3440,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     maxLines: 3,
                   ),
                   const SizedBox(height: 14),
-                  Text(
+                  OptionalText(
                     context.l10n.techHomeScenePhotosOptional(photos.maxPhotos),
                     style: const TextStyle(
                       fontSize: 12.5,
@@ -3545,7 +3546,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
               const SizedBox(height: 8),
               TextField(
                 controller: reasonCtrl,
-                decoration: InputDecoration(labelText: context.l10n.techHomeReasonOptionalLabel),
+                decoration: InputDecoration(
+                  label: OptionalText(context.l10n.techHomeReasonOptionalLabel),
+                ),
                 minLines: 1,
                 maxLines: 3,
               ),
@@ -6892,12 +6895,14 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         reportId: reportId,
         title: 'RPT-${report['id']} · ${report['title'] ?? ''}',
         service: _service,
+        report: report,
       ),
     );
     if (done == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.techHomeScenePhotosSaved)),
       );
+      AppEventBus.instance.emit(ReportUpdatedEvent(reportId: '$reportId'));
       await _load();
     }
   }
@@ -7606,12 +7611,20 @@ class _ReportLogsSectionState extends State<_ReportLogsSection> {
       // [SỬA TẠI CHỖ THÀNH CÔNG] hoặc [XỬ LÝ TẠI CHỖ] -> hiển thị là [GHI CHÚ HIỆN TRƯỜNG]
       if (upperTag.contains('SỬA TẠI CHỖ') || upperTag.contains('XỬ LÝ TẠI CHỖ')) {
         tag = L10n.isEnglish ? '[ON-SITE NOTE]' : '[GHI CHÚ HIỆN TRƯỜNG]';
+      } else if (upperTag.contains('BÁO LẠI') ||
+          upperTag.contains('BỔ SUNG') ||
+          upperTag.contains('REPORTED AGAIN') ||
+          upperTag.contains('ADDITIONAL INFO')) {
+        tag = context.l10n.tagAdditionalInfo;
       }
 
       Color tagBg = const Color(0xFFE2E8F0);
       Color tagFg = const Color(0xFF334155);
       final currentUpper = serverNoteKeys(tag);
-      if (currentUpper.contains('NGHIỆM THU') || currentUpper.contains('THÀNH CÔNG')) {
+      if (currentUpper.contains('BÁO LẠI') || currentUpper.contains('BỔ SUNG')) {
+        tagBg = const Color(0xFFFFE4E6);
+        tagFg = const Color(0xFFBE123C);
+      } else if (currentUpper.contains('NGHIỆM THU') || currentUpper.contains('THÀNH CÔNG')) {
         tagBg = const Color(0xFFDCFCE7);
         tagFg = const Color(0xFF15803D);
       } else if (currentUpper.contains('HIỆN TRƯỜNG') || currentUpper.contains('KIỂM TRA')) {
@@ -8314,7 +8327,7 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
             ],
           ),
           const SizedBox(height: 2),
-          Text(
+          OptionalText(
             subtitle,
             style: const TextStyle(fontSize: 11, color: opsMutedText),
           ),
@@ -8342,12 +8355,16 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
           EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
         top: true,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
               Center(
                 child: Container(
                   width: 44,
@@ -8599,49 +8616,62 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
                   context.l10n.techHomeTestOpenNotSuggested(_testOpenBlockedReason!),
                   style: const TextStyle(fontSize: 11.5, color: opsMutedText),
                 ),
-
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                OpsBanner(
-                  tone: OpsBannerTone.danger,
-                  icon: Icons.error_outline,
-                  text: _error!,
+                  ],
                 ),
-              ],
-              const SizedBox(height: 20),
-              TourAnchor('tech-resolve-submit', child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _submitting ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: opsBorder)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_error != null) ...[
+                    OpsBanner(
+                      tone: OpsBannerTone.danger,
+                      icon: Icons.error_outline,
+                      text: _error!,
                     ),
-                  ),
-                  icon: _submitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Icon(Icons.check_circle_outline),
-                  label: Text(
-                    _submitting
-                        ? (uploading
-                            ? context.l10n.ordUploadingPhotos
-                            : context.l10n.techHomeSavingAcceptance)
-                        : context.l10n.techHomeConfirmAndCompleteRepair,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                ),
-              )),
-            ],
-          ),
+                    const SizedBox(height: 10),
+                  ],
+                  TourAnchor('tech-resolve-submit', child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _submitting ? null : _submit,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF16A34A),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: _submitting
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.check_circle_outline),
+                      label: Text(
+                        _submitting
+                            ? (uploading
+                                ? context.l10n.ordUploadingPhotos
+                                : context.l10n.techHomeSavingAcceptance)
+                            : context.l10n.techHomeConfirmAndCompleteRepair,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                    ),
+                  )),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -8649,17 +8679,19 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
 }
 
 /// Sheet "Xác nhận hiện trường": KTV tới nơi chụp ảnh INSPECTION (+ ghi chú)
-/// trước khi bắt tay vào sửa. Có ghi chú ⇒ backend tạo 1 dòng nhật ký gắn ảnh.
+/// trước khi bắt tay vào sửa. Hiển thị luôn các ảnh INSPECTION KTV đã chụp trước đó.
 class _InspectionSheet extends StatefulWidget {
   const _InspectionSheet({
     required this.reportId,
     required this.title,
     required this.service,
+    this.report,
   });
 
   final int reportId;
   final String title;
   final LockerOpsService service;
+  final Map<String, dynamic>? report;
 
   @override
   State<_InspectionSheet> createState() => _InspectionSheetState();
@@ -8670,8 +8702,48 @@ class _InspectionSheetState extends State<_InspectionSheet> {
 
   final _noteCtrl = TextEditingController();
   final _photos = PhotoPickerController(maxPhotos: _staffPhotosPerRequest);
+  List<ReportAttachment> _existingInspectionPhotos = [];
   bool _submitting = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _existingInspectionPhotos = _dedupInspectionPhotos([
+      ...ReportAttachment.listFrom(widget.report?['attachments']),
+      ...?technicianInspectionCache[widget.reportId],
+    ]);
+    _loadExistingFromServer();
+  }
+
+  static List<ReportAttachment> _dedupInspectionPhotos(Iterable<ReportAttachment> items) {
+    final map = <String, ReportAttachment>{};
+    for (final a in items) {
+      if (a.stage.toUpperCase().trim() == ReportStage.inspection && a.url.isNotEmpty) {
+        map[a.url] = a;
+      }
+    }
+    return map.values.toList();
+  }
+
+  Future<void> _loadExistingFromServer() async {
+    try {
+      final raw = await widget.service.reportAttachments(widget.reportId);
+      if (!mounted || raw.isEmpty) return;
+      final serverInspection = _dedupInspectionPhotos(ReportAttachment.listFrom(raw));
+      if (serverInspection.isEmpty) return;
+      final existingCache = technicianInspectionCache[widget.reportId] ?? const [];
+      technicianInspectionCache[widget.reportId] = {
+        for (final a in [...existingCache, ...serverInspection]) a.url: a,
+      }.values.toList();
+      setState(() {
+        _existingInspectionPhotos = _dedupInspectionPhotos([
+          ..._existingInspectionPhotos,
+          ...serverInspection,
+        ]);
+      });
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -8691,12 +8763,19 @@ class _InspectionSheetState extends State<_InspectionSheet> {
     });
     try {
       final attachments = await _photos.uploadAll();
-      await widget.service.addReportAttachments(
+      final savedRaw = await widget.service.addReportAttachments(
         widget.reportId,
         ReportStage.inspection,
         attachments,
         note: _noteCtrl.text,
       );
+      final savedInspection = _dedupInspectionPhotos(ReportAttachment.listFrom(savedRaw));
+      if (savedInspection.isNotEmpty) {
+        final existingCache = technicianInspectionCache[widget.reportId] ?? const [];
+        technicianInspectionCache[widget.reportId] = {
+          for (final a in [...existingCache, ...savedInspection]) a.url: a,
+        }.values.toList();
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _error = LockerOpsService.errorMessage(e));
@@ -8767,7 +8846,68 @@ class _InspectionSheetState extends State<_InspectionSheet> {
                 context.l10n.techHomeSceneConfirmHint,
                 style: const TextStyle(fontSize: 12, color: opsMutedText),
               ),
+              if (_existingInspectionPhotos.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFFBEB),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFFDE68A)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.fact_check, size: 15, color: _accent),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              context.l10n.techHomeCapturedScenePhotos(_existingInspectionPhotos.length),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF92400E),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      AttachmentStrip(
+                        attachments: _existingInspectionPhotos,
+                        size: 76,
+                        borderColor: const Color(0xFFFCD34D),
+                        viewerTitle: context.l10n.techHomeSceneConfirmTitle,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
+              Text.rich(
+                TextSpan(
+                  text: '${_existingInspectionPhotos.isNotEmpty ? context.l10n.techHomeTakeMoreScenePhotos : context.l10n.techHomeScenePhotosBeforeRepair} ',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    color: opsDark,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: '(${context.l10n.techHomeRequiredBadge})',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFDC2626),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
               TourAnchor('tech-scene-photos', child: PhotoPickerField(
                 controller: _photos,
                 enabled: !_submitting,
@@ -8783,7 +8923,10 @@ class _InspectionSheetState extends State<_InspectionSheet> {
                 minLines: 1,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: context.l10n.techHomeSceneNoteHint,
+                  hint: OptionalText(
+                    context.l10n.techHomeSceneNoteHint,
+                    style: TextStyle(color: Theme.of(context).hintColor),
+                  ),
                   isDense: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -9982,7 +10125,7 @@ class _BoxIncidentResolutionSheetState
                     ],
                   ),
                 ),
-                Text(
+                OptionalText(
                   context.l10n.techHomeTakeMoreScenePhotos,
                   style: const TextStyle(fontSize: 11.5, color: opsMutedText),
                 ),
@@ -10041,7 +10184,7 @@ class _BoxIncidentResolutionSheetState
                     ],
                   ),
                 ),
-                Text(
+                OptionalText(
                   context.l10n.techHomeTakeMoreRepairPhotos,
                   style: const TextStyle(fontSize: 11.5, color: opsMutedText),
                 ),
@@ -10312,13 +10455,13 @@ Future<_ForceOpenInput?> _promptForceOpen(
                   maxLines: 3,
                   maxLength: 1000,
                   decoration: InputDecoration(
-                    labelText: context.l10n.techHomeNoteOptional,
+                    label: OptionalText(context.l10n.techHomeNoteOptional),
                     isDense: true,
                   ),
                 ),
                 if (reportId != null) ...[
                   const SizedBox(height: 4),
-                  Text(
+                  OptionalText(
                     context.l10n.techHomeScenePhotosOptional(photos.maxPhotos),
                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                   ),

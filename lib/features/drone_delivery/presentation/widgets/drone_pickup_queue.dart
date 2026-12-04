@@ -16,6 +16,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/lock
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// Hỏi lý do (và ghi chú) cho một thao tác đóng việc: KTV không lấy được hàng, hoặc
 /// điều phối viên xác nhận đơn giao không hoàn tất. [reasons] là (mã, nhãn, bắt buộc ghi chú).
@@ -86,9 +87,11 @@ Future<(String reason, String? note)?> showDroneReasonDialog(
                 minLines: 2,
                 maxLines: 4,
                 decoration: InputDecoration(
-                  labelText: selected?.$3 == true
-                      ? context.l10n.dtNoteRequired
-                      : context.l10n.dtNoteOptional,
+                  label: OptionalText(
+                    selected?.$3 == true
+                        ? context.l10n.dtNoteRequired
+                        : context.l10n.dtNoteOptional,
+                  ),
                   errorText: problem,
                   isDense: true,
                 ),

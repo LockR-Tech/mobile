@@ -8502,6 +8502,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tagRepairProgress => '[TIẾN ĐỘ SỬA CHỮA]';
 
   @override
+  String get tagAdditionalInfo => '[BỔ SUNG THÔNG TIN]';
+
+  @override
+  String get tagSceneConfirm => '[XÁC NHẬN HIỆN TRƯỜNG]';
+
+  @override
   String get urdInspectionPhotos => 'KTV đã chụp ảnh kiểm tra hiện trường.';
 
   @override
@@ -10335,6 +10341,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techHomeSceneNoteHint => 'Ghi chú hiện trạng (tuỳ chọn)...';
 
   @override
+  String techHomeCapturedScenePhotos(Object count) {
+    return 'Ảnh hiện trường KTV đã chụp ($count):';
+  }
+
+  @override
+  String get techHomeTakeMoreScenePhotos =>
+      'Chụp thêm ảnh hiện trường mới (tuỳ chọn):';
+
+  @override
   String get techHomeSaveScenePhotos => 'Lưu ảnh hiện trường';
 
   @override
@@ -10526,10 +10541,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get techHomeComparisonScenePhotos => 'Ảnh hiện trường đối chứng';
-
-  @override
-  String get techHomeTakeMoreScenePhotos =>
-      'Chụp thêm ảnh hiện trường mới (tuỳ chọn):';
 
   @override
   String get techHomeStep5RepairPhotos => '5. Ảnh trong quá trình sửa:';

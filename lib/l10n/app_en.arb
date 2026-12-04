@@ -2462,6 +2462,8 @@
   "tagFieldNote": "[ON-SITE NOTE]",
   "tagSlaExtended": "[SLA EXTENDED]",
   "tagRepairProgress": "[REPAIR PROGRESS]",
+  "tagAdditionalInfo": "[ADDITIONAL INFO]",
+  "tagSceneConfirm": "[ON-SITE CONFIRMATION]",
   "urdInspectionPhotos": "The technician took on-site inspection photos.",
   "urdProgressPhotos": "The technician updated progress photos.",
   "urdSlaExtended": "The ticket was extended by {hours} hours.",
@@ -3571,6 +3573,13 @@
   "techHomeSceneConfirmTitle": "On-site confirmation",
   "techHomeSceneConfirmHint": "Photograph the compartment's condition as soon as you arrive (door, lock, board...). Photos are saved to the ticket as pre-repair evidence.",
   "techHomeSceneNoteHint": "Condition note (optional)...",
+  "techHomeCapturedScenePhotos": "On-site photos captured by technician ({count}):",
+  "@techHomeCapturedScenePhotos": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "techHomeTakeMoreScenePhotos": "Take additional on-site photos",
   "techHomeSaveScenePhotos": "Save on-site photos",
   "techHomeCustomerShort": "Customer",
   "techHomeOpenBoxError": "Couldn't open the compartment: {error}",
