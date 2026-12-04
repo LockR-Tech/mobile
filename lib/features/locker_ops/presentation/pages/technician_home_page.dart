@@ -20,6 +20,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/lo
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_cabinet_tools_sheet.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_detail_modal_sheet.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_substitution.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
@@ -4384,11 +4385,13 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   }
 
   // ---- Tab 4: bảo trì định kỳ (preventive) — Dành riêng cho KTV Kiosk ----
+  /// Lịch mình phụ trách (KTV phụ trách tủ) hoặc kỳ Admin đang giao mình kiểm tra thay 1 lần.
   bool _isScheduleMine(Map<String, dynamic> s) {
     final me = _myUserId;
-    return me != null &&
-        me.isNotEmpty &&
-        s['assignedTechnicianId']?.toString() == me;
+    return (me != null &&
+            me.isNotEmpty &&
+            s['assignedTechnicianId']?.toString() == me) ||
+        scheduleIsActiveSubstitute(s);
   }
 
   Widget _buildSchedules() {
@@ -4416,11 +4419,15 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         _scheduleLockerFilter == 'ALL' || lockerFilterOptions.containsKey(_scheduleLockerFilter)
             ? _scheduleLockerFilter
             : 'ALL';
-    final deviceScopedList = effectiveLockerFilter == 'ALL'
+    final deviceScopedAll = effectiveLockerFilter == 'ALL'
         ? myKioskList
         : myKioskList
             .where((s) => '${s['lockerId'] ?? s['lockerCode'] ?? ''}'.trim() == effectiveLockerFilter)
             .toList();
+    // Kỳ được Admin giao kiểm tra thay 1 lần: phần hiển thị riêng, không tính vào lịch theo tủ của mình.
+    final substituteList = deviceScopedAll.where(scheduleIsSubstituteView).toList();
+    final deviceScopedList =
+        deviceScopedAll.where((s) => !scheduleIsSubstituteView(s)).toList();
 
     final ongoingList = deviceScopedList
         .where((s) => _isScheduleMine(s) && _scheduleLifecycleStatus(s) == 'ONGOING')
@@ -4449,11 +4456,20 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
       case 'REASSIGNED':
         displayed = reassignedList;
         break;
+      case 'SUBSTITUTE':
+        displayed = substituteList;
+        break;
       default:
-        displayed = deviceScopedList;
+        displayed = deviceScopedAll;
     }
+    final displayedSubstitutes = displayed.where(scheduleIsSubstituteView).toList();
+    final displayedGroups = groupSchedulesByDevice(
+      displayed.where((s) => !scheduleIsSubstituteView(s)).toList(),
+    );
 
-    final tourFirstSchedule = displayed.isNotEmpty ? displayed.first : null;
+    final tourFirstSchedule = displayedGroups.isNotEmpty
+        ? displayedGroups.first.$3.first
+        : (displayed.isNotEmpty ? displayed.first : null);
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -4487,7 +4503,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     const Icon(Icons.person_outline, size: 14, color: opsPrimary),
                     const SizedBox(width: 6),
                     Text(
-                      'Lịch được phân công cho bạn (${deviceScopedList.length})',
+                      'Lịch được phân công cho bạn (${deviceScopedAll.length})',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -4555,7 +4571,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             child: Row(
               children: [
                 _buildScheduleChip(
-                  label: 'Tất cả (${deviceScopedList.length})',
+                  label: 'Tất cả (${deviceScopedAll.length})',
                   selected: _scheduleFilter == 'ALL',
                   onTap: () => setState(() => _scheduleFilter = 'ALL'),
                 ),
@@ -4583,6 +4599,16 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   activeColor: const Color(0xFF64748B),
                   onTap: () => setState(() => _scheduleFilter = 'ENDED'),
                 ),
+                if (substituteList.isNotEmpty || _scheduleFilter == 'SUBSTITUTE') ...[
+                  const SizedBox(width: 8),
+                  _buildScheduleChip(
+                    label: 'Kiểm tra thay (${substituteList.length})',
+                    selected: _scheduleFilter == 'SUBSTITUTE',
+                    icon: Icons.person_add_alt_1_outlined,
+                    activeColor: const Color(0xFFBE123C),
+                    onTap: () => setState(() => _scheduleFilter = 'SUBSTITUTE'),
+                  ),
+                ],
                 if (reassignedList.isNotEmpty || _scheduleFilter == 'REASSIGNED') ...[
                   const SizedBox(width: 8),
                   _buildScheduleChip(
@@ -4609,17 +4635,46 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                           ? 'Chưa có lịch nào đã kết thúc'
                           : _scheduleFilter == 'REASSIGNED'
                               ? 'Không có lịch nào đã chuyển sang KTV khác'
-                              : context.l10n.techHomeNoAssignedSchedules,
+                              : _scheduleFilter == 'SUBSTITUTE'
+                                  ? 'Không có kỳ nào được giao kiểm tra thay'
+                                  : context.l10n.techHomeNoAssignedSchedules,
               subtitle: context.l10n.techHomeNoAssignedSchedulesHint,
             )
           else ...[
-            for (final (i, s) in displayed.indexed)
-              _scheduleCard(
-                s,
-                due: s['due'] == true,
-                tourFirst: identical(s, tourFirstSchedule),
-                altBg: i.isOdd,
+            // Phần riêng: các kỳ Admin giao kiểm tra thay 1 lần (kỳ quá hạn của KTV khác).
+            if (displayedSubstitutes.isNotEmpty) ...[
+              TourAnchor(
+                'tech-routine-substitute',
+                child: ScheduleSubstituteSectionHeader(count: displayedSubstitutes.length),
               ),
+              for (final (i, s) in displayedSubstitutes.indexed)
+                _scheduleCard(
+                  s,
+                  due: s['due'] == true,
+                  tourFirst: identical(s, tourFirstSchedule),
+                  altBg: i.isOdd,
+                ),
+              const SizedBox(height: 6),
+            ],
+            // Lịch của mình, nhóm theo từng tủ Kiosk.
+            for (final (gi, group) in displayedGroups.indexed) ...[
+              _tourIf(
+                gi == 0,
+                (w) => TourAnchor('tech-routine-device-group', child: w),
+                ScheduleDeviceHeader(
+                  label: group.$2,
+                  count: group.$3.length,
+                  icon: Icons.warehouse_outlined,
+                ),
+              ),
+              for (final (i, s) in group.$3.indexed)
+                _scheduleCard(
+                  s,
+                  due: s['due'] == true,
+                  tourFirst: identical(s, tourFirstSchedule),
+                  altBg: i.isOdd,
+                ),
+            ],
           ],
         ],
       ),
@@ -4727,7 +4782,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final hasOpenPending = pendingReportId != null && !pendingClosed;
     final assignedId = s['assignedTechnicianId']?.toString();
     final assignedToMe = _isScheduleMine(s);
-    final isReassigned = s['reassignedToOther'] == true || !assignedToMe;
+    final isSubstitute = scheduleIsSubstituteView(s);
+    final substituteDone = isSubstitute && !scheduleIsActiveSubstitute(s);
+    final substitutedAway = scheduleCycleSubstitutedAway(s);
+    final isReassigned =
+        !isSubstitute && (s['reassignedToOther'] == true || !assignedToMe);
     final newTechName =
         (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
             ? s['assignedTechnicianName'].toString().trim()
@@ -4735,6 +4794,8 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final lastDone = _fmtDate(s['lastDoneAt']);
     final isRecent = !isReassigned && isRecentSchedule(s);
     final canInspect = !isReassigned &&
+        !substituteDone &&
+        !substitutedAway &&
         id != null &&
         due &&
         lifecycle == 'ONGOING' &&
@@ -4743,6 +4804,15 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         (assignedId == null || assignedToMe);
     final (lifecycleLabel, lifecycleBg, lifecycleFg, lifecycleBorder) = isReassigned
         ? ('Đã phân công KTV khác', const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D))
+        : isSubstitute
+            ? (
+                substituteDone ? 'Đã kiểm tra thay' : 'Kiểm tra thay 1 lần',
+                const Color(0xFFFFF1F2),
+                const Color(0xFFBE123C),
+                const Color(0xFFFECDD3),
+              )
+        : substitutedAway
+            ? ('Kỳ này đã giao KTV khác', const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D))
         : switch (lifecycle) {
             'ONGOING' => ('Đang hiệu lực', const Color(0xFFECFDF5), const Color(0xFF047857), const Color(0xFFA7F3D0)),
             'ENDED' => ('Đã kết thúc', const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
@@ -4863,16 +4933,18 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    if (!isReassigned && nextDue != null)
+                    if (!isReassigned && !substituteDone && nextDue != null)
                       _MiniPill(
                         icon: Icons.event_outlined,
                         text: context.l10n.techHomeDueAt(nextDue),
                         color: due ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
                       ),
-                    if (isReassigned && lastDone != null)
+                    if ((isReassigned || substituteDone) && lastDone != null)
                       _MiniPill(
                         icon: Icons.history,
-                        text: 'Lần gần nhất bạn kiểm tra: $lastDone',
+                        text: substituteDone
+                            ? 'Bạn kiểm tra thay: $lastDone'
+                            : 'Lần gần nhất bạn kiểm tra: $lastDone',
                         color: const Color(0xFF475569),
                       ),
                     if (endDate != null)
@@ -4881,7 +4953,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         text: 'Kết thúc: $endDate',
                         color: const Color(0xFF64748B),
                       ),
-                    if (!isReassigned && lifecycle != 'ENDED' && rem.$1.isNotEmpty)
+                    if (!isReassigned && !substituteDone && lifecycle != 'ENDED' && rem.$1.isNotEmpty)
                       _MiniPill(
                         icon: Icons.hourglass_bottom_rounded,
                         text: rem.$1,
@@ -4931,6 +5003,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         ),
                       ],
                     ),
+                  ),
+                ] else if (isSubstitute || substitutedAway) ...[
+                  ScheduleSubstitutionBanner(
+                    schedule: s,
+                    padding: const EdgeInsets.only(top: 10),
                   ),
                 ] else if (pendingReportId != null) ...[
                   const SizedBox(height: 10),
@@ -5033,11 +5110,15 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         tourFirst,
                         (w) => TourAnchor('tech-routine-first-inspect', child: w),
                         Text(
-                          awaitingAdminReview
-                              ? 'Chờ QTV ghi nhận'
-                              : lifecycle == 'ENDED'
-                                  ? 'Đã kết thúc'
-                                  : 'Chưa đến hạn',
+                          substitutedAway
+                              ? 'KTV khác làm kỳ này'
+                              : substituteDone && !awaitingAdminReview
+                                  ? 'Đã kiểm tra thay'
+                                  : awaitingAdminReview
+                                      ? 'Chờ QTV ghi nhận'
+                                      : lifecycle == 'ENDED'
+                                          ? 'Đã kết thúc'
+                                          : 'Chưa đến hạn',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

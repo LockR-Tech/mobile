@@ -9,6 +9,7 @@ import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/complete_inspection_sheet.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_substitution.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 int? _asInt(dynamic value) {
@@ -279,9 +280,13 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
         pendingReportStatus == 'CLOSED';
     final hasOpenPendingReport = pendingReportId != null && !pendingReportClosed;
     final assignedId = s['assignedTechnicianId']?.toString();
-    final isReassignedAway =
-        s['reassignedToOther'] == true ||
-        (assignedId != null && !widget.isMine);
+    // KTV được giao kiểm tra thay 1 kỳ không phải "đã chuyển KTV" dù lịch vẫn đứng tên KTV thiết bị.
+    final isSubstitute = scheduleIsSubstituteView(s);
+    final substituteDone = isSubstitute && !scheduleIsActiveSubstitute(s);
+    final substitutedAway = scheduleCycleSubstitutedAway(s);
+    final isReassignedAway = !isSubstitute &&
+        (s['reassignedToOther'] == true ||
+            (assignedId != null && !widget.isMine));
     final assignedToMe = widget.isMine && !isReassignedAway;
     final assignedDisplayName =
         (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
@@ -289,15 +294,26 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
             : (assignedId != null
                 ? context.l10n.urdTechId(assignedId)
                 : 'KTV khác');
+    final substituteName =
+        (s['substituteTechnicianName']?.toString().trim().isNotEmpty == true)
+            ? s['substituteTechnicianName'].toString().trim()
+            : 'KTV khác';
     final blockedReason = isReassignedAway
         ? 'Lịch đã được phân công cho KTV khác ($assignedDisplayName)'
+        : substitutedAway
+            ? 'Kỳ quá hạn này đã được Admin giao cho $substituteName'
+        : substituteDone
+            ? 'Bạn đã kiểm tra thay kỳ được giao — các kỳ sau do $assignedDisplayName phụ trách'
         : hasOpenPendingReport
             ? context.l10n.techUiPrevFailedFinishTicket(pendingReportId)
-            : assignedId != null && !assignedToMe
+            : assignedId != null && !assignedToMe && !isSubstitute
                 ? context.l10n.techUiScheduleOtherTech
                 : null;
     final canStartInspection = id != null &&
         !isReassignedAway &&
+        !substituteDone &&
+        !substitutedAway &&
+        (!isSubstitute || widget.isMine) &&
         due &&
         lifecycleStatus == 'ONGOING' &&
         !awaitingAdminReview &&
@@ -523,6 +539,13 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     ),
                     const SizedBox(height: 14),
                   ],
+
+                  // Kỳ giao thay: KTV thay thấy mình chỉ làm 1 lần; KTV thiết bị thấy kỳ này đã giao cho ai.
+                  if (isSubstitute || substitutedAway)
+                    ScheduleSubstitutionBanner(
+                      schedule: s,
+                      padding: const EdgeInsets.only(bottom: 14),
+                    ),
 
                   // Trạng thái ngắn gọn (không lặp lại thông tin đã nằm trong thẻ kế hoạch)
                   TourAnchor('schedule-sheet-badges', child: Wrap(
@@ -1291,6 +1314,24 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                   ),
                 ),
               ),
+              if (log['bySubstitute'] == true)
+                Container(
+                  margin: const EdgeInsets.only(left: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF1F2),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFFFECDD3)),
+                  ),
+                  child: const Text(
+                    'KTV thay thế',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFBE123C),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

@@ -35,6 +35,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/co
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/drone_station_pause_dialog.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/drone_tech_history.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_detail_modal_sheet.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_substitution.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/technician_profile_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/technician_shift_card.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/technician_location_permission_sheet.dart';
@@ -3375,7 +3376,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         _scheduleDroneFilter == 'ALL' || scheduleDrones.contains(_scheduleDroneFilter)
             ? _scheduleDroneFilter
             : 'ALL';
-    final deviceScopedSchedules = effectiveDroneFilter == 'ALL'
+    final deviceScopedAll = effectiveDroneFilter == 'ALL'
         ? _schedules
         : _schedules
             .where(
@@ -3384,6 +3385,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   effectiveDroneFilter,
             )
             .toList();
+    // Kỳ được Admin giao kiểm tra thay 1 lần hiển thị thành phần riêng, không lẫn vào lịch theo thiết bị của mình.
+    final substituteCount =
+        deviceScopedAll.where(scheduleIsSubstituteView).length;
+    final deviceScopedSchedules =
+        deviceScopedAll.where((s) => !scheduleIsSubstituteView(s)).toList();
     final ongoingCount = deviceScopedSchedules
         .where((s) => _isScheduleMine(s) && _droneScheduleLifecycle(s) == 'ONGOING')
         .length;
@@ -3396,7 +3402,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final reassignedCount = deviceScopedSchedules
         .where((s) => !_isScheduleMine(s))
         .length;
-    final schedules = deviceScopedSchedules.where((schedule) {
+    final schedules = deviceScopedAll.where((schedule) {
+      if (scheduleIsSubstituteView(schedule)) {
+        return _scheduleDueFilter == 'ALL' || _scheduleDueFilter == 'SUBSTITUTE';
+      }
+      if (_scheduleDueFilter == 'SUBSTITUTE') return false;
       final isMine = _isScheduleMine(schedule);
       final lifecycle = _droneScheduleLifecycle(schedule);
       final dueMatches = switch (_scheduleDueFilter) {
@@ -3466,7 +3476,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 for (final option in [
                   (
                     'ALL',
-                    'Tất cả (${deviceScopedSchedules.length})',
+                    'Tất cả (${deviceScopedAll.length})',
                     Icons.event_note_outlined,
                     const Color(0xFF0284C7),
                   ),
@@ -3488,6 +3498,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     Icons.check_circle_outline,
                     const Color(0xFF64748B),
                   ),
+                  if (substituteCount > 0 || _scheduleDueFilter == 'SUBSTITUTE')
+                    (
+                      'SUBSTITUTE',
+                      'Kiểm tra thay ($substituteCount)',
+                      Icons.person_add_alt_1_outlined,
+                      const Color(0xFFBE123C),
+                    ),
                   if (reassignedCount > 0 || _scheduleDueFilter == 'REASSIGNED')
                     (
                       'REASSIGNED',
@@ -3567,13 +3584,40 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   ? context.l10n.dtSchedulesEmptySubtitle
                   : context.l10n.dtTryOtherFilters,
             ))
-          else
-            for (final (i, s) in schedules.indexed)
-              _tourIf(
-                i == 0,
-                (c) => TourAnchor('drone-routine-list', child: c),
-                _droneScheduleCard(s, due: s['due'] == true, altBg: i.isOdd),
+          else ...[
+            // Phần riêng: các kỳ Admin giao kiểm tra thay 1 lần.
+            if (schedules.any(scheduleIsSubstituteView)) ...[
+              TourAnchor(
+                'drone-routine-substitute',
+                child: ScheduleSubstituteSectionHeader(
+                  count: schedules.where(scheduleIsSubstituteView).length,
+                ),
               ),
+              for (final (i, s) in schedules.where(scheduleIsSubstituteView).indexed)
+                _droneScheduleCard(s, due: s['due'] == true, altBg: i.isOdd),
+              const SizedBox(height: 6),
+            ],
+            // Lịch của mình, nhóm theo từng drone.
+            for (final (gi, group) in groupSchedulesByDevice(
+              schedules.where((s) => !scheduleIsSubstituteView(s)).toList(),
+            ).indexed) ...[
+              _tourIf(
+                gi == 0,
+                (c) => TourAnchor('drone-routine-device-group', child: c),
+                ScheduleDeviceHeader(
+                  label: group.$2,
+                  count: group.$3.length,
+                  icon: LucideIcons.drone,
+                ),
+              ),
+              for (final (i, s) in group.$3.indexed)
+                _tourIf(
+                  gi == 0 && i == 0,
+                  (c) => TourAnchor('drone-routine-list', child: c),
+                  _droneScheduleCard(s, due: s['due'] == true, altBg: i.isOdd),
+                ),
+            ],
+          ],
         ],
       ),
     );
@@ -3633,7 +3677,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final id = _asInt(s['id']);
     final assignedToMe = _isScheduleMine(s);
     final assignedId = s['assignedTechnicianId'];
-    final isReassigned = s['reassignedToOther'] == true || !assignedToMe;
+    final isSubstitute = scheduleIsSubstituteView(s);
+    final substituteDone = isSubstitute && !scheduleIsActiveSubstitute(s);
+    final substitutedAway = scheduleCycleSubstitutedAway(s);
+    final isReassigned =
+        !isSubstitute && (s['reassignedToOther'] == true || !assignedToMe);
     final isRecent = !isReassigned && isRecentSchedule(s);
     final newTechName =
         (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
@@ -3650,6 +3698,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final priority = '${s['priority'] ?? 'NORMAL'}'.toUpperCase();
     final priorityInfo = _priorityInfo(priority);
     final canInspect = !isReassigned &&
+        !substituteDone &&
+        !substitutedAway &&
         id != null &&
         due &&
         lifecycle == 'ONGOING' &&
@@ -3658,6 +3708,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         (assignedId == null || assignedToMe);
     final (lifecycleLabel, lifecycleColor) = isReassigned
         ? ('Đã phân công KTV khác', const Color(0xFFD97706))
+        : isSubstitute
+            ? (substituteDone ? 'Đã kiểm tra thay' : 'Kiểm tra thay 1 lần',
+                const Color(0xFFBE123C))
+        : substitutedAway
+            ? ('Kỳ này đã giao KTV khác', const Color(0xFFD97706))
         : switch (lifecycle) {
             'ONGOING' => ('Đang hiệu lực', const Color(0xFF059669)),
             'ENDED' => ('Đã kết thúc', const Color(0xFF64748B)),
@@ -3734,7 +3789,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       ? context.l10n.techHomeScheduleOneTime
                       : context.l10n.dtEveryDays('${s['intervalDays']}'),
                 ),
-                if (!isReassigned && nextDue != null)
+                if (!isReassigned && !substituteDone && nextDue != null)
                   _MiniPill(
                     icon: Icons.event,
                     text: context.l10n.dtDueAt(nextDue),
@@ -3742,7 +3797,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                         ? const Color(0xFFDC2626)
                         : const Color(0xFF0284C7),
                   ),
-                if (!isReassigned && lifecycle != 'ENDED' && rem.$1.isNotEmpty)
+                if (!isReassigned && !substituteDone && lifecycle != 'ENDED' && rem.$1.isNotEmpty)
                   _MiniPill(
                     icon: Icons.hourglass_bottom_rounded,
                     text: rem.$1,
@@ -3761,7 +3816,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     icon: Icons.history,
                     text: isReassigned
                         ? 'Lần gần nhất bạn làm: $lastDone'
-                        : 'Lần gần nhất: $lastDone',
+                        : substituteDone
+                            ? 'Bạn kiểm tra thay: $lastDone'
+                            : 'Lần gần nhất: $lastDone',
                   ),
                 if (!isReassigned && awaitingAdminReview)
                   const _MiniPill(
@@ -3778,6 +3835,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 icon: Icons.swap_horiz_rounded,
                 text: 'Đã phân công cho $newTechName · Bạn chỉ xem được lịch sử bạn đã làm',
               ),
+            ] else if (isSubstitute || substitutedAway) ...[
+              ScheduleSubstitutionBanner(schedule: s),
             ] else if (hasOpenPending) ...[
               const SizedBox(height: 8),
               OpsBanner(
@@ -3841,7 +3900,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   )
                 else
                   Text(
-                    awaitingAdminReview
+                    substitutedAway
+                        ? 'KTV khác làm kỳ này'
+                        : substituteDone && !awaitingAdminReview
+                        ? 'Đã kiểm tra thay'
+                        : awaitingAdminReview
                         ? 'Chờ QTV ghi nhận'
                         : lifecycle == 'ENDED'
                             ? 'Đã kết thúc'
@@ -3860,9 +3923,11 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     );
   }
 
+  /// Lịch mình phụ trách (KTV phụ trách drone) hoặc kỳ Admin đang giao mình kiểm tra thay.
   bool _isScheduleMine(Map<String, dynamic> schedule) =>
-      _myUserId != null &&
-      schedule['assignedTechnicianId']?.toString() == _myUserId;
+      (_myUserId != null &&
+          schedule['assignedTechnicianId']?.toString() == _myUserId) ||
+      scheduleIsActiveSubstitute(schedule);
 
   Widget _retryButton() => Align(
     alignment: Alignment.centerRight,
