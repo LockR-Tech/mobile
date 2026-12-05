@@ -58,6 +58,7 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
     final roles = widget.roles;
     if (roles != null) {
       _audience = assistantAudienceForRoles(roles);
+      _chat.role = assistantApiRole(roles);
     } else {
       _loadAudience();
     }
@@ -68,6 +69,7 @@ class _AssistantChatPageState extends State<AssistantChatPage> {
   Future<void> _loadAudience() async {
     final roles = await TokenService.getCurrentRoles();
     if (!mounted) return;
+    _chat.role = assistantApiRole(roles);
     setState(() => _audience = assistantAudienceForRoles(roles));
   }
 

@@ -30,8 +30,14 @@ class AssistantService {
   });
 
   /// Hỏi một câu. [conversationId] null ⇒ backend mở hội thoại mới và trả
-  /// `conversationId` để hỏi tiếp trong cùng hội thoại.
-  Future<AssistantAnswer> ask(String question, {int? conversationId}) =>
+  /// `conversationId` để hỏi tiếp trong cùng hội thoại. [role] = vai trò
+  /// đang dùng (`CUSTOMER`, `LOCKER_TECHNICIAN`, `DRONE_TECHNICIAN`): backend
+  /// chọn tài liệu và dữ liệu hệ thống theo đúng vai trò này (F4-G12).
+  Future<AssistantAnswer> ask(
+    String question, {
+    int? conversationId,
+    String? role,
+  }) =>
       _guard(() async {
         final text = question.trim();
         if (text.isEmpty || text.length > maxQuestionLength) {
@@ -45,6 +51,7 @@ class AssistantService {
           data: {
             if (conversationId != null) 'conversationId': conversationId,
             'question': text,
+            if (role != null) 'role': role,
           },
           options: Options(receiveTimeout: askReceiveTimeout),
         );

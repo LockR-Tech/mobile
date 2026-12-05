@@ -10,6 +10,7 @@ import 'package:smart_laundry_locker/features/assistant/presentation/pages/assis
 import 'package:smart_laundry_locker/features/assistant/presentation/pages/assistant_history_page.dart';
 import 'package:smart_laundry_locker/features/assistant/presentation/widgets/assistant_intro.dart';
 import 'package:smart_laundry_locker/features/assistant/presentation/widgets/assistant_message_bubble.dart';
+import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 
 import '../../helpers/test_helpers.dart';
 import 'assistant_fakes.dart';
@@ -94,6 +95,25 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Làm sao để gửi hàng qua tủ?'), findsNothing);
+  });
+
+  testWidgets('gửi kèm vai trò đang dùng: tài khoản nhiều vai trò theo vai '
+      'trò đã chọn (F4-G12)', (tester) async {
+    ActiveRole.chosenForTest = AppRole.customer;
+    addTearDown(() => ActiveRole.chosenForTest = null);
+    final service = FakeAssistantService();
+    service.answers.add(fakeAnswer());
+    await _pumpChat(
+      tester,
+      service,
+      roles: const ['CUSTOMER', 'LOCKER_TECHNICIAN'],
+    );
+
+    expect(find.text('Làm sao để gửi hàng qua tủ?'), findsOneWidget);
+    await _ask(tester, 'Đơn của tôi đâu?');
+    await tester.pumpAndSettle();
+
+    expect(service.askCalls.single.role, 'CUSTOMER');
   });
 
   testWidgets('gửi câu hỏi ⇒ hiện câu trả lời và mục Nguồn; chạm nguồn xem '
