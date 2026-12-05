@@ -315,7 +315,7 @@ class OrderTimelineTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Text(
@@ -330,19 +330,38 @@ class OrderTimelineTile extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        time,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: opsMutedText,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isLatest
+                              ? color.withValues(alpha: 0.08)
+                              : opsSurface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isLatest
+                                ? color.withValues(alpha: 0.28)
+                                : opsBorder,
+                          ),
+                        ),
+                        child: Text(
+                          time,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                isLatest ? FontWeight.w700 : FontWeight.w600,
+                            color: isLatest ? color : opsMutedText,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ],
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 1),
+                      padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         subtitle!,
                         style: const TextStyle(
@@ -352,14 +371,24 @@ class OrderTimelineTile extends StatelessWidget {
                       ),
                     ),
                   if (note != null && note!.trim().isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 3),
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
                       child: Text(
                         note!.trim(),
                         style: const TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF475569),
-                          height: 1.35,
+                          color: Color(0xFF334155),
+                          height: 1.4,
                         ),
                       ),
                     ),

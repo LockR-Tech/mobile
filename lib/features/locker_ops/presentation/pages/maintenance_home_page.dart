@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/network/api_client.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
+import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/core/services/firebase_messaging_service.dart';
 import 'package:smart_laundry_locker/core/services/session_service.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
@@ -231,7 +232,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         if (profileProvider.profile == null) profileProvider.loadProfile();
       } catch (_) {}
       try {
-        context.read<NotificationProvider>().loadUnreadCount();
+        context.read<NotificationProvider>().setActiveRole(AppRole.droneTechnician);
       } catch (_) {}
       // Đăng ký máy nhận thông báo đẩy mỗi lần mở trang KTV drone (như trang KTV tủ) — trước đây
       // chỉ đăng ký lúc đăng nhập nên mở lại app / token xoay vòng là KTV drone mất thông báo đẩy.

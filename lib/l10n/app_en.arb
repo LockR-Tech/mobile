@@ -2825,6 +2825,18 @@
     }
   },
   "techHomeYourLocker": "Your locker",
+  "techHomeYourLockersSection": "Your assigned lockers ({count})",
+  "@techHomeYourLockersSection": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "techHomeAssignedTechBadge": "Assigned tech: {name}",
+  "@techHomeAssignedTechBadge": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "techHomeVisualCheckHint": "Visually check each compartment and only report a fault once you've confirmed a physical issue at the locker.",
   "techHomeReportWholeLocker": "Report whole-locker incident",
   "techHomeOtherTechLockerHint": "This locker is assigned to another technician — you can still report individual box faults if noticed on site.",
@@ -3274,6 +3286,7 @@
   "techHomeReporterFeedbackLabel": "Feedback to the reporter (required)",
   "techHomeReporterFeedbackHint": "E.g. opened/closed the compartment 3 times, the door and lock work normally.",
   "techHomeReporterFeedbackRequired": "Please write feedback for the reporter.",
+  "techHomeRejectPhotosLabel": "On-site photos",
   "techHomeCloseAndReply": "Close ticket & reply",
   "techHomeTicketRejectedDone": "Closed ticket RPT-{id} and sent feedback to the reporter.",
   "@techHomeTicketRejectedDone": {

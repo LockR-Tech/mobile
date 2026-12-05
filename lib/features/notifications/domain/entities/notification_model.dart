@@ -1,13 +1,87 @@
+﻿import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+
+/// PhÃ¢n loáº¡i má»™t thÃ´ng bÃ¡o thuá»™c giao diá»‡n vai trÃ² nÃ o (`customer`, `lockerTechnician`,
+/// `droneTechnician`), khá»›p vá»›i `NotificationRoleScope.matchesRole` á»Ÿ backend.
+bool notificationMatchesRole({
+  String? type,
+  String? referenceType,
+  required AppRole role,
+}) {
+  if (role == AppRole.admin) return true;
+  final kind = (type ?? '').trim().toLowerCase().replaceAll('_', '.');
+  final refType = (referenceType ?? '').trim().toUpperCase();
+
+  bool isReporterCustomerOverride() =>
+      kind == 'locker.report.claimed' ||
+      kind == 'locker.report.resolved' ||
+      kind == 'drone.parcel.recovery.verified' ||
+      kind == 'drone.parcel.drop.reported' ||
+      kind == 'drone.incident.resolution.proposed';
+
+  bool isDroneTech() {
+    if (isReporterCustomerOverride()) return false;
+    if (kind.startsWith('drone.report.') ||
+        kind.startsWith('drone.schedule.') ||
+        kind == 'drone.order.created' ||
+        refType == 'DRONE_REPORT') {
+      return true;
+    }
+    return kind.startsWith('drone.parcel.recovery.') ||
+        refType == 'DRONE_PARCEL_INCIDENT' ||
+        refType == 'RECOVERY';
+  }
+
+  bool isLockerTech() {
+    if (isReporterCustomerOverride()) return false;
+    if (kind.startsWith('drone.report.') ||
+        kind.startsWith('drone.schedule.') ||
+        kind == 'drone.order.created' ||
+        refType == 'DRONE_REPORT') {
+      return false;
+    }
+    if (kind.startsWith('drone.parcel.recovery.') ||
+        refType == 'DRONE_PARCEL_INCIDENT' ||
+        refType == 'RECOVERY') {
+      return true;
+    }
+    if (kind.startsWith('locker.installation.') ||
+        refType == 'LOCKER_INSTALLATION') {
+      return true;
+    }
+    if (kind == 'locker.schedule.due' ||
+        kind == 'locker.report.routed' ||
+        kind == 'locker.report.assigned' ||
+        kind == 'locker.report.rated' ||
+        kind == 'locker.box.fault' ||
+        kind == 'iot.device.status.changed') {
+      return true;
+    }
+    return refType == 'MAINTENANCE_SCHEDULE' ||
+        refType == 'SCHEDULE' ||
+        refType == 'LOCKER' ||
+        refType == 'LOCKER_REPORT_RATING' ||
+        refType == 'DEVICE' ||
+        refType == 'LOCKER_REPORT' ||
+        refType == 'REPORT';
+  }
+
+  return switch (role) {
+    AppRole.lockerTechnician => isLockerTech(),
+    AppRole.droneTechnician => isDroneTech(),
+    AppRole.customer => !isLockerTech() && !isDroneTech(),
+    AppRole.admin => true,
+  };
+}
 
 class NotificationDataPayload {
   final String actionType;
   final String? referenceId;
 
-  /// `ORDER`, `DELIVERY` (mốc chặng giao drone), `LOCKER`… — backend gửi kèm
-  /// `type`. Hai noti cùng `type = ORDER_STATUS_CHANGED` mở hai màn khác nhau
-  /// tuỳ field này.
+  /// `ORDER`, `DELIVERY` (má»‘c cháº·ng giao drone), `LOCKER`â€¦ â€” backend gá»­i kÃ¨m
+  /// `type`. Hai noti cÃ¹ng `type = ORDER_STATUS_CHANGED` má»Ÿ hai mÃ n khÃ¡c nhau
+  /// tuá»³ field nÃ y.
   final String? referenceType;
   final String? url;
   final Map<String, dynamic>? additionalContext;
@@ -32,15 +106,15 @@ class NotificationDataPayload {
     );
   }
 
-  /// Noti về hành trình giao drone của khách: mốc chặng (`DELIVERY`) hoặc đội
-  /// bay huỷ nhiệm vụ.
+  /// Noti vá» hÃ nh trÃ¬nh giao drone cá»§a khÃ¡ch: má»‘c cháº·ng (`DELIVERY`) hoáº·c Ä‘á»™i
+  /// bay huá»· nhiá»‡m vá»¥.
   bool get isDroneDelivery =>
       actionType == 'DRONE_DELIVERY_STATUS_CHANGED' ||
       actionType == 'DRONE_PARCEL_DROP_REPORTED' ||
       actionType == 'DRONE_INCIDENT_RESOLUTION_PROPOSED' ||
       (referenceType ?? '').toUpperCase() == 'DELIVERY';
 
-  /// Noti báo đội bay có đơn drone mới cần tiếp nhận.
+  /// Noti bÃ¡o Ä‘á»™i bay cÃ³ Ä‘Æ¡n drone má»›i cáº§n tiáº¿p nháº­n.
   bool get isDroneDispatch => actionType == 'DRONE_ORDER_CREATED';
 }
 
@@ -64,6 +138,24 @@ class NotificationModel {
     required this.createdAt,
     this.updatedAt,
   });
+
+  /// Kiá»ƒm tra thÃ´ng bÃ¡o cÃ³ thuá»™c UI vai trÃ² [role] hay khÃ´ng (tÃ i khoáº£n nhiá»u vai
+  /// trÃ² vÃ o UI nÃ o chá»‰ tháº¥y thÃ´ng bÃ¡o vÃ  badge chÆ°a Ä‘á»c cá»§a UI Ä‘Ã³).
+  bool matchesRole(AppRole role) => notificationMatchesRole(
+    type: dataPayload?.actionType,
+    referenceType: dataPayload?.referenceType,
+    role: role,
+  );
+
+  static bool matchesTypeForRole(
+    String? type,
+    String? referenceType,
+    AppRole role,
+  ) => notificationMatchesRole(
+    type: type,
+    referenceType: referenceType,
+    role: role,
+  );
 
   NotificationModel copyWith({bool? isRead}) {
     return NotificationModel(
@@ -100,7 +192,7 @@ class NotificationModel {
     return NotificationModel(
       id: (json['id'] ?? json['notificationId'] ?? '').toString(),
       userId: json['userId']?.toString(),
-      // Bản tiếng Anh giữ nguyên câu tiếng Anh server gửi.
+      // Báº£n tiáº¿ng Anh giá»¯ nguyÃªn cÃ¢u tiáº¿ng Anh server gá»­i.
       title: L10n.isEnglish ? rawTitle : _translateTitle(rawTitle),
       body: L10n.isEnglish ? bodyContent : _translateBody(bodyContent),
       dataPayload: payload.isNotEmpty
@@ -112,26 +204,26 @@ class NotificationModel {
     );
   }
 
-  // ── Translation helpers ───────────────────────────────────────────────────
+  // â”€â”€ Translation helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   static const _titleMap = <String, String>{
-    'Rental expired': 'Đơn thuê đã hết hạn',
-    'Pickup overdue': 'Quá hạn lấy hàng',
-    'Rental extended': 'Gia hạn thuê thành công',
-    'Parcel waiting for you': 'Có bưu kiện đang chờ bạn',
-    'Parcel stored': 'Đã lưu bưu kiện',
-    'Order delegated': 'Ủy quyền lấy hàng',
-    'Order confirmed': 'Đơn hàng đã xác nhận',
-    'Order cancelled': 'Đơn hàng đã bị hủy',
-    'Order canceled': 'Đơn hàng đã bị hủy',
-    'Payment successful': 'Thanh toán thành công',
-    'Payment failed': 'Thanh toán thất bại',
-    'New order': 'Đơn hàng mới',
-    'Order initialized': 'Đơn hàng đã tạo',
-    'Order storing': 'Đang lưu trữ',
-    'Order ready': 'Sẵn sàng lấy hàng',
-    'Order completed': 'Đơn hàng hoàn tất',
-    'Order returned': 'Đã trả lại',
+    'Rental expired': 'ÄÆ¡n thuÃª Ä‘Ã£ háº¿t háº¡n',
+    'Pickup overdue': 'QuÃ¡ háº¡n láº¥y hÃ ng',
+    'Rental extended': 'Gia háº¡n thuÃª thÃ nh cÃ´ng',
+    'Parcel waiting for you': 'CÃ³ bÆ°u kiá»‡n Ä‘ang chá» báº¡n',
+    'Parcel stored': 'ÄÃ£ lÆ°u bÆ°u kiá»‡n',
+    'Order delegated': 'á»¦y quyá»n láº¥y hÃ ng',
+    'Order confirmed': 'ÄÆ¡n hÃ ng Ä‘Ã£ xÃ¡c nháº­n',
+    'Order cancelled': 'ÄÆ¡n hÃ ng Ä‘Ã£ bá»‹ há»§y',
+    'Order canceled': 'ÄÆ¡n hÃ ng Ä‘Ã£ bá»‹ há»§y',
+    'Payment successful': 'Thanh toÃ¡n thÃ nh cÃ´ng',
+    'Payment failed': 'Thanh toÃ¡n tháº¥t báº¡i',
+    'New order': 'ÄÆ¡n hÃ ng má»›i',
+    'Order initialized': 'ÄÆ¡n hÃ ng Ä‘Ã£ táº¡o',
+    'Order storing': 'Äang lÆ°u trá»¯',
+    'Order ready': 'Sáºµn sÃ ng láº¥y hÃ ng',
+    'Order completed': 'ÄÆ¡n hÃ ng hoÃ n táº¥t',
+    'Order returned': 'ÄÃ£ tráº£ láº¡i',
   };
 
   static String _translateTitle(String title) =>
@@ -146,7 +238,7 @@ class NotificationModel {
     if (orderStatusMatch != null) {
       final status = orderStatusMatch.group(1)!.toLowerCase();
       final vn = _statusVn(status);
-      return 'Đơn hàng — $vn';
+      return 'ÄÆ¡n hÃ ng â€” $vn';
     }
     return title;
   }
@@ -158,7 +250,7 @@ class NotificationModel {
         r'Rental (ORD-\S+) expired at (\S+)\. Overtime fee applies\.',
       ),
       (m) =>
-          'Đơn thuê ${m[1]} đã hết hạn lúc ${_fmtIso(m[2]!)}. Phí quá giờ sẽ được áp dụng.',
+          'ÄÆ¡n thuÃª ${m[1]} Ä‘Ã£ háº¿t háº¡n lÃºc ${_fmtIso(m[2]!)}. PhÃ­ quÃ¡ giá» sáº½ Ä‘Æ°á»£c Ã¡p dá»¥ng.',
     );
 
     // "Order ORD-xxx passed its pickup deadline <ISO>. Overtime fee applies."
@@ -167,45 +259,45 @@ class NotificationModel {
         r'Order (ORD-\S+) passed its pickup deadline (\S+)\. Overtime fee applies\.',
       ),
       (m) =>
-          'Đơn ${m[1]} đã quá hạn lấy hàng lúc ${_fmtIso(m[2]!)}. Phí quá giờ sẽ được áp dụng.',
+          'ÄÆ¡n ${m[1]} Ä‘Ã£ quÃ¡ háº¡n láº¥y hÃ ng lÃºc ${_fmtIso(m[2]!)}. PhÃ­ quÃ¡ giá» sáº½ Ä‘Æ°á»£c Ã¡p dá»¥ng.',
     );
 
     // "Parcel ORD-xxx is still waiting. Overtime fee applies."
     body = body.replaceAllMapped(
       RegExp(r'Parcel (ORD-\S+) is still waiting\. Overtime fee applies\.'),
       (m) =>
-          'Bưu kiện ${m[1]} vẫn đang chờ lấy. Phí quá giờ sẽ được áp dụng.',
+          'BÆ°u kiá»‡n ${m[1]} váº«n Ä‘ang chá» láº¥y. PhÃ­ quÃ¡ giá» sáº½ Ä‘Æ°á»£c Ã¡p dá»¥ng.',
     );
 
     // "Rental ORD-xxx extended until <ISO>"
     body = body.replaceAllMapped(
       RegExp(r'Rental (ORD-\S+) extended until (\S+)'),
-      (m) => 'Đơn thuê ${m[1]} đã được gia hạn đến ${_fmtIso(m[2]!)}.',
+      (m) => 'ÄÆ¡n thuÃª ${m[1]} Ä‘Ã£ Ä‘Æ°á»£c gia háº¡n Ä‘áº¿n ${_fmtIso(m[2]!)}.',
     );
 
     // "Parcel ORD-xxx is waiting in locker <id>"
     body = body.replaceAllMapped(
       RegExp(r'Parcel (ORD-\S+) is waiting in locker (\S+)'),
-      (m) => 'Bưu kiện ${m[1]} đang chờ tại tủ ${m[2]}.',
+      (m) => 'BÆ°u kiá»‡n ${m[1]} Ä‘ang chá» táº¡i tá»§ ${m[2]}.',
     );
 
     // "Parcel ORD-xxx stored. Receiver <phone>..."
     body = body.replaceAllMapped(
       RegExp(r'Parcel (ORD-\S+) stored\. Receiver (\S+)'),
-      (m) => 'Đã lưu bưu kiện ${m[1]}. Người nhận: ${m[2]}.',
+      (m) => 'ÄÃ£ lÆ°u bÆ°u kiá»‡n ${m[1]}. NgÆ°á»i nháº­n: ${m[2]}.',
     );
 
     // "Order ORD-xxx pickup delegated to <phone>"
     body = body.replaceAllMapped(
       RegExp(r'Order (ORD-\S+) pickup delegated to (\S+)'),
-      (m) => 'Đơn ${m[1]} đã được ủy quyền lấy cho ${m[2]}.',
+      (m) => 'ÄÆ¡n ${m[1]} Ä‘Ã£ Ä‘Æ°á»£c á»§y quyá»n láº¥y cho ${m[2]}.',
     );
 
     // "Order ORD-xxx changed from <STATUS> to <STATUS>"
     body = body.replaceAllMapped(
       RegExp(r'Order (ORD-\S+) changed from (\w+) to (\w+)'),
       (m) =>
-          'Đơn ${m[1]} chuyển trạng thái từ ${_statusVn(m[2]!.toLowerCase())} sang ${_statusVn(m[3]!.toLowerCase())}.',
+          'ÄÆ¡n ${m[1]} chuyá»ƒn tráº¡ng thÃ¡i tá»« ${_statusVn(m[2]!.toLowerCase())} sang ${_statusVn(m[3]!.toLowerCase())}.',
     );
 
     return body;
@@ -213,17 +305,17 @@ class NotificationModel {
 
   static String _statusVn(String status) {
     const map = <String, String>{
-      'initialized': 'Đã tạo',
-      'storing': 'Đang lưu trữ',
-      'ready': 'Sẵn sàng lấy',
-      'completed': 'Hoàn tất',
-      'canceled': 'Đã hủy',
-      'cancelled': 'Đã hủy',
-      'returned': 'Đã trả',
-      'pending': 'Chờ xử lý',
-      'active': 'Đang hoạt động',
-      'expired': 'Hết hạn',
-      'overdue': 'Quá hạn',
+      'initialized': 'ÄÃ£ táº¡o',
+      'storing': 'Äang lÆ°u trá»¯',
+      'ready': 'Sáºµn sÃ ng láº¥y',
+      'completed': 'HoÃ n táº¥t',
+      'canceled': 'ÄÃ£ há»§y',
+      'cancelled': 'ÄÃ£ há»§y',
+      'returned': 'ÄÃ£ tráº£',
+      'pending': 'Chá» xá»­ lÃ½',
+      'active': 'Äang hoáº¡t Ä‘á»™ng',
+      'expired': 'Háº¿t háº¡n',
+      'overdue': 'QuÃ¡ háº¡n',
     };
     return map[status] ?? status;
   }

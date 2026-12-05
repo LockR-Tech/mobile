@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/core/services/biometric_service.dart';
+import 'package:smart_laundry_locker/core/services/firebase_messaging_service.dart';
 import 'package:smart_laundry_locker/core/services/session_service.dart';
 import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
+import 'package:smart_laundry_locker/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:smart_laundry_locker/shared/shared.dart';
 import 'package:smart_laundry_locker/shared/widgets/app_lottie.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
@@ -94,12 +97,24 @@ class _SplashScreenState extends State<SplashScreen>
         }
       }
       if (!mounted) return;
-      final roles = await TokenService.getCurrentRoles();
-      if (!mounted) return;
-      context.go(homeForRoles(roles));
+      await _goToSignedInLanding();
     } else {
       context.go(AppRouter.onboarding);
     }
+  }
+
+  Future<void> _goToSignedInLanding() async {
+    final pendingLocation = await FirebaseMessagingService.instance
+        .consumePendingInitialLocation();
+    if (!mounted) return;
+    final roles = await TokenService.getCurrentRoles();
+    if (!mounted) return;
+    try {
+      context.read<NotificationProvider>().setActiveRole(primaryRole(roles));
+    } catch (_) {
+      // Widget tests without NotificationProvider.
+    }
+    context.go(pendingLocation ?? homeForRoles(roles));
   }
 
   Future<void> _retryBiometric() async {
@@ -109,9 +124,7 @@ class _SplashScreenState extends State<SplashScreen>
     );
     if (!mounted) return;
     if (ok) {
-      final roles = await TokenService.getCurrentRoles();
-      if (!mounted) return;
-      context.go(homeForRoles(roles));
+      await _goToSignedInLanding();
     } else {
       setState(() => _bioBlocked = true);
     }

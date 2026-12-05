@@ -13,6 +13,8 @@ class LockerPickerField extends StatelessWidget {
     required this.onSelected,
     this.placeholder,
     this.onlyActive = false,
+    this.myLockerIds = const {},
+    this.showTechnicianBadge = false,
     super.key,
   });
 
@@ -27,6 +29,12 @@ class LockerPickerField extends StatelessWidget {
   /// Chỉ cho chọn tủ đang hoạt động (`status == 'ACTIVE'` và `online != false`),
   /// nhưng vẫn hiện đầy đủ mọi tủ kèm lý do tạm khoá để đồng bộ danh sách 20 tủ với Admin.
   final bool onlyActive;
+
+  /// ID các tủ do KTV hiện tại phụ trách (gắn badge "Tủ bạn phụ trách").
+  final Set<int> myLockerIds;
+
+  /// Hiện badge KTV phụ trách trong danh sách chọn tủ (màn hình KTV).
+  final bool showTechnicianBadge;
 
   static String? _inactiveReason(Map<String, dynamic> locker) {
     if (locker['online'] == false) return L10n.current.commonDisconnected;
@@ -137,6 +145,16 @@ class LockerPickerField extends StatelessWidget {
                   final reason = onlyActive ? _inactiveReason(l) : null;
                   final enabled = reason == null;
                   final address = l['address']?.toString().trim() ?? '';
+                  final lockerId = l['id'] is int
+                      ? l['id'] as int
+                      : int.tryParse('${l['id']}');
+                  final isMine = lockerId != null && myLockerIds.contains(lockerId);
+                  final techName = l['assignedTechnicianName']?.toString().trim();
+                  final techId = l['assignedTechnicianId'];
+                  final hasTechBadge = showTechnicianBadge &&
+                      (isMine ||
+                          (techName != null && techName.isNotEmpty) ||
+                          techId != null);
                   return ListTile(
                     enabled: enabled,
                     shape: RoundedRectangleBorder(
@@ -159,7 +177,7 @@ class LockerPickerField extends StatelessWidget {
                         color: enabled ? opsDark : const Color(0xFF94A3B8),
                       ),
                     ),
-                    subtitle: (address.isNotEmpty || reason != null)
+                    subtitle: (address.isNotEmpty || reason != null || hasTechBadge)
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
@@ -170,6 +188,19 @@ class LockerPickerField extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                              if (hasTechBadge) ...[
+                                const SizedBox(height: 4),
+                                _TechnicianBadge(
+                                  isMine: isMine,
+                                  label: isMine
+                                      ? context.l10n.techHomeYourLocker
+                                      : context.l10n.techHomeAssignedTechBadge(
+                                          techName != null && techName.isNotEmpty
+                                              ? techName
+                                              : '#$techId',
+                                        ),
+                                ),
+                              ],
                               if (reason != null)
                                 Text(
                                   context.l10n.pickerUnavailable(reason),
@@ -195,6 +226,51 @@ class LockerPickerField extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _TechnicianBadge extends StatelessWidget {
+  const _TechnicianBadge({required this.isMine, required this.label});
+
+  final bool isMine;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = isMine ? const Color(0xFFD97706) : const Color(0xFF0369A1);
+    final bg = isMine ? const Color(0xFFFFFBEB) : const Color(0xFFF0F9FF);
+    final border = isMine ? const Color(0xFFFDE68A) : const Color(0xFFBAE6FD);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isMine ? Icons.assignment_ind_outlined : Icons.engineering_outlined,
+            size: 12,
+            color: fg,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

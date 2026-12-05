@@ -35,8 +35,7 @@ class TransactionProvider extends ChangeNotifier {
   String _selectedPeriod = 'ALL';
   String get selectedPeriod => _selectedPeriod;
 
-  // Methods: 'ALL', 'WALLET', 'SEPAY', 'WITHDRAW' (+ 'VNPAY'/'MOMO' khi còn giao
-  // dịch cũ qua hai cổng đã bỏ)
+  // Methods: 'ALL', 'SEPAY' (+ 'VNPAY'/'CASH' chỉ khi có lịch sử thanh toán đơn trực tiếp cũ)
   String _selectedMethod = 'ALL';
   String get selectedMethod => _selectedMethod;
 
@@ -55,19 +54,32 @@ class TransactionProvider extends ChangeNotifier {
   bool _hasReachedMax = false;
   bool get hasReachedMax => _hasReachedMax;
 
+  static bool isDirectGatewayTransaction(Transaction tx) {
+    final service = tx.detectedService;
+    final method = tx.detectedMethod;
+    if (service == 'TOPUP' ||
+        service == 'WITHDRAW' ||
+        service == 'ADJUST' ||
+        service == 'REFUND') {
+      return false;
+    }
+    if (method == 'WALLET' || method == 'WITHDRAW') {
+      return false;
+    }
+    return true;
+  }
+
   void setPeriod(String period) {
     if (_selectedPeriod == period) return;
     _selectedPeriod = period;
+    _spendingStats = computeStatsForPeriod(period);
     notifyListeners();
-    fetchSpendingStats(period: period);
-    fetchTotalByMethod(period: period);
   }
 
   void setMethodFilter(String method) {
     if (_selectedMethod == method) return;
     _selectedMethod = method;
     notifyListeners();
-    fetchTotalByMethod(method: method);
   }
 
   List<Transaction> get periodTransactions {
@@ -102,14 +114,6 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   double getMethodAmount(String method) {
-    if (_methodTotal != null && _methodTotal!.summary.isNotEmpty) {
-      if (method == 'ALL') {
-        return _methodTotal!.totalAmount;
-      }
-      if (_methodTotal!.summary.containsKey(method)) {
-        return _methodTotal!.summary[method] ?? 0.0;
-      }
-    }
     final list = periodTransactions;
     if (method == 'ALL') {
       return list.fold(0.0, (sum, t) => sum + t.amount);
@@ -126,16 +130,12 @@ class TransactionProvider extends ChangeNotifier {
     final byService = <String, double>{
       'RENTAL': 0,
       'SEND': 0,
-      'TOPUP': 0,
-      'WITHDRAW': 0,
       'OTHER': 0,
     };
     final byMethod = <String, double>{
-      'WALLET': 0,
       'SEPAY': 0,
       'VNPAY': 0,
-      'MOMO': 0,
-      'WITHDRAW': 0,
+      'CASH': 0,
     };
 
     for (final tx in list) {
@@ -232,10 +232,12 @@ class TransactionProvider extends ChangeNotifier {
         _error = failure.message;
       },
       (data) {
-        final sorted = [...data.transactions]
+        final sorted = data.transactions
+            .where(isDirectGatewayTransaction)
+            .toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
         _transactions = sorted;
-        _totalItems = data.total;
+        _totalItems = sorted.length;
         _error = null;
         _hasReachedMax = true;
       },
@@ -244,10 +246,9 @@ class TransactionProvider extends ChangeNotifier {
     _isLoading = false;
     _isLoadingMore = false;
 
-    // Recompute stats and attempt API sync
+    // Tính thống kê trực tiếp từ danh sách đã lọc (bỏ giao dịch ví cũ) để
+    // số giao dịch và tổng tiền từng mục luôn khớp nhau.
     _spendingStats = computeStatsForPeriod(_selectedPeriod);
-    fetchSpendingStats(period: _selectedPeriod);
-    fetchTotalByMethod(period: _selectedPeriod);
     notifyListeners();
   }
 }

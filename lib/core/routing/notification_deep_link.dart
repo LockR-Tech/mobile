@@ -17,6 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
+import 'package:smart_laundry_locker/features/notifications/domain/entities/notification_model.dart';
 
 /// Type thông báo hành trình giao drone gửi khách (mốc chặng, huỷ nhiệm vụ,
 /// báo rơi kiện, đề xuất xử lý sự cố). Giữ các type cũ trong thời gian chuyển.
@@ -161,6 +162,63 @@ String _withId(String path, String key, int? id) => id == null
 int? _id(String? raw) {
   final value = int.tryParse(raw?.trim() ?? '');
   return value == null || value <= 0 ? null : value;
+}
+
+/// Xác định vai trò sở hữu push để khi tài khoản có nhiều vai trò bấm vào
+/// thông báo trên điện thoại sẽ mở đúng giao diện (vd. KTV nhận push sự cố khi
+/// lần trước đang mở UI khách).
+AppRole? targetRoleForNotification({
+  required String? type,
+  String? referenceType,
+  required List<String> userRoles,
+}) {
+  final available = accountRoles(userRoles);
+  if (available.length < 2) return null;
+
+  final isDrone =
+      available.contains(AppRole.droneTechnician) &&
+      NotificationModel.matchesTypeForRole(
+        type,
+        referenceType,
+        AppRole.droneTechnician,
+      ) &&
+      !NotificationModel.matchesTypeForRole(
+        type,
+        referenceType,
+        AppRole.customer,
+      );
+  final isLocker =
+      available.contains(AppRole.lockerTechnician) &&
+      NotificationModel.matchesTypeForRole(
+        type,
+        referenceType,
+        AppRole.lockerTechnician,
+      ) &&
+      !NotificationModel.matchesTypeForRole(
+        type,
+        referenceType,
+        AppRole.customer,
+      );
+
+  if (isDrone && isLocker) {
+    final current = primaryRole(userRoles);
+    if (current == AppRole.lockerTechnician ||
+        current == AppRole.droneTechnician) {
+      return current;
+    }
+    return AppRole.lockerTechnician;
+  }
+  if (isLocker) return AppRole.lockerTechnician;
+  if (isDrone) return AppRole.droneTechnician;
+  if (available.contains(AppRole.customer) &&
+      NotificationModel.matchesTypeForRole(
+        type,
+        referenceType,
+        AppRole.customer,
+      )) {
+    return AppRole.customer;
+  }
+  return null;
 }
 
 /// Như [notificationLocation] nhưng tự đọc vai trò từ token hiện tại.

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
+import 'package:smart_laundry_locker/features/notifications/presentation/providers/notification_provider.dart';
 
 /// Đổi vai trò cho tài khoản nhiều vai trò (F3-G15): một email vừa là KTV vừa là khách… chọn vai trò lúc
 /// đăng nhập và đổi lại trong Hồ sơ (khách, KTV, trang "dùng web" của admin).
@@ -30,6 +32,14 @@ IconData _roleIcon(AppRole role) => switch (role) {
   AppRole.admin => LucideIcons.shieldCheck,
 };
 
+void _syncNotificationRole(BuildContext context, AppRole role) {
+  try {
+    context.read<NotificationProvider>().setActiveRole(role);
+  } catch (_) {
+    // Test widgets may not mount NotificationProvider.
+  }
+}
+
 /// Vừa đăng nhập: tài khoản nhiều vai trò thì hỏi vào với vai trò nào. Đóng sheet không chọn ⇒ giữ vai trò
 /// đã chọn lần trước (hoặc theo thứ tự ưu tiên). Trả về vai trò sẽ dùng.
 Future<AppRole> chooseRoleAfterLogin(
@@ -38,14 +48,19 @@ Future<AppRole> chooseRoleAfterLogin(
 ) async {
   final options = accountRoles(roles);
   final current = primaryRole(roles);
-  if (options.length < 2 || !context.mounted) return current;
+  if (options.length < 2 || !context.mounted) {
+    if (context.mounted) _syncNotificationRole(context, current);
+    return current;
+  }
   final picked = await showRolePicker(
     context,
     options: options,
     current: current,
   );
   if (picked != null) await ActiveRole.choose(picked);
-  return primaryRole(roles);
+  final resolved = primaryRole(roles);
+  if (context.mounted) _syncNotificationRole(context, resolved);
+  return resolved;
 }
 
 /// Hồ sơ › "Đổi vai trò": chọn vai trò khác ⇒ lưu và mở trang chủ của vai trò đó.
@@ -62,6 +77,7 @@ Future<void> switchRoleFromProfile(BuildContext context) async {
   if (picked == null || picked == current || !context.mounted) return;
   await ActiveRole.choose(picked);
   if (!context.mounted) return;
+  _syncNotificationRole(context, picked);
   SmartDialog.showToast(context.l10n.roleSwitched(roleName(context, picked)));
   context.go(homeForRole(picked));
 }
@@ -284,8 +300,9 @@ class RoleSwitchGate extends StatelessWidget {
       future: (rolesLoader ?? TokenService.getCurrentRoles)(),
       builder: (context, snap) {
         final roles = snap.data;
-        if (roles == null || !canSwitchRole(roles))
+        if (roles == null || !canSwitchRole(roles)) {
           return const SizedBox.shrink();
+        }
         return builder(context, primaryRole(roles));
       },
     );

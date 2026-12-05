@@ -9314,6 +9314,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techHomeYourLocker => 'Tủ bạn phụ trách';
 
   @override
+  String techHomeYourLockersSection(Object count) {
+    return 'Tủ bạn phụ trách ($count)';
+  }
+
+  @override
+  String techHomeAssignedTechBadge(Object name) {
+    return 'KTV phụ trách: $name';
+  }
+
+  @override
   String get techHomeVisualCheckHint =>
       'Kiểm tra trực quan từng ô rồi chỉ báo hỏng khi xác nhận lỗi vật lý tại tủ.';
 
@@ -9878,6 +9888,9 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get techHomeReporterFeedbackRequired =>
       'Vui lòng ghi phản hồi cho người báo.';
+
+  @override
+  String get techHomeRejectPhotosLabel => 'Ảnh hiện trường';
 
   @override
   String get techHomeCloseAndReply => 'Đóng phiếu & phản hồi';

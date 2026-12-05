@@ -472,19 +472,12 @@ class _ProfilePageState extends State<ProfilePage>
                 onTap: () => context.push(AppRouter.refundRequests),
               ),
             ),
-            // Lịch sử thanh toán (`GET /api/wallet/transactions` gồm cả khoản SePay của đơn).
+            // Lịch sử thanh toán (`GET /api/wallet/transactions` gồm các khoản SePay của đơn).
             if (FeatureFlags.transactionsEnabled)
               TourAnchor(
                 'profile-transactions',
                 child: ProfileMenuItem(
-                  leadingWidget: const SizedBox(
-                    width: 26,
-                    height: 26,
-                    child: AppLottie(
-                      AppLottieAssets.napVi,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
+                  icon: LucideIcons.receipt,
                   title: l10n.commonTransactions,
                   onTap: () => context.push(AppRouter.transactions),
                   trailing: const Icon(
@@ -825,7 +818,7 @@ class _ProfilePageState extends State<ProfilePage>
               l10n.profileHelpCantOpenBody,
             ),
             _helpRow(
-              LucideIcons.wallet,
+              LucideIcons.qrCode,
               l10n.commonPayment,
               l10n.profileHelpPaymentBody,
             ),

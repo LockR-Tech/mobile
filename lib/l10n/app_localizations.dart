@@ -16178,6 +16178,18 @@ abstract class AppLocalizations {
   /// **'Tủ bạn phụ trách'**
   String get techHomeYourLocker;
 
+  /// No description provided for @techHomeYourLockersSection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tủ bạn phụ trách ({count})'**
+  String techHomeYourLockersSection(Object count);
+
+  /// No description provided for @techHomeAssignedTechBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV phụ trách: {name}'**
+  String techHomeAssignedTechBadge(Object name);
+
   /// No description provided for @techHomeVisualCheckHint.
   ///
   /// In vi, this message translates to:
@@ -17029,6 +17041,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Vui lòng ghi phản hồi cho người báo.'**
   String get techHomeReporterFeedbackRequired;
+
+  /// No description provided for @techHomeRejectPhotosLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh hiện trường'**
+  String get techHomeRejectPhotosLabel;
 
   /// No description provided for @techHomeCloseAndReply.
   ///
