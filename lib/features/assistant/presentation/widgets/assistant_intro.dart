@@ -4,22 +4,28 @@ import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 
 import 'assistant_message_bubble.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
-/// Nhóm người hỏi — chỉ để chọn câu hỏi gợi ý. Tài liệu được dùng để trả lời
-/// do backend lọc theo vai trò trong JWT.
+/// Nhóm người hỏi — chọn câu hỏi gợi ý theo vai trò đang dùng ([primaryRole],
+/// tôn trọng vai trò người dùng đã chọn). Backend lọc tài liệu và dữ liệu hệ
+/// thống theo vai trò app gửi kèm ([assistantApiRole], F4-G12).
 enum AssistantAudience { customer, lockerTechnician, droneTechnician }
 
-AssistantAudience assistantAudienceForRoles(List<String> roles) {
-  final upper = roles.map((r) => r.toUpperCase()).toList();
-  if (upper.any((r) => r.endsWith('LOCKER_TECHNICIAN'))) {
-    return AssistantAudience.lockerTechnician;
-  }
-  if (upper.any((r) => r.endsWith('DRONE_TECHNICIAN'))) {
-    return AssistantAudience.droneTechnician;
-  }
-  return AssistantAudience.customer;
-}
+AssistantAudience assistantAudienceForRoles(List<String> roles) =>
+    switch (primaryRole(roles)) {
+      AppRole.lockerTechnician => AssistantAudience.lockerTechnician,
+      AppRole.droneTechnician => AssistantAudience.droneTechnician,
+      AppRole.admin || AppRole.customer => AssistantAudience.customer,
+    };
+
+/// Vai trò đang dùng theo tên backend, gửi kèm câu hỏi.
+String assistantApiRole(List<String> roles) => switch (primaryRole(roles)) {
+  AppRole.admin => 'ADMIN',
+  AppRole.lockerTechnician => 'LOCKER_TECHNICIAN',
+  AppRole.droneTechnician => 'DRONE_TECHNICIAN',
+  AppRole.customer => 'CUSTOMER',
+};
 
 List<String> assistantExampleQuestions(AssistantAudience audience) {
   switch (audience) {

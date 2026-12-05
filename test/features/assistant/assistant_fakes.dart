@@ -10,10 +10,11 @@ import '../../helpers/test_helpers.dart';
 
 /// Một lần gọi `ask()` mà [FakeAssistantService] ghi lại.
 class AskCall {
-  AskCall(this.question, this.conversationId);
+  AskCall(this.question, this.conversationId, [this.role]);
 
   final String question;
   final int? conversationId;
+  final String? role;
 }
 
 /// Service giả cho test màn hình: trả lời theo hàng đợi [answers]
@@ -40,8 +41,12 @@ class FakeAssistantService extends AssistantService {
   }
 
   @override
-  Future<AssistantAnswer> ask(String question, {int? conversationId}) async {
-    askCalls.add(AskCall(question, conversationId));
+  Future<AssistantAnswer> ask(
+    String question, {
+    int? conversationId,
+    String? role,
+  }) async {
+    askCalls.add(AskCall(question, conversationId, role));
     if (answers.isEmpty) throw StateError('Không còn câu trả lời giả');
     final next = answers.removeAt(0);
     if (next is Completer<AssistantAnswer>) return next.future;

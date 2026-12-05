@@ -23,6 +23,10 @@ class AssistantChatController extends ChangeNotifier {
 
   final AssistantService _service;
 
+  /// Vai trò đang dùng gửi kèm mỗi câu hỏi (`CUSTOMER`, `LOCKER_TECHNICIAN`,
+  /// `DRONE_TECHNICIAN`); null ⇒ backend tự chọn (F4-G12).
+  String? role;
+
   List<AssistantMessage> _messages = const [];
   int? _conversationId;
   bool _sending = false;
@@ -87,6 +91,7 @@ class AssistantChatController extends ChangeNotifier {
       final answer = await _service.ask(
         question,
         conversationId: _conversationId,
+        role: role,
       );
       if (epoch != _epoch) return;
       _conversationId = answer.conversationId;

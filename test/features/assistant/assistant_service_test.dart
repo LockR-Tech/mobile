@@ -128,6 +128,20 @@ void main() {
       });
     });
 
+    test('gửi kèm vai trò đang dùng (F4-G12)', () async {
+      adapter.onPost(
+        '/api/assistant/ask',
+        (server) => server.reply(200, apiOk(_answerJson())),
+      );
+
+      await service.ask('Tôi đang giữ mấy phiếu?', role: 'LOCKER_TECHNICIAN');
+
+      expect(recorder.last.data, {
+        'question': 'Tôi đang giữ mấy phiếu?',
+        'role': 'LOCKER_TECHNICIAN',
+      });
+    });
+
     test('request hỏi có receiveTimeout riêng 120 s, '
         'không đổi mặc định của Dio', () async {
       dio.options.receiveTimeout = const Duration(seconds: 30);
