@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/config/business_config.dart';
 import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
+import 'package:smart_laundry_locker/core/services/firebase_messaging_service.dart';
+import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/features/auth/presentation/pages/splash_screen.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 
@@ -63,5 +65,62 @@ void main() {
 
     // Đã chuyển sang onboarding vì chưa có token
     expect(navigatedRoute, AppRouter.onboarding);
+  });
+
+  testWidgets('SplashScreen giữ deep link từ thông báo mở app khi đã đăng nhập', (tester) async {
+    await mockSharedPreferences();
+    final config = BusinessConfig.fromPublicMaps(
+      auth: {'app.auth.splash-duration-ms': 500},
+    );
+    useBusinessConfig(config);
+    FlutterSecureStorage.setMockInitialValues({
+      'access_token': makeFakeJwt(
+        sub: '7',
+        roles: const ['CUSTOMER', 'LOCKER_TECHNICIAN'],
+      ),
+    });
+    TokenService.authState.value = true;
+    FirebaseMessagingService.instance.setPendingInitialLocationForTest(
+      '/technician-home?tab=incidents&reportId=81',
+    );
+
+    String? navigatedUri;
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const SplashScreen(),
+        ),
+        GoRoute(
+          path: AppRouter.technicianHome,
+          builder: (context, state) {
+            navigatedUri = state.uri.toString();
+            return const Scaffold(body: Text('Technician Home'));
+          },
+        ),
+        GoRoute(
+          path: AppRouter.home,
+          builder: (context, state) {
+            navigatedUri = state.uri.toString();
+            return const Scaffold(body: Text('Customer Home'));
+          },
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    );
+
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+
+    expect(navigatedUri, '/technician-home?tab=incidents&reportId=81');
+    FirebaseMessagingService.instance.setPendingInitialLocationForTest(null);
+    TokenService.authState.value = false;
   });
 }

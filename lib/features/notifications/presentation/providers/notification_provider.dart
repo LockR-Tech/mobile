@@ -1,3 +1,4 @@
+import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/features/notifications/domain/entities/notification_model.dart';
 import 'package:smart_laundry_locker/features/notifications/infrastructure/services/realtime_notification_service.dart';
 import 'package:smart_laundry_locker/features/notifications/infrastructure/repositories/notification_repository.dart';
@@ -44,23 +45,7 @@ class NotificationProvider extends ChangeNotifier {
     _handleAuthStateChanged();
     _realtimeSubscription = RealtimeNotificationService.instance.notifications
         .listen((notification) {
-          // Thông báo không có id thì không lưu ở server (không xoá/đánh dấu
-          // đọc được) — service đã lọc, chặn thêm ở đây cho chắc.
-          if (notification.id.isEmpty) return;
-          final exists = _notifications.any((n) => n.id == notification.id);
-          if (!exists) {
-            _notifications.insert(0, notification);
-          }
-          if (!notification.isRead) {
-            _unreadCount = exists ? _unreadCount : _unreadCount + 1;
-          }
-          notifyListeners();
-          // Propagate STOMP notification type to domain event bus
-          emitDomainEvent(
-            notification.dataPayload?.actionType,
-            notification.dataPayload?.referenceId,
-            referenceType: notification.dataPayload?.referenceType,
-          );
+          unawaited(_handleRealtimeNotification(notification));
         });
     // Tin cập nhật đơn (`/user/queue/orders`) chỉ làm mới màn đơn: không thêm
     // vào danh sách thông báo, không tăng badge (trước đây tạo dòng trống).
@@ -102,6 +87,33 @@ class NotificationProvider extends ChangeNotifier {
             ),
           ),
         );
+  }
+
+  Future<void> _handleRealtimeNotification(NotificationModel notification) async {
+    // Thông báo không có id thì không lưu ở server (không xoá/đánh dấu
+    // đọc được) — service đã lọc, chặn thêm ở đây cho chắc.
+    if (notification.id.isEmpty) return;
+    // Propagate STOMP notification type to domain event bus
+    emitDomainEvent(
+      notification.dataPayload?.actionType,
+      notification.dataPayload?.referenceId,
+      referenceType: notification.dataPayload?.referenceType,
+    );
+    final role = await _ensureActiveRole();
+    if (role == null || !notification.matchesRole(role)) {
+      return;
+    }
+    if (_activeRole != null && _activeRole != role) {
+      return;
+    }
+    final exists = _notifications.any((n) => n.id == notification.id);
+    if (!exists) {
+      _notifications.insert(0, notification);
+    }
+    if (!notification.isRead) {
+      _unreadCount = exists ? _unreadCount : _unreadCount + 1;
+    }
+    notifyListeners();
   }
 
   /// Dịch một tin realtime (thông báo, tin đơn, tin đồng bộ, push FCM) thành
@@ -163,7 +175,17 @@ class NotificationProvider extends ChangeNotifier {
   void _handleAuthStateChanged() {
     if (TokenService.authState.value) {
       unawaited(RealtimeNotificationService.instance.connect());
+      if (_activeRole != null) {
+        unawaited(loadUnreadCount());
+      }
     } else {
+      _activeRole = null;
+      _notifications = [];
+      _unreadCount = 0;
+      _currentPage = 1;
+      _totalPages = 1;
+      _error = null;
+      notifyListeners();
       RealtimeNotificationService.instance.disconnect();
     }
   }
@@ -180,6 +202,9 @@ class NotificationProvider extends ChangeNotifier {
     RealtimeNotificationService.instance.disconnect();
     super.dispose();
   }
+
+  AppRole? _activeRole;
+  AppRole? get activeRole => _activeRole;
 
   List<NotificationModel> _notifications = [];
   List<NotificationModel> get notifications => _notifications;
@@ -201,9 +226,47 @@ class NotificationProvider extends ChangeNotifier {
 
   bool get hasMore => _currentPage < _totalPages;
 
-  Future<void> loadUnreadCount() async {
+  static String? _roleApiParam(AppRole? role) => switch (role) {
+    AppRole.customer => 'CUSTOMER',
+    AppRole.lockerTechnician => 'LOCKER_TECHNICIAN',
+    AppRole.droneTechnician => 'DRONE_TECHNICIAN',
+    _ => null,
+  };
+
+  Future<AppRole?> _ensureActiveRole() async {
+    if (_activeRole != null) return _activeRole;
     try {
-      final count = await _repository.getUnreadCount();
+      final roles = await TokenService.getCurrentRoles();
+      _activeRole ??= primaryRole(roles);
+    } catch (_) {}
+    return _activeRole;
+  }
+
+  /// Đặt vai trò của UI đang mở (Customer / KTV tủ / KTV drone) để số chưa đọc
+  /// và danh sách thông báo chỉ hiển thị đúng của UI đó.
+  void setActiveRole(AppRole role, {bool reload = true}) {
+    if (_activeRole == role) return;
+    _activeRole = role;
+    _notifications = [];
+    _unreadCount = 0;
+    _currentPage = 1;
+    _totalPages = 1;
+    _error = null;
+    _isLoading = false;
+    _isLoadingMore = false;
+    notifyListeners();
+    if (reload && TokenService.authState.value) {
+      unawaited(loadUnreadCount());
+    }
+  }
+
+  Future<void> loadUnreadCount() async {
+    final requestRole = await _ensureActiveRole();
+    try {
+      final count = await _repository.getUnreadCount(
+        role: _roleApiParam(requestRole),
+      );
+      if (requestRole != _activeRole) return;
       _unreadCount = count;
       notifyListeners();
     } catch (e) {
@@ -217,6 +280,7 @@ class NotificationProvider extends ChangeNotifier {
     // chạy sẽ để lại danh sách rỗng cho tới lần nạp sau.
     if (_isLoading) return;
 
+    final requestRole = await _ensureActiveRole();
     if (refresh) {
       _currentPage = 1;
       _notifications.clear();
@@ -230,28 +294,39 @@ class NotificationProvider extends ChangeNotifier {
       final response = await _repository.getNotifications(
         page: _currentPage,
         limit: 15,
+        role: _roleApiParam(requestRole),
       );
+      if (requestRole != _activeRole) return;
 
-      _notifications.addAll(response.items);
+      final items = requestRole == null
+          ? response.items
+          : response.items
+                .where((n) => n.matchesRole(requestRole))
+                .toList();
+      _notifications.addAll(items);
       _totalPages = response.meta.totalPages;
       _error = null;
 
       // Also refresh unread count whenever we load notifications
       await loadUnreadCount();
     } catch (e) {
+      if (requestRole != _activeRole) return;
       _error = userErrorMessage(
         e,
         fallback: L10n.current.npLoadFailed,
       );
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestRole == _activeRole) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> loadMore() async {
     if (_isLoadingMore || !hasMore || _isLoading) return;
 
+    final requestRole = await _ensureActiveRole();
     _isLoadingMore = true;
     _currentPage++;
     notifyListeners();
@@ -260,17 +335,27 @@ class NotificationProvider extends ChangeNotifier {
       final response = await _repository.getNotifications(
         page: _currentPage,
         limit: 15,
+        role: _roleApiParam(requestRole),
       );
-      _notifications.addAll(response.items);
+      if (requestRole != _activeRole) return;
+      final items = requestRole == null
+          ? response.items
+          : response.items
+                .where((n) => n.matchesRole(requestRole))
+                .toList();
+      _notifications.addAll(items);
     } catch (e) {
+      if (requestRole != _activeRole) return;
       _error = userErrorMessage(
         e,
         fallback: L10n.current.npLoadMoreFailed,
       );
       _currentPage--; // Revert page on failure
     } finally {
-      _isLoadingMore = false;
-      notifyListeners();
+      if (requestRole == _activeRole) {
+        _isLoadingMore = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -298,6 +383,9 @@ class NotificationProvider extends ChangeNotifier {
   Future<void> markAllAsRead() async {
     if (_unreadCount == 0) return;
 
+    final requestRole = await _ensureActiveRole();
+    if (requestRole != _activeRole) return;
+
     // Optimistic update
     final List<NotificationModel> prevNotifications = List.from(_notifications);
     final prevCount = _unreadCount;
@@ -309,8 +397,9 @@ class NotificationProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _repository.markAllAsRead();
+      await _repository.markAllAsRead(role: _roleApiParam(requestRole));
     } catch (e) {
+      if (requestRole != _activeRole) return;
       // Revert if failed
       _notifications = prevNotifications;
       _unreadCount = prevCount;
@@ -345,9 +434,12 @@ class NotificationProvider extends ChangeNotifier {
     }
   }
 
-  /// Xoá tất cả thông báo của tài khoản. Trả lỗi tiếng Việt hoặc `null`.
+  /// Xoá tất cả thông báo của UI vai trò hiện tại. Trả lỗi tiếng Việt hoặc `null`.
   Future<String?> deleteAllNotifications() async {
     if (_notifications.isEmpty) return null;
+    final requestRole = await _ensureActiveRole();
+    if (requestRole != _activeRole) return null;
+
     final previous = List<NotificationModel>.from(_notifications);
     final previousUnread = _unreadCount;
     final previousPage = _currentPage;
@@ -359,9 +451,10 @@ class NotificationProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _repository.deleteAllNotifications();
+      await _repository.deleteAllNotifications(role: _roleApiParam(requestRole));
       return null;
     } catch (e) {
+      if (requestRole != _activeRole) return null;
       _notifications = previous;
       _unreadCount = previousUnread;
       _currentPage = previousPage;

@@ -49,6 +49,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="aisl_high_importance_channel" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="aisl_high_importance_channel" />
 
         <!-- Facebook Login (flutter_facebook_auth) -->
         <meta-data

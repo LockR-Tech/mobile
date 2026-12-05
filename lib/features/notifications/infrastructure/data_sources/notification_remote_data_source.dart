@@ -27,10 +27,15 @@ class NotificationRemoteDataSource {
   Future<NotificationListResponse> getNotifications({
     required int page,
     required int limit,
+    String? role,
   }) async {
     final response = await _apiClient.get<dynamic>(
       '/api/notifications',
-      queryParameters: {'page': page, 'limit': limit},
+      queryParameters: {
+        'page': page,
+        'limit': limit,
+        if (role != null && role.isNotEmpty) 'role': role,
+      },
     );
 
     final payload = response.data;
@@ -48,9 +53,10 @@ class NotificationRemoteDataSource {
     );
   }
 
-  Future<int> getUnreadCount() async {
+  Future<int> getUnreadCount({String? role}) async {
     final response = await _apiClient.get<dynamic>(
       '/api/notifications/unread/count',
+      queryParameters: role != null && role.isNotEmpty ? {'role': role} : null,
     );
     final payload = response.data;
     if (payload is Map<String, dynamic>) {
@@ -68,8 +74,11 @@ class NotificationRemoteDataSource {
     await _apiClient.patch<dynamic>('/api/notifications/$notificationId/read');
   }
 
-  Future<void> markAllAsRead() async {
-    await _apiClient.patch<dynamic>('/api/notifications/read-all');
+  Future<void> markAllAsRead({String? role}) async {
+    await _apiClient.patch<dynamic>(
+      '/api/notifications/read-all',
+      queryParameters: role != null && role.isNotEmpty ? {'role': role} : null,
+    );
   }
 
   /// Chỉ xoá được thông báo của chính mình (của người khác ⇒ 404).
@@ -77,7 +86,10 @@ class NotificationRemoteDataSource {
     await _apiClient.delete<dynamic>('/api/notifications/$notificationId');
   }
 
-  Future<void> deleteAllNotifications() async {
-    await _apiClient.delete<dynamic>('/api/notifications/all');
+  Future<void> deleteAllNotifications({String? role}) async {
+    await _apiClient.delete<dynamic>(
+      '/api/notifications/all',
+      queryParameters: role != null && role.isNotEmpty ? {'role': role} : null,
+    );
   }
 }

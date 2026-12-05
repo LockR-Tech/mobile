@@ -9,6 +9,7 @@ import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/media/media.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
+import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/features/assistant/presentation/widgets/assistant_entry.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
@@ -173,7 +174,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           }
         } catch (_) {}
         try {
-          context.read<NotificationProvider>().loadUnreadCount();
+          context.read<NotificationProvider>().setActiveRole(AppRole.lockerTechnician);
         } catch (_) {}
         try {
           FirebaseMessagingService.instance.updateBackendDeviceToken(ApiClient());
@@ -1936,6 +1937,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             )),
             const SizedBox(height: 12),
           ],
+          _myAssignedLockersSection(),
           OpsSectionLabel(context.l10n.techHomePickLockerToInspect, icon: Icons.warehouse_outlined),
           if (lockerOptions.isEmpty)
             OpsEmptyState(
@@ -1950,6 +1952,8 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
               child: LockerPickerField(
                 lockers: lockerOptions,
                 selectedId: _selectedLockerId,
+                myLockerIds: _myLockerIds,
+                showTechnicianBadge: true,
                 onSelected: (l) {
                   final id = _asInt(l['id']);
                   if (id != null) _selectLocker(id);
@@ -2016,6 +2020,138 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           ],
         ],
       ),
+    );
+  }
+
+  Widget _myAssignedLockersSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        OpsSectionLabel(
+          context.l10n.techHomeYourLockersSection(_myLockers.length),
+          icon: Icons.assignment_ind_outlined,
+        ),
+        if (_myLockers.isEmpty)
+          OpsBanner(
+            tone: OpsBannerTone.info,
+            icon: Icons.info_outline,
+            text: context.l10n.techHomeNoAssignedLockers,
+          )
+        else
+          SizedBox(
+            height: 92,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _myLockers.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (ctx, i) {
+                final l = _myLockers[i];
+                final id = _asInt(l['id']);
+                final selected = id != null && id == _selectedLockerId;
+                final name =
+                    '${l['name'] ?? l['code'] ?? context.l10n.commonLocker}';
+                final address = l['address']?.toString().trim() ?? '';
+                final status = '${l['status'] ?? 'ACTIVE'}';
+                final online = l['online'] != false;
+                final stColor =
+                    !online ? const Color(0xFFDC2626) : statusColor(status);
+                final stLabel = !online
+                    ? context.l10n.commonDisconnected
+                    : statusLabel(status);
+                return InkWell(
+                  onTap: id == null ? null : () => _selectLocker(id),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    width: 220,
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? opsPrimary.withValues(alpha: 0.06)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: selected ? opsPrimary : opsBorder,
+                        width: selected ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.warehouse_outlined,
+                              size: 15,
+                              color: selected
+                                  ? opsPrimary
+                                  : const Color(0xFFD97706),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                  color: opsDark,
+                                ),
+                              ),
+                            ),
+                            if (selected)
+                              const Icon(
+                                Icons.check_circle,
+                                size: 15,
+                                color: opsPrimary,
+                              ),
+                          ],
+                        ),
+                        if (address.isNotEmpty)
+                          Text(
+                            address,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: opsMutedText,
+                            ),
+                          ),
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: stColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                stLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: stColor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        const SizedBox(height: 12),
+      ],
     );
   }
 
@@ -5482,40 +5618,110 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final reportId = _asInt(r['id']);
     if (reportId == null) return;
     final feedbackCtrl = TextEditingController();
+    final photos = PhotoPickerController(maxPhotos: _staffPhotosPerRequest);
     var sending = false;
-    String? error;
+    String? feedbackError;
+    String? photoError;
+    String? submitError;
     final rejected = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => ControllerDisposer(
-        controllers: [feedbackCtrl],
+        controllers: [feedbackCtrl, photos],
         child: StatefulBuilder(
           builder: (ctx, setLocal) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(context.l10n.techHomeRejectIncidentTitle(reportId)),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.techHomeRejectIncidentHint,
-                  style: const TextStyle(fontSize: 12.5, color: opsMutedText),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.techHomeRejectIncidentHint,
+                      style: const TextStyle(fontSize: 12.5, color: opsMutedText),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: feedbackCtrl,
+                      enabled: !sending,
+                      minLines: 2,
+                      maxLines: 4,
+                      maxLength: 1000,
+                      onChanged: (_) {
+                        if (feedbackError != null) {
+                          setLocal(() => feedbackError = null);
+                        }
+                      },
+                      decoration: InputDecoration(
+                        labelText: context.l10n.techHomeReporterFeedbackLabel,
+                        hintText: context.l10n.techHomeReporterFeedbackHint,
+                        errorText: feedbackError,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text.rich(
+                      TextSpan(
+                        text: '${context.l10n.techHomeRejectPhotosLabel} ',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: opsDark,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: '(${context.l10n.techHomeRequiredBadge})',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFDC2626),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ListenableBuilder(
+                      listenable: photos,
+                      builder: (_, __) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          PhotoPickerField(
+                            controller: photos,
+                            enabled: !sending,
+                            thumbSize: 72,
+                            accentColor: const Color(0xFF475569),
+                            addLabel: context.l10n.rfTakePhoto,
+                            helperText: context.l10n.photoMax(photos.maxPhotos),
+                          ),
+                          if (photoError != null && photos.isEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              photoError!,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFFDC2626),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (submitError != null) ...[
+                      const SizedBox(height: 8),
+                      OpsBanner(
+                        tone: OpsBannerTone.danger,
+                        icon: Icons.error_outline,
+                        text: submitError!,
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: feedbackCtrl,
-                  enabled: !sending,
-                  autofocus: true,
-                  minLines: 2,
-                  maxLines: 4,
-                  maxLength: 1000,
-                  decoration: InputDecoration(
-                    labelText: context.l10n.techHomeReporterFeedbackLabel,
-                    hintText: context.l10n.techHomeReporterFeedbackHint,
-                    errorText: error,
-                  ),
-                ),
-              ],
+              ),
             ),
             actions: [
               TextButton(
@@ -5532,27 +5738,52 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     ? null
                     : () async {
                         final feedback = feedbackCtrl.text.trim();
-                        if (feedback.isEmpty) {
-                          setLocal(() => error = context.l10n.techHomeReporterFeedbackRequired);
+                        final missingFeedback = feedback.isEmpty;
+                        final missingPhoto = photos.isEmpty;
+                        if (missingFeedback || missingPhoto) {
+                          setLocal(() {
+                            feedbackError = missingFeedback
+                                ? context.l10n.techHomeReporterFeedbackRequired
+                                : null;
+                            photoError = missingPhoto
+                                ? context.l10n.techHomeScenePhotoRequired
+                                : null;
+                          });
                           return;
                         }
                         setLocal(() {
                           sending = true;
-                          error = null;
+                          feedbackError = null;
+                          photoError = null;
+                          submitError = null;
                         });
                         try {
-                          await _service.rejectReport(reportId, feedback: feedback);
+                          final attachments = await photos.uploadAll();
+                          await _service.rejectReport(
+                            reportId,
+                            feedback: feedback,
+                            attachments: attachments,
+                          );
                           if (ctx.mounted) Navigator.pop(ctx, true);
                         } catch (e) {
                           if (ctx.mounted) {
                             setLocal(() {
                               sending = false;
-                              error = LockerOpsService.errorMessage(e);
+                              submitError = LockerOpsService.errorMessage(e);
                             });
                           }
                         }
                       },
-                child: Text(sending ? context.l10n.commonSending : context.l10n.techHomeCloseAndReply),
+                child: ListenableBuilder(
+                  listenable: photos,
+                  builder: (_, __) => Text(
+                    sending
+                        ? (photos.isUploading
+                            ? context.l10n.ordUploadingPhotos
+                            : context.l10n.commonSending)
+                        : context.l10n.techHomeCloseAndReply,
+                  ),
+                ),
               ),
             ],
           ),
@@ -6120,7 +6351,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                                   ),
                                   const SizedBox(width: 3.5),
                                   Text(
-                                    hasInspection ? context.l10n.techHomeAddPhotosShort : context.l10n.techHomeAcceptanceAction,
+                                    hasInspection ? context.l10n.techHomeAddPhotosShort : context.l10n.commonConfirm,
                                     style: const TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w700,
@@ -6855,6 +7086,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final done = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -6887,6 +7119,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final done = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -6922,14 +7155,25 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _ResolveVerificationSheet(
-        report: latestReport,
-        service: _service,
-        onResolved: _load,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.9,
+          minChildSize: 0.45,
+          maxChildSize: 0.96,
+          builder: (_, scrollController) => _ResolveVerificationSheet(
+            report: latestReport,
+            service: _service,
+            onResolved: _load,
+            scrollController: scrollController,
+          ),
+        ),
       ),
     );
   }
@@ -7983,11 +8227,13 @@ class _ResolveVerificationSheet extends StatefulWidget {
     required this.report,
     required this.service,
     required this.onResolved,
+    this.scrollController,
   });
 
   final Map<String, dynamic> report;
   final LockerOpsService service;
   final Future<void> Function() onResolved;
+  final ScrollController? scrollController;
 
   @override
   State<_ResolveVerificationSheet> createState() =>
@@ -8350,68 +8596,56 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
         _beforePhotos.isNotEmpty ||
         _inspectionSaved;
 
-    return Padding(
-      padding:
-          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SafeArea(
-        top: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
+    return SafeArea(
+      top: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: TourAnchor('tech-resolve-head', child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
+                    color: const Color(0xFF16A34A).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.verified_outlined,
+                      color: Color(0xFF16A34A), size: 22),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.l10n.techHomeResolveSheetTitle,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 16),
+                      ),
+                      Text(
+                        boxLabel != null
+                            ? context.l10n.techHomeResolveSheetSubtitleWithBox('$lockerLabel', '$boxLabel', '${widget.report['id']}', '$reportTitle')
+                            : '$lockerLabel · RPT-${widget.report['id']} · $reportTitle',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 12, color: opsMutedText),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              TourAnchor('tech-resolve-head', child: Row(
+              ],
+            )),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              controller: widget.scrollController,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16A34A).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.verified_outlined,
-                        color: Color(0xFF16A34A), size: 22),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.l10n.techHomeResolveSheetTitle,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                        Text(
-                          boxLabel != null
-                              ? context.l10n.techHomeResolveSheetSubtitleWithBox('$lockerLabel', '$boxLabel', '${widget.report['id']}', '$reportTitle')
-                              : '$lockerLabel · RPT-${widget.report['id']} · $reportTitle',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 12, color: opsMutedText),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              )),
-              const SizedBox(height: 16),
               Text(
                 context.l10n.techHomeScenePhotosBeforeAfter,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -8673,8 +8907,7 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
             ),
           ],
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -8792,22 +9025,11 @@ class _InspectionSheetState extends State<_InspectionSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
               Row(
                 children: [
                   Container(
@@ -9364,22 +9586,11 @@ class _BoxIncidentResolutionSheetState
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
               Row(
                 children: [
                   Container(

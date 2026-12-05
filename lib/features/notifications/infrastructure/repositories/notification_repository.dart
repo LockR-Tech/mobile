@@ -25,27 +25,32 @@ class NotificationRepository {
   Future<NotificationListResponse> getNotifications({
     required int page,
     required int limit,
+    String? role,
   }) {
-    return _remoteDataSource.getNotifications(page: page, limit: limit);
+    return _remoteDataSource.getNotifications(
+      page: page,
+      limit: limit,
+      role: role,
+    );
   }
 
-  Future<int> getUnreadCount() {
-    return _remoteDataSource.getUnreadCount();
+  Future<int> getUnreadCount({String? role}) {
+    return _remoteDataSource.getUnreadCount(role: role);
   }
 
   Future<void> markAsRead(String notificationId) {
     return _remoteDataSource.markAsRead(notificationId);
   }
 
-  Future<void> markAllAsRead() {
-    return _remoteDataSource.markAllAsRead();
+  Future<void> markAllAsRead({String? role}) {
+    return _remoteDataSource.markAllAsRead(role: role);
   }
 
   Future<void> deleteNotification(String notificationId) {
     return _remoteDataSource.deleteNotification(notificationId);
   }
 
-  Future<void> deleteAllNotifications() {
-    return _remoteDataSource.deleteAllNotifications();
+  Future<void> deleteAllNotifications({String? role}) {
+    return _remoteDataSource.deleteAllNotifications(role: role);
   }
 }

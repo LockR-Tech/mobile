@@ -9486,6 +9486,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get techHomeYourLocker => 'Your locker';
 
   @override
+  String techHomeYourLockersSection(Object count) {
+    return 'Your assigned lockers ($count)';
+  }
+
+  @override
+  String techHomeAssignedTechBadge(Object name) {
+    return 'Assigned tech: $name';
+  }
+
+  @override
   String get techHomeVisualCheckHint =>
       'Visually check each compartment and only report a fault once you\'ve confirmed a physical issue at the locker.';
 
@@ -10098,6 +10108,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get techHomeReporterFeedbackRequired =>
       'Please write feedback for the reporter.';
+
+  @override
+  String get techHomeRejectPhotosLabel => 'On-site photos';
 
   @override
   String get techHomeCloseAndReply => 'Close ticket & reply';

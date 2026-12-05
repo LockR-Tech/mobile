@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_coordinates_line.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
@@ -206,9 +207,27 @@ class _TimelineTile extends StatelessWidget {
       subtitle: oldStatus != null && oldStatus.isNotEmpty
           ? context.l10n.timelineFrom(statusLabel(oldStatus))
           : null,
-      note: event['note']?.toString(),
+      note: _formatNoteTimestamps(event['note']?.toString()),
       footer: _location(event),
     );
+  }
+
+  static final _isoDateTimePattern = RegExp(
+    r'\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?',
+  );
+
+  /// Chuyển chuỗi thời gian ISO thô (vd. `2026-12-05T12:02:15.429613` trong lịch sử cũ)
+  /// sang giờ máy `HH:mm:ss dd/MM/yyyy` cho dễ đọc.
+  static String? _formatNoteTimestamps(String? note) {
+    if (note == null) return null;
+    final trimmed = note.trim();
+    if (trimmed.isEmpty) return null;
+    return trimmed.replaceAllMapped(_isoDateTimePattern, (m) {
+      final raw = m.group(0);
+      if (raw == null) return '';
+      final parsed = parseServerDateTime(raw);
+      return parsed == null ? raw : formatDateTimeVn(parsed);
+    });
   }
 
   /// Đơn drone: kiện ở đâu lúc ghi mốc (mốc cũ không có toạ độ).

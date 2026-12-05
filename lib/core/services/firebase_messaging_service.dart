@@ -8,10 +8,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/core/network/api_client.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/core/routing/notification_deep_link.dart';
+import 'package:smart_laundry_locker/core/routing/role_routes.dart';
+import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/features/notifications/domain/entities/delivery_notification.dart';
+import 'package:smart_laundry_locker/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 
@@ -49,13 +53,44 @@ class FirebaseMessagingService {
       _messageStreamController.stream;
 
   bool _initialized = false;
+  Completer<void>? _initCompleter;
+  String? _pendingInitialLocation;
 
   /// Lưu lại ApiClient (sau khi đăng nhập) để có thể tự đăng ký lại token khi
   /// FCM xoay vòng token (onTokenRefresh) mà không cần truyền lại từ UI.
   ApiClient? _apiClient;
 
+  /// Chờ `init()` (nếu đang chạy) rồi lấy đường dẫn từ thông báo đã mở app lúc
+  /// app đang tắt hoàn toàn, dùng một lần rồi xoá để `SplashScreen` không ghi đè.
+  Future<String?> consumePendingInitialLocation({
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    final completer = _initCompleter;
+    if (!_initialized && completer == null) {
+      final pending = _pendingInitialLocation;
+      _pendingInitialLocation = null;
+      return pending;
+    }
+    if (completer != null && !completer.isCompleted) {
+      await completer.future.timeout(timeout, onTimeout: () {});
+    }
+    final pending = _pendingInitialLocation;
+    _pendingInitialLocation = null;
+    return pending;
+  }
+
+  @visibleForTesting
+  void setPendingInitialLocationForTest(String? location) {
+    _pendingInitialLocation = location;
+  }
+
   Future<void> init() async {
     if (_initialized) return;
+    if (_initCompleter != null) return _initCompleter!.future;
+    final completer = Completer<void>();
+    _initCompleter = completer;
+
+    try {
 
     // 1. Initialize local notifications
     const AndroidInitializationSettings initializationSettingsAndroid =
@@ -126,10 +161,14 @@ class FirebaseMessagingService {
     // 5. Handle any interaction when app is in background or terminated
     FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageOpenedApp);
 
-    // 6. Check if app was opened via a notification when terminated
+    // 6. Check if app was opened via a notification when terminated.
+    // Store the resolved deep-link so SplashScreen routes there after auth/biometric
+    // checks instead of overwriting it with homeForRoles(roles).
     final initialMessage = await _firebaseMessaging.getInitialMessage();
     if (initialMessage != null) {
-      _handleMessageOpenedApp(initialMessage);
+      debugPrint("Initial message opened app: ${initialMessage.data}");
+      final location = await _resolveTapLocation(initialMessage.data);
+      _pendingInitialLocation = location ?? AppRouter.notifications;
     }
 
     // 7. Xử lý token bị xoay vòng (refresh): đăng ký lại token mới lên backend
@@ -137,6 +176,11 @@ class FirebaseMessagingService {
     _firebaseMessaging.onTokenRefresh.listen(_onTokenRefresh);
 
     _initialized = true;
+    } finally {
+      if (!completer.isCompleted) {
+        completer.complete();
+      }
+    }
   }
 
   bool _permissionRequested = false;
@@ -363,29 +407,55 @@ class FirebaseMessagingService {
     unawaited(_openForTap(data));
   }
 
-  Future<void> _openForTap(Map<String, dynamic> data) async {
+  Future<String?> _resolveTapLocation(Map<String, dynamic> data) async {
     final delivery = DeliveryNotification.fromData(data);
-    String? location;
+    final resolvedRefType =
+        data['referenceType']?.toString() ??
+        (delivery != null ? 'DELIVERY' : null);
     try {
-      location = await resolveNotificationLocation(
+      final roles = await TokenService.getCurrentRoles();
+      final targetRole = targetRoleForNotification(
+        type: data['type']?.toString(),
+        referenceType: resolvedRefType,
+        userRoles: roles,
+      );
+      if (targetRole != null) {
+        if (targetRole != primaryRole(roles)) {
+          await ActiveRole.choose(targetRole);
+        }
+        final ctx = AppRouter.navigatorKey.currentContext;
+        if (ctx != null && ctx.mounted) {
+          try {
+            ctx.read<NotificationProvider>().setActiveRole(targetRole);
+          } catch (_) {}
+        }
+      }
+      return await resolveNotificationLocation(
         type: data['type']?.toString(),
         // Noti huỷ nhiệm vụ chỉ mang `referenceId`, không có `orderId`.
         referenceId: (data['referenceId'] ?? data['orderId'])?.toString(),
         // Payload {orderId, status} chỉ do endpoint mốc chặng giao drone gửi
         // (referenceType = DELIVERY).
-        referenceType:
-            data['referenceType']?.toString() ??
-            (delivery != null ? 'DELIVERY' : null),
+        referenceType: resolvedRefType,
         orderId: data['orderId']?.toString(),
       );
     } catch (e) {
       debugPrint('Cannot resolve notification route: $e');
+      return null;
     }
+  }
+
+  Future<void> _openForTap(Map<String, dynamic> data) async {
+    final location = await _resolveTapLocation(data);
+    final target = location ?? AppRouter.notifications;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final context = AppRouter.navigatorKey.currentContext;
-      if (context == null) return;
-      context.go(location ?? AppRouter.notifications);
+      if (context == null) {
+        _pendingInitialLocation = target;
+        return;
+      }
+      context.go(target);
     });
     // Bảo đảm có frame để callback trên chạy (sau await có thể chưa có frame nào).
     WidgetsBinding.instance.ensureVisualUpdate();

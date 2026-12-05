@@ -4792,6 +4792,18 @@
     }
   },
   "techHomeYourLocker": "Tủ bạn phụ trách",
+  "techHomeYourLockersSection": "Tủ bạn phụ trách ({count})",
+  "@techHomeYourLockersSection": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "techHomeAssignedTechBadge": "KTV phụ trách: {name}",
+  "@techHomeAssignedTechBadge": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "techHomeVisualCheckHint": "Kiểm tra trực quan từng ô rồi chỉ báo hỏng khi xác nhận lỗi vật lý tại tủ.",
   "techHomeReportWholeLocker": "Báo sự cố cả tủ",
   "techHomeOtherTechLockerHint": "Tủ này do KTV khác phụ trách — bạn chỉ báo lỗi từng ô nếu phát hiện sự cố tại chỗ.",
@@ -5241,6 +5253,7 @@
   "techHomeReporterFeedbackLabel": "Phản hồi cho người báo (bắt buộc)",
   "techHomeReporterFeedbackHint": "VD: Đã thử đóng/mở ô 3 lần, cửa và khoá hoạt động bình thường.",
   "techHomeReporterFeedbackRequired": "Vui lòng ghi phản hồi cho người báo.",
+  "techHomeRejectPhotosLabel": "Ảnh hiện trường",
   "techHomeCloseAndReply": "Đóng phiếu & phản hồi",
   "techHomeTicketRejectedDone": "Đã đóng phiếu RPT-{id} và gửi phản hồi cho người báo.",
   "@techHomeTicketRejectedDone": {

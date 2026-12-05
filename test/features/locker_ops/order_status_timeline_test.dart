@@ -76,6 +76,38 @@ void main() {
     );
   });
 
+  testWidgets('chuyển mốc ISO thô trong ghi chú gia hạn sang giờ dễ đọc', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        _FakeTimelineService(
+          events: [
+            {
+              'oldStatus': 'STORING',
+              'newStatus': 'STORING',
+              'note':
+                  'Đã thanh toán gia hạn thuê thêm 6 giờ tới 2026-12-05T12:02:15.429613',
+              'createdAt': '2026-12-05T02:02:52',
+            },
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('2026-12-05T12:02:15'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            (w.data ?? '').startsWith('Đã thanh toán gia hạn thuê thêm 6 giờ tới ') &&
+            RegExp(r'\d{2}:\d{2}:\d{2} \d{2}/\d{2}/\d{4}$').hasMatch(w.data ?? ''),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('đơn chưa có bản ghi nào thì nói rõ, không để trống', (
     tester,
   ) async {

@@ -13,6 +13,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:smart_laundry_locker/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
+import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
 import 'package:smart_laundry_locker/features/profile/domain/entities/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide Consumer;
@@ -75,6 +76,9 @@ class _HomePageState extends ConsumerState<HomePage>
       ref.read(lockerNotifierProvider).getLocations();
       ref.read(promotionNotifierProvider).load();
       _loadActiveOrder();
+      try {
+        context.read<NotificationProvider>().setActiveRole(AppRole.customer);
+      } catch (_) {}
     });
   }
 
@@ -181,7 +185,7 @@ class _HomePageState extends ConsumerState<HomePage>
 
   Future<void> _onRefresh() async {
     final profile = context.read<ProfileProvider>();
-    context.read<NotificationProvider>().loadUnreadCount();
+    context.read<NotificationProvider>().setActiveRole(AppRole.customer);
     await Future.wait<void>([
       profile.loadProfile(),
       ref.read(lockerNotifierProvider).getLocations(refresh: true),

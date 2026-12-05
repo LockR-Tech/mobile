@@ -17,7 +17,10 @@ import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 class TransactionsPage extends StatefulWidget {
-  const TransactionsPage({super.key});
+  const TransactionsPage({super.key, this.provider});
+
+  @visibleForTesting
+  final TransactionProvider? provider;
 
   @override
   State<TransactionsPage> createState() => _TransactionsPageState();
@@ -25,12 +28,16 @@ class TransactionsPage extends StatefulWidget {
 
 class _TransactionsPageState extends State<TransactionsPage> {
   late final TransactionProvider _provider;
+  late final bool _ownsProvider;
   StreamSubscription<AppEvent>? _eventSub;
 
   @override
   void initState() {
     super.initState();
-    _provider = TransactionInjection.provideTransactionProvider(ApiClient());
+    _ownsProvider = widget.provider == null;
+    _provider =
+        widget.provider ??
+        TransactionInjection.provideTransactionProvider(ApiClient());
     // Vừa thanh toán xong một đơn ⇒ tải lại lịch sử ngay.
     _eventSub = AppEventBus.instance.events.listen((event) {
       if (!mounted) return;
@@ -47,7 +54,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
   @override
   void dispose() {
     _eventSub?.cancel();
-    _provider.dispose();
+    if (_ownsProvider) {
+      _provider.dispose();
+    }
     super.dispose();
   }
 
@@ -62,7 +71,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
             return Column(
               children: [
                 BrandHeroHeader(
-                  art: HeroArt.wallet,
+                  art: HeroArt.order,
                   title: context.l10n.txHistory,
                   subtitle: context.l10n.txSubtitle,
                   trailing: TourAnchor('my-tx-refresh', child: BrandCircleIconButton(
@@ -88,7 +97,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
                               const SizedBox(height: 16),
 
-                              // Bộ lọc hình thức giao dịch (SePay; ví, rút tiền, VNPay/MoMo chỉ khi có giao dịch cũ)
+                              // Bộ lọc hình thức thanh toán (Cổng SePay QR)
                               TourAnchor('my-tx-filter', child: _PaymentMethodFilterBar(provider: provider)),
 
                               const SizedBox(height: 8),
@@ -133,19 +142,6 @@ class _SpendingStatsCardState extends State<_SpendingStatsCard> {
       symbol: 'đ',
       decimalDigits: 0,
     ).format(stats.totalExpense);
-
-    final incomeFmt = NumberFormat.currency(
-      locale: 'vi_VN',
-      symbol: 'đ',
-      decimalDigits: 0,
-    ).format(stats.totalIncome);
-
-    final netFmt = NumberFormat.currency(
-      locale: 'vi_VN',
-      symbol: 'đ',
-      decimalDigits: 0,
-    ).format(stats.netChange.abs());
-    final isNetPositive = stats.netChange >= 0;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -214,7 +210,7 @@ class _SpendingStatsCardState extends State<_SpendingStatsCard> {
           )),
           const SizedBox(height: 16),
 
-          // Summary Metrics Grid (Tổng chi, Tổng nạp, Biến động ròng)
+          // Summary Metrics Grid (Tổng chi tiêu & Số giao dịch)
           TourAnchor('my-tx-metrics', child: Row(
             children: [
               Expanded(
@@ -229,63 +225,15 @@ class _SpendingStatsCardState extends State<_SpendingStatsCard> {
               const SizedBox(width: 10),
               Expanded(
                 child: _MetricItem(
-                  label: context.l10n.txTotalIn,
-                  value: '+$incomeFmt',
-                  valueColor: const Color(0xFF16A34A),
-                  icon: Icons.south_west_rounded,
-                  iconBg: const Color(0xFFDCFCE7),
+                  label: context.l10n.commonTransactions,
+                  value: context.l10n.txCount(stats.transactionCount),
+                  valueColor: AISLShadcnTheme.navyPrimary,
+                  icon: Icons.receipt_long_rounded,
+                  iconBg: const Color(0xFFE0F2FE),
                 ),
               ),
             ],
           )),
-          const SizedBox(height: 10),
-
-          // Net summary row
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      isNetPositive
-                          ? Icons.trending_up_rounded
-                          : Icons.trending_down_rounded,
-                      size: 16,
-                      color: isNetPositive
-                          ? const Color(0xFF16A34A)
-                          : const Color(0xFFDC2626),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      context.l10n.txNet,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  context.l10n.txNetWithCount('${isNetPositive ? '+' : '-'}$netFmt', stats.transactionCount),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: isNetPositive
-                        ? const Color(0xFF16A34A)
-                        : const Color(0xFFDC2626),
-                  ),
-                ),
-              ],
-            ),
-          ),
 
           const SizedBox(height: 18),
           const Divider(height: 1, color: Color(0xFFF1F5F9)),
@@ -299,7 +247,7 @@ class _SpendingStatsCardState extends State<_SpendingStatsCard> {
                 child: Row(
                   children: [
                     Icon(
-                      _showMethodBreakdown ? Icons.account_balance_wallet_outlined : Icons.pie_chart_rounded,
+                      _showMethodBreakdown ? Icons.qr_code_2_rounded : Icons.pie_chart_rounded,
                       size: 16,
                       color: const Color(0xFF475569),
                     ),
@@ -518,24 +466,16 @@ class _ServiceBreakdownList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rentalAmt = stats.byService['RENTAL'] ?? 0.0;
-    final sendAmt = stats.byService['SEND'] ?? 0.0;
-    final laundryAmt = stats.byService['LAUNDRY'] ?? 0.0;
-    final topupAmt = stats.byService['TOPUP'] ?? 0.0;
-    final withdrawAmt = stats.byService['WITHDRAW'] ?? 0.0;
-    final refundAmt = stats.byService['REFUND'] ?? 0.0;
-    final adjustAmt = stats.byService['ADJUST'] ?? 0.0;
-    final orderAmt = stats.byService['ORDER'] ?? 0.0;
-    final otherAmt = stats.byService['OTHER'] ?? 0.0;
+    // Tính cả số tiền và số lượt từ cùng danh sách periodTransactions để luôn khớp nhau.
+    double rentalAmt = 0;
+    double sendAmt = 0;
+    double laundryAmt = 0;
+    double orderAmt = 0;
+    double otherAmt = 0;
 
-    // Đếm số lượt theo dịch vụ trong kỳ
     int rentalCount = 0;
     int sendCount = 0;
     int laundryCount = 0;
-    int topupCount = 0;
-    int withdrawCount = 0;
-    int refundCount = 0;
-    int adjustCount = 0;
     int orderCount = 0;
     int otherCount = 0;
 
@@ -543,43 +483,28 @@ class _ServiceBreakdownList extends StatelessWidget {
       switch (tx.detectedService) {
         case 'RENTAL':
           rentalCount++;
+          rentalAmt += tx.amount;
           break;
         case 'SEND':
           sendCount++;
+          sendAmt += tx.amount;
           break;
         case 'LAUNDRY':
           laundryCount++;
-          break;
-        case 'TOPUP':
-          topupCount++;
-          break;
-        case 'WITHDRAW':
-          withdrawCount++;
-          break;
-        case 'REFUND':
-          refundCount++;
-          break;
-        case 'ADJUST':
-          adjustCount++;
+          laundryAmt += tx.amount;
           break;
         case 'ORDER':
           orderCount++;
+          orderAmt += tx.amount;
           break;
         default:
           otherCount++;
+          otherAmt += tx.amount;
           break;
       }
     }
 
-    final totalVolume = rentalAmt +
-        sendAmt +
-        laundryAmt +
-        topupAmt +
-        withdrawAmt +
-        refundAmt +
-        adjustAmt +
-        orderAmt +
-        otherAmt;
+    final totalVolume = rentalAmt + sendAmt + laundryAmt + orderAmt + otherAmt;
 
     final services = <Map<String, dynamic>>[
       {
@@ -607,25 +532,6 @@ class _ServiceBreakdownList extends StatelessWidget {
           'color': const Color(0xFF0D9488),
           'icon': Icons.local_laundry_service_rounded,
         },
-      // Ví đã gỡ khỏi app: nạp / rút ví chỉ hiện khi còn giao dịch cũ.
-      if (topupAmt > 0 || topupCount > 0)
-        {
-          'key': 'TOPUP',
-          'title': context.l10n.txSvcTopup,
-          'amount': topupAmt,
-          'count': topupCount,
-          'color': const Color(0xFF16A34A),
-          'icon': Icons.add_circle_outline_rounded,
-        },
-      if (withdrawAmt > 0 || withdrawCount > 0)
-        {
-          'key': 'WITHDRAW',
-          'title': context.l10n.txSvcWithdrawBank,
-          'amount': withdrawAmt,
-          'count': withdrawCount,
-          'color': const Color(0xFFEA580C),
-          'icon': Icons.outbox_rounded,
-        },
       if (orderAmt > 0 || orderCount > 0)
         {
           'key': 'ORDER',
@@ -634,24 +540,6 @@ class _ServiceBreakdownList extends StatelessWidget {
           'count': orderCount,
           'color': const Color(0xFF0369A1),
           'icon': Icons.shopping_bag_outlined,
-        },
-      if (refundAmt > 0 || refundCount > 0)
-        {
-          'key': 'REFUND',
-          'title': context.l10n.txTitleRefund,
-          'amount': refundAmt,
-          'count': refundCount,
-          'color': const Color(0xFF0891B2),
-          'icon': Icons.replay_rounded,
-        },
-      if (adjustAmt > 0 || adjustCount > 0)
-        {
-          'key': 'ADJUST',
-          'title': context.l10n.txSvcAdjust,
-          'amount': adjustAmt,
-          'count': adjustCount,
-          'color': const Color(0xFF7C2D12),
-          'icon': Icons.tune_rounded,
         },
       if (otherAmt > 0 || otherCount > 0)
         {
@@ -745,7 +633,7 @@ class _ServiceBreakdownList extends StatelessWidget {
   }
 }
 
-/// Danh sách tổng tiền và giao dịch cho từng hình thức thanh toán (SePay; ví, rút tiền, VNPay/MoMo chỉ khi có giao dịch cũ)
+/// Danh sách tổng tiền và giao dịch cho từng hình thức thanh toán (SePay QR)
 class _MethodBreakdownList extends StatelessWidget {
   final TransactionProvider provider;
   final List<Transaction> periodTransactions;
@@ -757,31 +645,17 @@ class _MethodBreakdownList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final walletAmt = provider.getMethodAmount('WALLET');
     final sepayAmt = provider.getMethodAmount('SEPAY');
     final vnpayAmt = provider.getMethodAmount('VNPAY');
-    final momoAmt = provider.getMethodAmount('MOMO');
-    final withdrawAmt = provider.getMethodAmount('WITHDRAW');
+    final cashAmt = provider.getMethodAmount('CASH');
 
-    final walletCnt = provider.getMethodCount('WALLET');
     final sepayCnt = provider.getMethodCount('SEPAY');
     final vnpayCnt = provider.getMethodCount('VNPAY');
-    final momoCnt = provider.getMethodCount('MOMO');
-    final withdrawCnt = provider.getMethodCount('WITHDRAW');
+    final cashCnt = provider.getMethodCount('CASH');
 
-    final totalVolume = walletAmt + sepayAmt + vnpayAmt + momoAmt + withdrawAmt;
+    final totalVolume = sepayAmt + vnpayAmt + cashAmt;
 
     final methods = <Map<String, dynamic>>[
-      // Ví đã gỡ khỏi app: chỉ hiện khi còn giao dịch cũ trả bằng ví.
-      if (walletAmt > 0 || walletCnt > 0)
-        {
-          'key': 'WALLET',
-          'title': context.l10n.payMethodWallet,
-          'amount': walletAmt,
-          'count': walletCnt,
-          'color': const Color(0xFF1E293B),
-          'icon': Icons.account_balance_wallet_rounded,
-        },
       {
         'key': 'SEPAY',
         'title': context.l10n.txSepay,
@@ -790,7 +664,6 @@ class _MethodBreakdownList extends StatelessWidget {
         'color': const Color(0xFF0284C7),
         'icon': Icons.qr_code_2_rounded,
       },
-      // VNPay/MoMo đã ngừng hỗ trợ: chỉ hiện khi còn giao dịch cũ.
       if (vnpayAmt > 0 || vnpayCnt > 0)
         {
           'key': 'VNPAY',
@@ -800,23 +673,14 @@ class _MethodBreakdownList extends StatelessWidget {
           'color': const Color(0xFFE11D48),
           'icon': Icons.credit_card_rounded,
         },
-      if (momoAmt > 0 || momoCnt > 0)
+      if (cashAmt > 0 || cashCnt > 0)
         {
-          'key': 'MOMO',
-          'title': context.l10n.txMomo,
-          'amount': momoAmt,
-          'count': momoCnt,
-          'color': const Color(0xFFC026D3),
-          'icon': Icons.account_balance_wallet_outlined,
-        },
-      if (withdrawAmt > 0 || withdrawCnt > 0)
-        {
-          'key': 'WITHDRAW',
-          'title': context.l10n.txSvcWithdrawBank,
-          'amount': withdrawAmt,
-          'count': withdrawCnt,
-          'color': const Color(0xFFEA580C),
-          'icon': Icons.outbox_rounded,
+          'key': 'CASH',
+          'title': context.l10n.payMethodCash,
+          'amount': cashAmt,
+          'count': cashCnt,
+          'color': const Color(0xFF15803D),
+          'icon': Icons.payments_outlined,
         },
     ];
 
@@ -901,7 +765,7 @@ class _MethodBreakdownList extends StatelessWidget {
   }
 }
 
-/// Thanh bộ lọc hình thức giao dịch (SePay QR; ví, rút tiền, VNPay/MoMo chỉ khi có giao dịch cũ)
+/// Thanh bộ lọc hình thức giao dịch (SePay QR)
 class _PaymentMethodFilterBar extends StatelessWidget {
   final TransactionProvider provider;
 
@@ -909,20 +773,15 @@ class _PaymentMethodFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Ví, rút tiền, VNPay/MoMo đã ngừng: chỉ còn bộ lọc khi lịch sử có giao dịch cũ.
     bool hasHistory(String key) =>
         provider.selectedMethod == key || provider.getMethodCount(key) > 0;
     final filters = [
       {'key': 'ALL', 'label': context.l10n.txAllMethods, 'icon': Icons.tune_rounded},
-      if (hasHistory('WALLET'))
-        {'key': 'WALLET', 'label': context.l10n.payMethodWallet, 'icon': Icons.account_balance_wallet_rounded},
       {'key': 'SEPAY', 'label': context.l10n.txSepayShort, 'icon': Icons.qr_code_2_rounded},
       if (hasHistory('VNPAY'))
         {'key': 'VNPAY', 'label': context.l10n.txVnpay, 'icon': Icons.credit_card_rounded},
-      if (hasHistory('MOMO'))
-        {'key': 'MOMO', 'label': context.l10n.txMomo, 'icon': Icons.account_balance_wallet_outlined},
-      if (hasHistory('WITHDRAW'))
-        {'key': 'WITHDRAW', 'label': context.l10n.txWithdraw, 'icon': Icons.outbox_rounded},
+      if (hasHistory('CASH'))
+        {'key': 'CASH', 'label': context.l10n.payMethodCash, 'icon': Icons.payments_outlined},
     ];
 
     final currentFilter = filters.firstWhere(
@@ -1097,32 +956,18 @@ class _PaymentMethodFilterBar extends StatelessWidget {
                 const SizedBox(width: 8),
                 Builder(
                   builder: (_) {
-                    // Hiện riêng tiền vào / tiền ra — cộng gộp hai chiều ra
-                    // một con số không có nghĩa.
                     final totals = sumIncomeExpense(provider.filteredTransactions);
                     final fmt = NumberFormat.currency(
                       locale: 'vi_VN',
                       symbol: 'đ',
                       decimalDigits: 0,
                     );
-                    return Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '+${fmt.format(totals.income)}',
-                            style: const TextStyle(color: Color(0xFF16A34A)),
-                          ),
-                          const TextSpan(text: '  ·  '),
-                          TextSpan(
-                            text: '-${fmt.format(totals.expense)}',
-                            style: const TextStyle(color: Color(0xFFDC2626)),
-                          ),
-                        ],
-                      ),
+                    return Text(
+                      '-${fmt.format(totals.expense)}',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF0F172A),
+                        color: Color(0xFFDC2626),
                       ),
                     );
                   },
@@ -1293,11 +1138,6 @@ class _MBStyleTransactionItem extends StatelessWidget {
       symbol: 'đ',
       decimalDigits: 0,
     ).format(transaction.amount);
-    final balanceFmt = NumberFormat.currency(
-      locale: 'vi_VN',
-      symbol: 'đ',
-      decimalDigits: 0,
-    ).format(transaction.balanceAfter);
 
     // Method and service info
     final methodLabel = transaction.detectedMethodLabel;
@@ -1307,19 +1147,13 @@ class _MBStyleTransactionItem extends StatelessWidget {
     final serviceLabel = transaction.detectedServiceLabel;
     final serviceColor = transaction.detectedServiceColor;
 
-    // Giao dịch rút ví cũ: app không còn ví nên không tra trạng thái yêu cầu rút.
-    final isWithdrawal =
-        transaction.detectedService == 'WITHDRAW' && !isIncome;
-    final statusText = isWithdrawal ? context.l10n.txWithdrawRequest : context.l10n.commonSuccess;
-    final statusColor =
-        isWithdrawal ? const Color(0xFF64748B) : const Color(0xFF16A34A);
+    final statusText = context.l10n.commonSuccess;
+    const statusColor = Color(0xFF16A34A);
 
     final title = transaction.displayTitle;
-    final showBalance = transaction.affectsWalletBalance;
-    final infoPart = showBalance ? 'SD: $balanceFmt' : 'PT: $methodLabel';
     final description = transaction.displayDescription;
     final content = [
-      'GD: $amountSign$amountFmt | $infoPart',
+      'GD: $amountSign$amountFmt | PT: $methodLabel',
       if (description.isNotEmpty) 'ND: $description',
     ].join('\n');
 
@@ -1407,9 +1241,7 @@ class _MBStyleTransactionItem extends StatelessWidget {
                         const SizedBox(height: 6),
                         _dialogRow(
                           context.l10n.txDirection,
-                          isIncome
-                              ? context.l10n.txCredit
-                              : (showBalance ? context.l10n.txDebit : context.l10n.txDirect),
+                          context.l10n.txDirect,
                         ),
                         const SizedBox(height: 6),
                         _dialogRow(
@@ -1426,10 +1258,6 @@ class _MBStyleTransactionItem extends StatelessWidget {
                             transaction.orderCode!.isNotEmpty) ...[
                           const SizedBox(height: 6),
                           _dialogRow(context.l10n.ddOrderCode, transaction.orderCode!),
-                        ],
-                        if (showBalance) ...[
-                          const SizedBox(height: 6),
-                          _dialogRow(context.l10n.txBalanceAfter, balanceFmt),
                         ],
                       ],
                     ),
