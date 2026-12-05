@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_booking.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/locker_availability_socket_service.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/drone_booking_page.dart';
+import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 const _lockers = [
   {
@@ -90,11 +91,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String availability(WidgetTester tester) => tester
-      .widget<Text>(
-        find.byKey(const ValueKey('drone-destination-availability')),
-      )
-      .data!;
+  // Dòng ô trống dùng OptionalText (tô "(tuỳ chọn)") từ 3906aef; đọc chữ từ cả hai kiểu.
+  String availability(WidgetTester tester) {
+    final widget = tester.widget(
+      find.byKey(const ValueKey('drone-destination-availability')),
+    );
+    return widget is OptionalText ? widget.text : (widget as Text).data!;
+  }
 
   Future<void> openLockers(WidgetTester tester) async {
     await tester.tap(find.byKey(const ValueKey('drone-destination-locker')));
