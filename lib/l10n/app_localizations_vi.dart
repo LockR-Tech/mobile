@@ -6807,7 +6807,32 @@ class AppLocalizationsVi extends AppLocalizations {
   String get rfAccountHolder => 'Chủ tài khoản';
 
   @override
-  String get rfReason => 'Lý do hoàn';
+  String get rfReason => 'Lý do hoàn tiền';
+
+  @override
+  String get rfRateLabel => 'Mức hoàn (theo đơn)';
+
+  @override
+  String rfRateValue(Object pct, Object amount, Object base) {
+    return 'Hoàn $pct ($amount / $base)';
+  }
+
+  @override
+  String rfRateOnly(Object pct) {
+    return 'Hoàn $pct';
+  }
+
+  @override
+  String get rfOriginalPaid => 'Số tiền đơn đã thanh toán';
+
+  @override
+  String get rfDeclaredValue => 'Giá trị khai báo kiện hàng';
+
+  @override
+  String get rfOrderTotal => 'Tổng giá trị đơn hàng';
+
+  @override
+  String get nlViewRefunds => 'Xem yêu cầu hoàn tiền';
 
   @override
   String get rfTransferId => 'Mã GD chuyển tiền';
@@ -6873,7 +6898,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get rfReasonTitle => 'Lý do yêu cầu hoàn tiền';
 
   @override
-  String get rfQuickStuck => 'Sự cố kẹt ô tủ';
+  String get rfQuickStuck => 'Lỗi ô tủ kiosk (kẹt cửa / không mở được ô)';
 
   @override
   String get rfQuickDroneCancel => 'Drone huỷ chuyến bay';

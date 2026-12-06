@@ -137,6 +137,37 @@ class _NotificationListPageState extends State<NotificationListPage> {
                 formatDateTimeVn(notification.createdAt),
                 style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
               ),
+              if (((notification.dataPayload?.actionType ?? '').toUpperCase().contains('REFUND') ||
+                      (notification.dataPayload?.referenceType ?? '').toUpperCase() == 'REFUND' ||
+                      (notification.dataPayload?.actionType ?? '').toUpperCase() == 'BANK_ACCOUNT_REQUIRED') &&
+                  mounted) ...[
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      final refId = int.tryParse(notification.dataPayload?.referenceId ?? '');
+                      openNotificationLocation(
+                        context,
+                        Uri(
+                          path: AppRouter.refundRequests,
+                          queryParameters: {
+                            'tab': '0',
+                            if (refId != null && refId > 0) 'orderId': '$refId',
+                          },
+                        ).toString(),
+                      );
+                    },
+                    icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                    label: Text(context.l10n.nlViewRefunds),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AislBrand.navy,
+                      foregroundColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
