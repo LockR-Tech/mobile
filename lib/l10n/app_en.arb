@@ -1954,6 +1954,25 @@
   "rfOrderCodeCopied": "Order code copied",
   "rfAccountHolder": "Account holder",
   "rfReason": "Refund reason",
+  "rfRateLabel": "Refund rate (per order)",
+  "rfRateValue": "Refund {pct} ({amount} / {base})",
+  "@rfRateValue": {
+    "placeholders": {
+      "pct": {},
+      "amount": {},
+      "base": {}
+    }
+  },
+  "rfRateOnly": "Refund {pct}",
+  "@rfRateOnly": {
+    "placeholders": {
+      "pct": {}
+    }
+  },
+  "rfOriginalPaid": "Order amount paid",
+  "rfDeclaredValue": "Declared parcel value",
+  "rfOrderTotal": "Order total",
+  "nlViewRefunds": "View refund requests",
   "rfTransferId": "Transfer ID",
   "rfTransferIdCopied": "Transaction ID copied",
   "rfRejectReason": "Rejection reason",
@@ -1974,7 +1993,7 @@
   "rfHolderField": "Account holder name (uppercase, no accents)",
   "rfSaveAsDefault": "Save as default refund account",
   "rfReasonTitle": "Reason for the refund",
-  "rfQuickStuck": "Stuck compartment",
+  "rfQuickStuck": "Kiosk box fault (door jammed / won't open)",
   "rfQuickDroneCancel": "Drone flight cancelled",
   "rfQuickDoubleCharge": "Charged twice by the payment gateway",
   "rfQuickLaundry": "Laundry service issue",

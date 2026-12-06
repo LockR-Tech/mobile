@@ -30,12 +30,16 @@ class RefundRequestsPage extends StatefulWidget {
     super.key,
     this.initialOrderId,
     this.initialOrder,
+    this.initialTab,
+    this.initialRefundId,
     this.paymentService,
     this.lockerService,
   });
 
   final int? initialOrderId;
   final Map<String, dynamic>? initialOrder;
+  final int? initialTab;
+  final int? initialRefundId;
   final PaymentService? paymentService;
   final LockerOpsService? lockerService;
 
@@ -73,11 +77,14 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
 
   Timer? _pollTimer;
   StreamSubscription<AppEvent>? _eventSub;
+  bool _openedInitialRefund = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialOrderId != null || widget.initialOrder != null) {
+    if (widget.initialTab != null) {
+      _selectedTab = widget.initialTab!;
+    } else if (widget.initialOrderId != null || widget.initialOrder != null) {
       _selectedTab = 1; // Mở thẳng form tạo yêu cầu
     }
     _loadInitialData();
@@ -126,10 +133,130 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
           _refunds = [...localUnsynced, ...list];
           if (!silent) _loadingRefunds = false;
         });
+        _openInitialRefundIfNeeded();
       }
     } catch (_) {
       if (mounted && !silent) setState(() => _loadingRefunds = false);
     }
+  }
+
+  void _openInitialRefundIfNeeded() {
+    if (_openedInitialRefund || !mounted || _selectedTab != 0) return;
+    final targetRefundId = widget.initialRefundId;
+    final targetOrderId = widget.initialOrderId;
+    if (targetRefundId == null && targetOrderId == null) return;
+
+    final match = _refunds.cast<Map<String, dynamic>?>().firstWhere(
+      (r) =>
+          (targetRefundId != null && _asInt(r?['id']) == targetRefundId) ||
+          (targetRefundId == null && targetOrderId != null && _asInt(r?['orderId']) == targetOrderId),
+      orElse: () => null,
+    );
+    if (match == null) return;
+    _openedInitialRefund = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _showRefundDetailSheet(context, match);
+      }
+    });
+  }
+
+  double? _asPositiveDouble(dynamic v) {
+    if (v == null) return null;
+    if (v is num) {
+      final d = v.toDouble();
+      return d > 0 && d.isFinite ? d : null;
+    }
+    final parsed = double.tryParse('$v');
+    return parsed != null && parsed > 0 && parsed.isFinite ? parsed : null;
+  }
+
+  double? _parseVndFromText(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    final digits = raw.replaceAll(RegExp(r'[^\d]'), '');
+    if (digits.isEmpty) return null;
+    final parsed = double.tryParse(digits);
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
+
+  ({bool isCompensation, double? percent, double? baseAmount, String? baseKind})
+      _refundRateInfo(Map<String, dynamic> rf) {
+    final txn = '${rf['transactionId'] ?? ''}';
+    final reason = '${rf['reason'] ?? ''}';
+    final isComp = txn.startsWith('RF-CMP-') || reason.contains('[Bồi thường sự cố');
+    final orderId = _asInt(rf['orderId']);
+    final order = orderId == null
+        ? null
+        : _myOrders.cast<Map<String, dynamic>?>().firstWhere(
+              (o) => _asInt(o?['id']) == orderId,
+              orElse: () => null,
+            );
+
+    double? baseAmount;
+    String? baseKind;
+
+    if (isComp) {
+      final declaredMatch = RegExp(
+        r'giá trị khai báo\s+([\d.,]+)\s*đ',
+        caseSensitive: false,
+      ).firstMatch(reason);
+      final declared = _asPositiveDouble(rf['parcelDeclaredValue']) ??
+          _asPositiveDouble(order?['parcelDeclaredValue']) ??
+          _parseVndFromText(declaredMatch?.group(1));
+      if (declared != null) {
+        baseAmount = declared;
+        baseKind = 'declared';
+      } else {
+        baseAmount = _asPositiveDouble(rf['orderTotalPrice']) ??
+            _asPositiveDouble(order?['totalPrice']) ??
+            _asPositiveDouble(rf['orderPaidAmount']) ??
+            _asPositiveDouble(order?['paidAmount']);
+        if (baseAmount != null) baseKind = 'orderTotal';
+      }
+    } else {
+      final paid = _asPositiveDouble(rf['orderPaidAmount']) ??
+          _asPositiveDouble(rf['paymentAmount']) ??
+          _asPositiveDouble(order?['paidAmount']);
+      if (paid != null) {
+        baseAmount = paid;
+        baseKind = 'paid';
+      } else {
+        final total = _asPositiveDouble(rf['orderTotalPrice']) ??
+            _asPositiveDouble(order?['totalPrice']);
+        if (total != null) {
+          baseAmount = total;
+          baseKind = 'orderTotal';
+        }
+      }
+    }
+
+    double? pct = _asPositiveDouble(rf['refundPercentage']);
+    if (pct == null && isComp) {
+      final pctMatch = RegExp(
+        r'(?:=|Hoàn)\s*(\d+(?:[.,]\d+)?)\s*%',
+        caseSensitive: false,
+      ).firstMatch(reason);
+      if (pctMatch != null) {
+        pct = double.tryParse(pctMatch.group(1)!.replaceAll(',', '.'));
+      }
+    }
+    final amount = _asPositiveDouble(rf['amount']);
+    if (pct == null && baseAmount != null && amount != null) {
+      pct = ((amount / baseAmount) * 1000).round() / 10;
+    }
+
+    return (
+      isCompensation: isComp,
+      percent: pct,
+      baseAmount: baseAmount,
+      baseKind: baseKind,
+    );
+  }
+
+  static String? _formatPercent(double? pct) {
+    if (pct == null || pct <= 0 || !pct.isFinite) return null;
+    final rounded = (pct * 10).round() / 10;
+    return rounded % 1 == 0 ? '${rounded.toInt()}%' : '${rounded.toStringAsFixed(1)}%';
   }
 
   int? _asInt(dynamic v) {
@@ -246,7 +373,14 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
         orders: _myOrders,
         selected: _selectedOrder,
         onSelect: (order) {
-          setState(() => _selectedOrder = order);
+          setState(() {
+            _selectedOrder = order;
+            final hasBoxFault = order['boxIncidentOpenedAt'] != null ||
+                '${order['accessBlockReason'] ?? ''}'.trim().isNotEmpty;
+            if (hasBoxFault && _reasonController.text.trim().isEmpty) {
+              _reasonController.text = context.l10n.rfQuickStuck;
+            }
+          });
           Navigator.pop(ctx);
         },
       ),
@@ -816,6 +950,9 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
 
     final customerProof = _getCustomerAttachment(rf);
     final adminProof = _getAdminProof(rf);
+    final cleanedReason = _cleanReason(rf['reason']);
+    final rateInfo = _refundRateInfo(rf);
+    final pctLabel = _formatPercent(rateInfo.percent);
 
     final rawOrderCode = rf['orderCode'] ??
         _myOrders.firstWhere(
@@ -900,16 +1037,65 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
                     context.l10n.ordRefundAmount,
                     style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
                   ),
-                  Text(
-                    fmtPrice(rf['amount'] ?? 0),
-                    style: TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.w800,
-                      color: isCompleted ? const Color(0xFF15803D) : const Color(0xFFD97706),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (pctLabel != null) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            pctLabel,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF15803D),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        fmtPrice(rf['amount'] ?? 0),
+                        style: TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: isCompleted ? const Color(0xFF15803D) : const Color(0xFFD97706),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
+
+              if (cleanedReason.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(LucideIcons.messageSquare, size: 13, color: Color(0xFF64748B)),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        cleanedReason,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF475569),
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
 
               if (orderCode.isNotEmpty) ...[
                 const SizedBox(height: 6),
@@ -1091,6 +1277,8 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
 
     final customerProof = _getCustomerAttachment(rf);
     final adminProof = _getAdminProof(rf);
+    final rateInfo = _refundRateInfo(rf);
+    final pctLabel = _formatPercent(rateInfo.percent);
 
     final rawOrderCode = rf['orderCode'] ??
         _myOrders.firstWhere(
@@ -1218,6 +1406,32 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
                                   color: statusColor,
                                 ),
                               ),
+                              if (pctLabel != null) ...[
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.85),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: statusColor.withValues(alpha: 0.25)),
+                                  ),
+                                  child: Text(
+                                    rateInfo.baseAmount != null
+                                        ? context.l10n.rfRateValue(
+                                            pctLabel,
+                                            fmtPrice(rf['amount'] ?? 0),
+                                            fmtPrice(rateInfo.baseAmount!),
+                                          )
+                                        : context.l10n.rfRateOnly(pctLabel),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: statusColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 4),
                               Text(
                                 isCompleted
@@ -1266,6 +1480,30 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
                                     if (PlatformInfo.systemShowsCopyConfirmation) return; // Android 13+ đã tự báo "Đã sao chép".
                                     SmartDialog.showToast(context.l10n.rfOrderCodeCopied);
                                   },
+                                ),
+                              if (rateInfo.baseAmount != null)
+                                _buildInfoRow(
+                                  icon: LucideIcons.receipt,
+                                  label: switch (rateInfo.baseKind) {
+                                    'declared' => context.l10n.rfDeclaredValue,
+                                    'orderTotal' => context.l10n.rfOrderTotal,
+                                    _ => context.l10n.rfOriginalPaid,
+                                  },
+                                  value: fmtPrice(rateInfo.baseAmount!),
+                                ),
+                              if (pctLabel != null)
+                                _buildInfoRow(
+                                  icon: LucideIcons.percent,
+                                  label: context.l10n.rfRateLabel,
+                                  value: rateInfo.baseAmount != null
+                                      ? context.l10n.rfRateValue(
+                                          pctLabel,
+                                          fmtPrice(rf['amount'] ?? 0),
+                                          fmtPrice(rateInfo.baseAmount!),
+                                        )
+                                      : context.l10n.rfRateOnly(pctLabel),
+                                  valueColor: const Color(0xFF15803D),
+                                  isBold: true,
                                 ),
                               if (rf['bankName'] != null || rf['accountNumber'] != null)
                                 _buildInfoRow(

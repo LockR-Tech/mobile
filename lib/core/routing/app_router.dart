@@ -296,6 +296,8 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra;
           int? orderId;
+          int? initialTab;
+          int? refundId;
           Map<String, dynamic>? order;
           if (extra is Map<String, dynamic>) {
             final rawId = extra['orderId'];
@@ -306,6 +308,22 @@ class AppRouter {
             } else if (rawId is String) {
               orderId = int.tryParse(rawId);
             }
+            final rawTab = extra['initialTab'];
+            if (rawTab is int) {
+              initialTab = rawTab;
+            } else if (rawTab is num) {
+              initialTab = rawTab.toInt();
+            } else if (rawTab is String) {
+              initialTab = int.tryParse(rawTab);
+            }
+            final rawRefundId = extra['refundId'];
+            if (rawRefundId is int) {
+              refundId = rawRefundId;
+            } else if (rawRefundId is num) {
+              refundId = rawRefundId.toInt();
+            } else if (rawRefundId is String) {
+              refundId = int.tryParse(rawRefundId);
+            }
             order = extra['order'] as Map<String, dynamic>?;
           } else if (extra is int) {
             orderId = extra;
@@ -315,9 +333,13 @@ class AppRouter {
             orderId = int.tryParse(extra);
           }
           orderId ??= int.tryParse(state.uri.queryParameters['orderId'] ?? '');
+          initialTab ??= int.tryParse(state.uri.queryParameters['tab'] ?? '');
+          refundId ??= int.tryParse(state.uri.queryParameters['refundId'] ?? '');
           return RefundRequestsPage(
             initialOrderId: orderId,
             initialOrder: order,
+            initialTab: initialTab,
+            initialRefundId: refundId,
           );
         },
       ),

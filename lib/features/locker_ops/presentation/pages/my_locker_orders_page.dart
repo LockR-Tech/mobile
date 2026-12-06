@@ -5690,6 +5690,37 @@ class _PaymentTraceRowsState extends State<_PaymentTraceRows> {
         ? fmtDateTime(rf['processedAt'])
         : (rf['requestedAt'] != null ? fmtDateTime(rf['requestedAt']) : null);
 
+    final cleanedReason = ('${rf['reason'] ?? ''}')
+        .replaceAll(
+          RegExp(
+            r'\s*\[Ảnh minh chứng:\s*(https?://[^\s\]]+|data:image/[^;]+;base64,[^\s\]]+)\]',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .trim();
+
+    double? posNum(dynamic v) {
+      if (v is num) return v > 0 ? v.toDouble() : null;
+      final d = double.tryParse('$v');
+      return d != null && d > 0 ? d : null;
+    }
+
+    double? pct = posNum(rf['refundPercentage']);
+    final baseAmount = posNum(rf['parcelDeclaredValue']) ??
+        posNum(rf['orderPaidAmount']) ??
+        posNum(rf['paymentAmount']) ??
+        posNum(widget.order?['paidAmount']) ??
+        posNum(rf['orderTotalPrice']) ??
+        posNum(widget.order?['totalPrice']);
+    final amt = posNum(rf['amount']);
+    if (pct == null && amt != null && baseAmount != null) {
+      pct = ((amt / baseAmount) * 1000).round() / 10;
+    }
+    final pctLabel = pct == null
+        ? null
+        : (pct % 1 == 0 ? '${pct.toInt()}%' : '${pct.toStringAsFixed(1)}%');
+
     void onNavigateRefunds() {
       if (Navigator.canPop(context)) {
         Navigator.pop(context);
@@ -5699,6 +5730,8 @@ class _PaymentTraceRowsState extends State<_PaymentTraceRows> {
         extra: {
           'orderId': widget.orderId ?? widget.order?['id'] ?? rf['orderId'],
           'order': widget.order,
+          'initialTab': 0,
+          'refundId': rf['id'],
         },
       );
     }
@@ -5755,13 +5788,34 @@ class _PaymentTraceRowsState extends State<_PaymentTraceRows> {
               ),
               const SizedBox(height: 8),
 
-              // Số tiền hoàn
+              // Số tiền hoàn & tỷ lệ % dựa vào đơn
               if (rf['amount'] != null)
                 OpsInfoRow(
                   icon: LucideIcons.banknote,
                   label: context.l10n.ordRefundAmount,
-                  value: fmtPrice(rf['amount']),
+                  value: pctLabel != null
+                      ? '${fmtPrice(rf['amount'])} ($pctLabel)'
+                      : fmtPrice(rf['amount']),
                   valueColor: isCompleted ? const Color(0xFF15803D) : const Color(0xFFD97706),
+                ),
+
+              // Lý do hoàn tiền
+              if (cleanedReason.isNotEmpty)
+                OpsInfoRow(
+                  icon: LucideIcons.messageSquare,
+                  label: context.l10n.rfReason,
+                  value: cleanedReason,
+                ),
+
+              // Lý do từ chối (nếu bị từ chối)
+              if (isRejected &&
+                  rf['rejectionReason'] != null &&
+                  '${rf['rejectionReason']}'.trim().isNotEmpty)
+                OpsInfoRow(
+                  icon: LucideIcons.alertTriangle,
+                  label: context.l10n.rfRejectReason,
+                  value: '${rf['rejectionReason']}'.trim(),
+                  valueColor: const Color(0xFFE11D48),
                 ),
 
               // Tài khoản nhận

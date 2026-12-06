@@ -11819,8 +11819,50 @@ abstract class AppLocalizations {
   /// No description provided for @rfReason.
   ///
   /// In vi, this message translates to:
-  /// **'Lý do hoàn'**
+  /// **'Lý do hoàn tiền'**
   String get rfReason;
+
+  /// No description provided for @rfRateLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức hoàn (theo đơn)'**
+  String get rfRateLabel;
+
+  /// No description provided for @rfRateValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn {pct} ({amount} / {base})'**
+  String rfRateValue(Object pct, Object amount, Object base);
+
+  /// No description provided for @rfRateOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn {pct}'**
+  String rfRateOnly(Object pct);
+
+  /// No description provided for @rfOriginalPaid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số tiền đơn đã thanh toán'**
+  String get rfOriginalPaid;
+
+  /// No description provided for @rfDeclaredValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá trị khai báo kiện hàng'**
+  String get rfDeclaredValue;
+
+  /// No description provided for @rfOrderTotal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tổng giá trị đơn hàng'**
+  String get rfOrderTotal;
+
+  /// No description provided for @nlViewRefunds.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem yêu cầu hoàn tiền'**
+  String get nlViewRefunds;
 
   /// No description provided for @rfTransferId.
   ///
@@ -11945,7 +11987,7 @@ abstract class AppLocalizations {
   /// No description provided for @rfQuickStuck.
   ///
   /// In vi, this message translates to:
-  /// **'Sự cố kẹt ô tủ'**
+  /// **'Lỗi ô tủ kiosk (kẹt cửa / không mở được ô)'**
   String get rfQuickStuck;
 
   /// No description provided for @rfQuickDroneCancel.

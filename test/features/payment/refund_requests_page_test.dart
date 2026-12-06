@@ -116,4 +116,46 @@ void main() {
     expect(find.text('Phiếu hoàn tiền #9'), findsNothing);
     expect(find.text('Phiếu hoàn tiền #8'), findsNothing);
   });
+
+  testWidgets('RefundRequestsPage displays refund percentage and reason in card and detail sheet', (tester) async {
+    final refunds = [
+      {
+        'id': 42,
+        'orderId': 77,
+        'orderCode': 'ORD-77',
+        'amount': 30000,
+        'orderPaidAmount': 50000,
+        'refundPercentage': 60,
+        'status': 'PENDING',
+        'reason': 'Sự cố kẹt ô tủ nên được hoàn một phần',
+        'requestedAt': DateTime.now().toUtc().toIso8601String(),
+      },
+    ];
+
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RefundRequestsPage(
+          paymentService: _FakePaymentService(refunds),
+          lockerService: _FakeLockerOpsService(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('60%'), findsOneWidget);
+    expect(find.text('Sự cố kẹt ô tủ nên được hoàn một phần'), findsOneWidget);
+
+    await tester.tap(find.text('Phiếu hoàn tiền #42'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mức hoàn (theo đơn)'), findsOneWidget);
+    expect(find.text('Số tiền đơn đã thanh toán'), findsOneWidget);
+    expect(find.text('Lý do hoàn tiền'), findsOneWidget);
+  });
 }

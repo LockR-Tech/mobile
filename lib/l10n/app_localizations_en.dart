@@ -6915,6 +6915,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rfReason => 'Refund reason';
 
   @override
+  String get rfRateLabel => 'Refund rate (per order)';
+
+  @override
+  String rfRateValue(Object pct, Object amount, Object base) {
+    return 'Refund $pct ($amount / $base)';
+  }
+
+  @override
+  String rfRateOnly(Object pct) {
+    return 'Refund $pct';
+  }
+
+  @override
+  String get rfOriginalPaid => 'Order amount paid';
+
+  @override
+  String get rfDeclaredValue => 'Declared parcel value';
+
+  @override
+  String get rfOrderTotal => 'Order total';
+
+  @override
+  String get nlViewRefunds => 'View refund requests';
+
+  @override
   String get rfTransferId => 'Transfer ID';
 
   @override
@@ -6977,7 +7002,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rfReasonTitle => 'Reason for the refund';
 
   @override
-  String get rfQuickStuck => 'Stuck compartment';
+  String get rfQuickStuck => 'Kiosk box fault (door jammed / won\'t open)';
 
   @override
   String get rfQuickDroneCancel => 'Drone flight cancelled';
