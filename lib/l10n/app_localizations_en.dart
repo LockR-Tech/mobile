@@ -16400,4 +16400,293 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get processView => 'View handling procedure';
+
+  @override
+  String schedFilterAll(Object count) {
+    return 'All ($count)';
+  }
+
+  @override
+  String schedFilterOngoing(Object count) {
+    return 'Active ($count)';
+  }
+
+  @override
+  String schedFilterUpcoming(Object count) {
+    return 'Not started ($count)';
+  }
+
+  @override
+  String schedFilterEnded(Object count) {
+    return 'Ended ($count)';
+  }
+
+  @override
+  String schedFilterSubstitute(Object count) {
+    return 'Substitute ($count)';
+  }
+
+  @override
+  String schedFilterReassigned(Object count) {
+    return 'Reassigned ($count)';
+  }
+
+  @override
+  String get schedOtherTechnician => 'Another technician';
+
+  @override
+  String get schedReassignedLabel => 'Assigned to another technician';
+
+  @override
+  String get schedSubstituteDone => 'Inspected as substitute';
+
+  @override
+  String get schedSubstituteOnce => 'Substitute for this period';
+
+  @override
+  String get schedSubstitutedAway =>
+      'This period was given to another technician';
+
+  @override
+  String get schedLifecycleOngoing => 'Active';
+
+  @override
+  String get schedLifecycleEnded => 'Ended';
+
+  @override
+  String get schedLifecycleUpcoming => 'Not started';
+
+  @override
+  String schedEndDate(Object date) {
+    return 'Ends: $date';
+  }
+
+  @override
+  String schedLastDoneByYou(Object date) {
+    return 'Your last inspection: $date';
+  }
+
+  @override
+  String schedLastInspectedByYou(Object date) {
+    return 'Your last inspection: $date';
+  }
+
+  @override
+  String schedSubstituteDoneAt(Object date) {
+    return 'You inspected as substitute: $date';
+  }
+
+  @override
+  String schedLastDone(Object date) {
+    return 'Last inspection: $date';
+  }
+
+  @override
+  String get schedAwaitingAdminConfirm => 'Awaiting admin confirmation';
+
+  @override
+  String schedReassignedTo(Object name) {
+    return 'Assigned to $name · You can only see your own history';
+  }
+
+  @override
+  String get schedViewHistory => 'View history';
+
+  @override
+  String get schedReassignedBadge => 'Reassigned';
+
+  @override
+  String schedHandleReport(Object id) {
+    return 'Handle ticket RPT-$id';
+  }
+
+  @override
+  String get schedOtherTechThisPeriod => 'Another technician does this period';
+
+  @override
+  String get schedAwaitingAdminRecord => 'Awaiting admin review';
+
+  @override
+  String get schedNotDue => 'Not due yet';
+
+  @override
+  String schedDueSchedules(Object count) {
+    return 'Periodic inspections due ($count)';
+  }
+
+  @override
+  String schedLockerNumber(Object id) {
+    return 'Locker #$id';
+  }
+
+  @override
+  String schedAssignedToYou(Object count) {
+    return 'Schedules assigned to you ($count)';
+  }
+
+  @override
+  String schedAllKiosks(Object count) {
+    return 'All kiosk lockers ($count)';
+  }
+
+  @override
+  String get schedEmptyOngoing => 'No active schedules';
+
+  @override
+  String get schedEmptyUpcoming => 'No schedules waiting to start';
+
+  @override
+  String get schedEmptyEnded => 'No ended schedules yet';
+
+  @override
+  String get schedEmptyReassigned => 'No schedules moved to another technician';
+
+  @override
+  String get schedEmptySubstitute =>
+      'No periods assigned to you as a substitute';
+
+  @override
+  String schedAssignedToOther(Object name) {
+    return 'This schedule is assigned to another technician ($name)';
+  }
+
+  @override
+  String schedPeriodGivenTo(Object name) {
+    return 'The admin gave this overdue period to $name';
+  }
+
+  @override
+  String schedSubstituteDoneNext(Object name) {
+    return 'You inspected the assigned period — the next periods belong to $name';
+  }
+
+  @override
+  String get schedAssignedToOtherTitle =>
+      'Schedule assigned to another technician';
+
+  @override
+  String schedPlanOwnedBy(Object name) {
+    return 'This plan now belongs to $name. You can only see the inspections you performed before.';
+  }
+
+  @override
+  String get schedAwaitingAdmin => 'Awaiting admin review';
+
+  @override
+  String get schedStartDateLabel => 'Start date:';
+
+  @override
+  String get schedEndDateLabel => 'End date:';
+
+  @override
+  String get schedPeriodDueLabel => 'Period due:';
+
+  @override
+  String get schedNoRepeat => 'No further repeats';
+
+  @override
+  String schedAssignedToName(Object name) {
+    return 'Assigned to: $name';
+  }
+
+  @override
+  String get schedYourLastInspectionLabel => 'Your last inspection:';
+
+  @override
+  String get schedLastInspectionLabel => 'Last inspection:';
+
+  @override
+  String schedYourHistoryCount(Object count) {
+    return 'Your inspection history ($count)';
+  }
+
+  @override
+  String get schedYourHistory => 'Your inspection history';
+
+  @override
+  String schedTimes(Object count) {
+    return '$count times';
+  }
+
+  @override
+  String schedAssignedOnlyYourHistory(Object name) {
+    return 'Assigned to $name — only your history is shown';
+  }
+
+  @override
+  String get schedRecordedAwaitingAdmin =>
+      'Inspection recorded — awaiting admin confirmation';
+
+  @override
+  String get schedPlanEnded => 'The inspection plan has ended';
+
+  @override
+  String schedNotDueUntil(Object date) {
+    return 'Not due yet ($date)';
+  }
+
+  @override
+  String schedLatestRound(Object n) {
+    return 'Latest (#$n)';
+  }
+
+  @override
+  String schedRound(Object n) {
+    return 'Inspection #$n';
+  }
+
+  @override
+  String get schedSubstituteTechnician => 'Substitute technician';
+
+  @override
+  String get schedRelatedTicketResolved =>
+      'The related ticket has been resolved';
+
+  @override
+  String schedRemediatedAt(Object time) {
+    return 'Fixed at: $time';
+  }
+
+  @override
+  String schedReasonText(Object reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String schedReportResolved(Object id) {
+    return 'Ticket RPT-$id (resolved)';
+  }
+
+  @override
+  String schedViewReport(Object id) {
+    return 'View ticket RPT-$id';
+  }
+
+  @override
+  String schedResolveBeforeReview(Object id) {
+    return 'Ticket RPT-$id must be resolved before the admin records the final result.';
+  }
+
+  @override
+  String get schedNotRecordedByAdmin =>
+      'The admin has not recorded the result yet.';
+
+  @override
+  String get schedAdministrator => 'Administrator';
+
+  @override
+  String get schedReviewedByAdmin => 'Reviewed by the administrator';
+
+  @override
+  String schedConfirmedBy(Object name, Object time) {
+    return 'Confirmed by: $name · $time';
+  }
+
+  @override
+  String schedAdminNote(Object note) {
+    return 'Admin note: \"$note\"';
+  }
+
+  @override
+  String get schedAdminPhotos => 'Admin review photos';
 }

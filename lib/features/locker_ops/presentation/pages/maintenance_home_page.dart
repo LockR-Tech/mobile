@@ -3490,39 +3490,39 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 for (final option in [
                   (
                     'ALL',
-                    'Tất cả (${deviceScopedAll.length})',
+                    L10n.current.schedFilterAll(deviceScopedAll.length),
                     Icons.event_note_outlined,
                     const Color(0xFF0284C7),
                   ),
                   (
                     'ONGOING',
-                    'Đang hiệu lực ($ongoingCount)',
+                    L10n.current.schedFilterOngoing(ongoingCount),
                     Icons.verified_outlined,
                     const Color(0xFF059669),
                   ),
                   (
                     'UPCOMING',
-                    'Chưa bắt đầu ($upcomingCount)',
+                    L10n.current.schedFilterUpcoming(upcomingCount),
                     Icons.schedule_outlined,
                     const Color(0xFF2563EB),
                   ),
                   (
                     'ENDED',
-                    'Đã kết thúc ($endedCount)',
+                    L10n.current.schedFilterEnded(endedCount),
                     Icons.check_circle_outline,
                     const Color(0xFF64748B),
                   ),
                   if (substituteCount > 0 || _scheduleDueFilter == 'SUBSTITUTE')
                     (
                       'SUBSTITUTE',
-                      'Kiểm tra thay ($substituteCount)',
+                      L10n.current.schedFilterSubstitute(substituteCount),
                       Icons.person_add_alt_1_outlined,
                       const Color(0xFFBE123C),
                     ),
                   if (reassignedCount > 0 || _scheduleDueFilter == 'REASSIGNED')
                     (
                       'REASSIGNED',
-                      'Đã chuyển KTV ($reassignedCount)',
+                      L10n.current.schedFilterReassigned(reassignedCount),
                       Icons.swap_horiz_rounded,
                       const Color(0xFFD97706),
                     ),
@@ -3675,7 +3675,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final newTechName =
         (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
             ? s['assignedTechnicianName'].toString().trim()
-            : (assignedId != null ? 'KTV #$assignedId' : 'KTV khác');
+            : (assignedId != null ? 'KTV #$assignedId' : L10n.current.schedOtherTechnician);
     final lifecycle = _droneScheduleLifecycle(s);
     final awaitingAdminReview = s['awaitingAdminReview'] == true;
     final pendingReportId = _asInt(s['pendingReportId']);
@@ -3696,16 +3696,16 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         !hasOpenPending &&
         (assignedId == null || assignedToMe);
     final (lifecycleLabel, lifecycleColor) = isReassigned
-        ? ('Đã phân công KTV khác', const Color(0xFFD97706))
+        ? (L10n.current.schedReassignedLabel, const Color(0xFFD97706))
         : isSubstitute
-            ? (substituteDone ? 'Đã kiểm tra thay' : 'Kiểm tra thay 1 lần',
+            ? (substituteDone ? L10n.current.schedSubstituteDone : L10n.current.schedSubstituteOnce,
                 const Color(0xFFBE123C))
         : substitutedAway
-            ? ('Kỳ này đã giao KTV khác', const Color(0xFFD97706))
+            ? (L10n.current.schedSubstitutedAway, const Color(0xFFD97706))
         : switch (lifecycle) {
-            'ONGOING' => ('Đang hiệu lực', const Color(0xFF059669)),
-            'ENDED' => ('Đã kết thúc', const Color(0xFF64748B)),
-            _ => ('Chưa bắt đầu', const Color(0xFF2563EB)),
+            'ONGOING' => (L10n.current.schedLifecycleOngoing, const Color(0xFF059669)),
+            'ENDED' => (L10n.current.schedLifecycleEnded, const Color(0xFF64748B)),
+            _ => (L10n.current.schedLifecycleUpcoming, const Color(0xFF2563EB)),
           };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -3797,22 +3797,22 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 if (endDate != null)
                   _MiniPill(
                     icon: Icons.event_busy_outlined,
-                    text: 'Kết thúc: $endDate',
+                    text: L10n.current.schedEndDate(endDate),
                     color: const Color(0xFF64748B),
                   ),
                 if (lastDone != null)
                   _MiniPill(
                     icon: Icons.history,
                     text: isReassigned
-                        ? 'Lần gần nhất bạn làm: $lastDone'
+                        ? L10n.current.schedLastDoneByYou(lastDone)
                         : substituteDone
-                            ? 'Bạn kiểm tra thay: $lastDone'
-                            : 'Lần gần nhất: $lastDone',
+                            ? L10n.current.schedSubstituteDoneAt(lastDone)
+                            : L10n.current.schedLastDone(lastDone),
                   ),
                 if (!isReassigned && awaitingAdminReview)
-                  const _MiniPill(
+                  _MiniPill(
                     icon: Icons.verified_user_outlined,
-                    text: 'Chờ QTV xác nhận',
+                    text: L10n.current.schedAwaitingAdminConfirm,
                     color: Color(0xFF059669),
                   ),
               ],
@@ -3822,7 +3822,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               OpsBanner(
                 tone: OpsBannerTone.warning,
                 icon: Icons.swap_horiz_rounded,
-                text: 'Đã phân công cho $newTechName · Bạn chỉ xem được lịch sử bạn đã làm',
+                text: L10n.current.schedReassignedTo(newTechName),
               ),
             ] else if (isSubstitute || substitutedAway) ...[
               ScheduleSubstitutionBanner(schedule: s),
@@ -3849,12 +3849,12 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     size: 16,
                   ),
                   label: Text(
-                    isReassigned ? 'Xem lịch sử' : context.l10n.commonDetails,
+                    isReassigned ? L10n.current.schedViewHistory : context.l10n.commonDetails,
                   ),
                 ),
                 if (isReassigned)
-                  const Text(
-                    'Đã chuyển KTV',
+                  Text(
+                    L10n.current.schedReassignedBadge,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -3878,7 +3878,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   ElevatedButton.icon(
                     onPressed: () => _openDroneReportById(pendingReportId),
                     icon: const Icon(Icons.assignment_turned_in_outlined, size: 16),
-                    label: Text('Xử lý phiếu RPT-$pendingReportId'),
+                    label: Text(L10n.current.schedHandleReport(pendingReportId)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFEA580C),
                       foregroundColor: Colors.white,
@@ -3890,14 +3890,14 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 else
                   Text(
                     substitutedAway
-                        ? 'KTV khác làm kỳ này'
+                        ? L10n.current.schedOtherTechThisPeriod
                         : substituteDone && !awaitingAdminReview
-                        ? 'Đã kiểm tra thay'
+                        ? L10n.current.schedSubstituteDone
                         : awaitingAdminReview
-                        ? 'Chờ QTV ghi nhận'
+                        ? L10n.current.schedAwaitingAdminRecord
                         : lifecycle == 'ENDED'
-                            ? 'Đã kết thúc'
-                            : 'Chưa đến hạn',
+                            ? L10n.current.schedLifecycleEnded
+                            : L10n.current.schedNotDue,
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,

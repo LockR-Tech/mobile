@@ -16034,4 +16034,291 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get processView => 'Xem quy trình xử lý';
+
+  @override
+  String schedFilterAll(Object count) {
+    return 'Tất cả ($count)';
+  }
+
+  @override
+  String schedFilterOngoing(Object count) {
+    return 'Đang hiệu lực ($count)';
+  }
+
+  @override
+  String schedFilterUpcoming(Object count) {
+    return 'Chưa bắt đầu ($count)';
+  }
+
+  @override
+  String schedFilterEnded(Object count) {
+    return 'Đã kết thúc ($count)';
+  }
+
+  @override
+  String schedFilterSubstitute(Object count) {
+    return 'Kiểm tra thay ($count)';
+  }
+
+  @override
+  String schedFilterReassigned(Object count) {
+    return 'Đã chuyển KTV ($count)';
+  }
+
+  @override
+  String get schedOtherTechnician => 'KTV khác';
+
+  @override
+  String get schedReassignedLabel => 'Đã phân công KTV khác';
+
+  @override
+  String get schedSubstituteDone => 'Đã kiểm tra thay';
+
+  @override
+  String get schedSubstituteOnce => 'Kiểm tra thay 1 lần';
+
+  @override
+  String get schedSubstitutedAway => 'Kỳ này đã giao KTV khác';
+
+  @override
+  String get schedLifecycleOngoing => 'Đang hiệu lực';
+
+  @override
+  String get schedLifecycleEnded => 'Đã kết thúc';
+
+  @override
+  String get schedLifecycleUpcoming => 'Chưa bắt đầu';
+
+  @override
+  String schedEndDate(Object date) {
+    return 'Kết thúc: $date';
+  }
+
+  @override
+  String schedLastDoneByYou(Object date) {
+    return 'Lần gần nhất bạn làm: $date';
+  }
+
+  @override
+  String schedLastInspectedByYou(Object date) {
+    return 'Lần gần nhất bạn kiểm tra: $date';
+  }
+
+  @override
+  String schedSubstituteDoneAt(Object date) {
+    return 'Bạn kiểm tra thay: $date';
+  }
+
+  @override
+  String schedLastDone(Object date) {
+    return 'Lần gần nhất: $date';
+  }
+
+  @override
+  String get schedAwaitingAdminConfirm => 'Chờ QTV xác nhận';
+
+  @override
+  String schedReassignedTo(Object name) {
+    return 'Đã phân công cho $name · Bạn chỉ xem được lịch sử bạn đã làm';
+  }
+
+  @override
+  String get schedViewHistory => 'Xem lịch sử';
+
+  @override
+  String get schedReassignedBadge => 'Đã chuyển KTV';
+
+  @override
+  String schedHandleReport(Object id) {
+    return 'Xử lý phiếu RPT-$id';
+  }
+
+  @override
+  String get schedOtherTechThisPeriod => 'KTV khác làm kỳ này';
+
+  @override
+  String get schedAwaitingAdminRecord => 'Chờ QTV ghi nhận';
+
+  @override
+  String get schedNotDue => 'Chưa đến hạn';
+
+  @override
+  String schedDueSchedules(Object count) {
+    return 'Lịch bảo trì định kỳ đến hạn ($count)';
+  }
+
+  @override
+  String schedLockerNumber(Object id) {
+    return 'Tủ #$id';
+  }
+
+  @override
+  String schedAssignedToYou(Object count) {
+    return 'Lịch được phân công cho bạn ($count)';
+  }
+
+  @override
+  String schedAllKiosks(Object count) {
+    return 'Tất cả tủ Kiosk ($count)';
+  }
+
+  @override
+  String get schedEmptyOngoing => 'Không có lịch nào đang hiệu lực';
+
+  @override
+  String get schedEmptyUpcoming => 'Không có lịch nào chưa bắt đầu';
+
+  @override
+  String get schedEmptyEnded => 'Chưa có lịch nào đã kết thúc';
+
+  @override
+  String get schedEmptyReassigned =>
+      'Không có lịch nào đã chuyển sang KTV khác';
+
+  @override
+  String get schedEmptySubstitute => 'Không có kỳ nào được giao kiểm tra thay';
+
+  @override
+  String schedAssignedToOther(Object name) {
+    return 'Lịch đã được phân công cho KTV khác ($name)';
+  }
+
+  @override
+  String schedPeriodGivenTo(Object name) {
+    return 'Kỳ quá hạn này đã được Admin giao cho $name';
+  }
+
+  @override
+  String schedSubstituteDoneNext(Object name) {
+    return 'Bạn đã kiểm tra thay kỳ được giao — các kỳ sau do $name phụ trách';
+  }
+
+  @override
+  String get schedAssignedToOtherTitle => 'Lịch đã được phân công cho KTV khác';
+
+  @override
+  String schedPlanOwnedBy(Object name) {
+    return 'Kế hoạch này hiện do $name phụ trách. Bạn chỉ xem được lịch sử các lần kiểm tra do chính bạn đã thực hiện trước đây.';
+  }
+
+  @override
+  String get schedAwaitingAdmin => 'Chờ quản trị viên ghi nhận';
+
+  @override
+  String get schedStartDateLabel => 'Ngày bắt đầu:';
+
+  @override
+  String get schedEndDateLabel => 'Ngày kết thúc:';
+
+  @override
+  String get schedPeriodDueLabel => 'Hạn kỳ kiểm tra:';
+
+  @override
+  String get schedNoRepeat => 'Không lặp thêm';
+
+  @override
+  String schedAssignedToName(Object name) {
+    return 'Đã phân công cho: $name';
+  }
+
+  @override
+  String get schedYourLastInspectionLabel => 'Lần kiểm tra gần nhất của bạn:';
+
+  @override
+  String get schedLastInspectionLabel => 'Lần gần nhất:';
+
+  @override
+  String schedYourHistoryCount(Object count) {
+    return 'Lịch sử bạn đã kiểm tra ($count lần)';
+  }
+
+  @override
+  String get schedYourHistory => 'Lịch sử bạn đã kiểm tra';
+
+  @override
+  String schedTimes(Object count) {
+    return '$count lần';
+  }
+
+  @override
+  String schedAssignedOnlyYourHistory(Object name) {
+    return 'Đã phân công cho $name — chỉ xem lịch sử của bạn';
+  }
+
+  @override
+  String get schedRecordedAwaitingAdmin =>
+      'Đã ghi nhận kiểm tra — Chờ quản trị viên xác nhận';
+
+  @override
+  String get schedPlanEnded => 'Kế hoạch kiểm tra đã kết thúc';
+
+  @override
+  String schedNotDueUntil(Object date) {
+    return 'Chưa đến hạn kiểm tra ($date)';
+  }
+
+  @override
+  String schedLatestRound(Object n) {
+    return 'Lần gần nhất (#$n)';
+  }
+
+  @override
+  String schedRound(Object n) {
+    return 'Lần #$n';
+  }
+
+  @override
+  String get schedSubstituteTechnician => 'KTV thay thế';
+
+  @override
+  String get schedRelatedTicketResolved =>
+      'Đã xử lý xong phiếu sự cố liên quan';
+
+  @override
+  String schedRemediatedAt(Object time) {
+    return 'Thời điểm khắc phục: $time';
+  }
+
+  @override
+  String schedReasonText(Object reason) {
+    return 'Lý do: $reason';
+  }
+
+  @override
+  String schedReportResolved(Object id) {
+    return 'Phiếu sự cố RPT-$id (Đã xử lý)';
+  }
+
+  @override
+  String schedViewReport(Object id) {
+    return 'Xem phiếu sự cố RPT-$id';
+  }
+
+  @override
+  String schedResolveBeforeReview(Object id) {
+    return 'Cần xử lý xong phiếu sự cố RPT-$id trước khi quản trị viên ghi nhận kết quả cuối cùng.';
+  }
+
+  @override
+  String get schedNotRecordedByAdmin =>
+      'Kết quả chưa được ghi nhận từ quản trị viên.';
+
+  @override
+  String get schedAdministrator => 'Quản trị viên';
+
+  @override
+  String get schedReviewedByAdmin => 'Quản trị viên đã nghiệm thu';
+
+  @override
+  String schedConfirmedBy(Object name, Object time) {
+    return 'Người xác nhận: $name · $time';
+  }
+
+  @override
+  String schedAdminNote(Object note) {
+    return 'Nhận xét QTV: \"$note\"';
+  }
+
+  @override
+  String get schedAdminPhotos => 'Ảnh quản trị viên nghiệm thu';
 }

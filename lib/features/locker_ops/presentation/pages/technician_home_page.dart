@@ -4508,7 +4508,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           // 2. Lịch bảo trì định kỳ đến hạn cần làm của KTV
           if (myDueSchedules.isNotEmpty) ...[
             OpsSectionLabel(
-              'Lịch bảo trì định kỳ đến hạn (${myDueSchedules.length})',
+              L10n.current.schedDueSchedules(myDueSchedules.length),
               icon: Icons.event_repeat_rounded,
             ),
             for (final s in myDueSchedules) _scheduleCard(s, due: s['due'] == true),
@@ -4559,7 +4559,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
       final code = '${s['lockerCode'] ?? ''}'.trim();
       final label = name.isNotEmpty
           ? (code.isNotEmpty ? '$name · $code' : name)
-          : (code.isNotEmpty ? code : 'Tủ #$key');
+          : (code.isNotEmpty ? code : L10n.current.schedLockerNumber(key));
       lockerFilterOptions.putIfAbsent(key, () => label);
       lockerFilterCounts[key] = (lockerFilterCounts[key] ?? 0) + 1;
     }
@@ -4651,7 +4651,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     const Icon(Icons.person_outline, size: 14, color: opsPrimary),
                     const SizedBox(width: 6),
                     Text(
-                      'Lịch được phân công cho bạn (${deviceScopedAll.length})',
+                      L10n.current.schedAssignedToYou(deviceScopedAll.length),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -4687,7 +4687,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       items: [
                         DropdownMenuItem(
                           value: 'ALL',
-                          child: Text('Tất cả tủ Kiosk (${myKioskList.length})'),
+                          child: Text(L10n.current.schedAllKiosks(myKioskList.length)),
                         ),
                         for (final entry in lockerFilterOptions.entries)
                           DropdownMenuItem(
@@ -4719,13 +4719,13 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             child: Row(
               children: [
                 _buildScheduleChip(
-                  label: 'Tất cả (${deviceScopedAll.length})',
+                  label: L10n.current.schedFilterAll(deviceScopedAll.length),
                   selected: _scheduleFilter == 'ALL',
                   onTap: () => setState(() => _scheduleFilter = 'ALL'),
                 ),
                 const SizedBox(width: 8),
                 _buildScheduleChip(
-                  label: 'Đang hiệu lực (${ongoingList.length})',
+                  label: L10n.current.schedFilterOngoing(ongoingList.length),
                   selected: _scheduleFilter == 'ONGOING',
                   icon: Icons.verified_outlined,
                   activeColor: const Color(0xFF059669),
@@ -4733,7 +4733,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                 ),
                 const SizedBox(width: 8),
                 _buildScheduleChip(
-                  label: 'Chưa bắt đầu (${upcomingList.length})',
+                  label: L10n.current.schedFilterUpcoming(upcomingList.length),
                   selected: _scheduleFilter == 'UPCOMING',
                   icon: Icons.schedule_outlined,
                   activeColor: const Color(0xFF2563EB),
@@ -4741,7 +4741,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                 ),
                 const SizedBox(width: 8),
                 _buildScheduleChip(
-                  label: 'Đã kết thúc (${endedList.length})',
+                  label: L10n.current.schedFilterEnded(endedList.length),
                   selected: _scheduleFilter == 'ENDED',
                   icon: Icons.check_circle_outline,
                   activeColor: const Color(0xFF64748B),
@@ -4750,7 +4750,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                 if (substituteList.isNotEmpty || _scheduleFilter == 'SUBSTITUTE') ...[
                   const SizedBox(width: 8),
                   _buildScheduleChip(
-                    label: 'Kiểm tra thay (${substituteList.length})',
+                    label: L10n.current.schedFilterSubstitute(substituteList.length),
                     selected: _scheduleFilter == 'SUBSTITUTE',
                     icon: Icons.person_add_alt_1_outlined,
                     activeColor: const Color(0xFFBE123C),
@@ -4760,7 +4760,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                 if (reassignedList.isNotEmpty || _scheduleFilter == 'REASSIGNED') ...[
                   const SizedBox(width: 8),
                   _buildScheduleChip(
-                    label: 'Đã chuyển KTV (${reassignedList.length})',
+                    label: L10n.current.schedFilterReassigned(reassignedList.length),
                     selected: _scheduleFilter == 'REASSIGNED',
                     icon: Icons.swap_horiz_rounded,
                     activeColor: const Color(0xFFD97706),
@@ -4776,15 +4776,15 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             OpsEmptyState(
               icon: Icons.event_available_outlined,
               title: _scheduleFilter == 'ONGOING'
-                  ? 'Không có lịch nào đang hiệu lực'
+                  ? L10n.current.schedEmptyOngoing
                   : _scheduleFilter == 'UPCOMING'
-                      ? 'Không có lịch nào chưa bắt đầu'
+                      ? L10n.current.schedEmptyUpcoming
                       : _scheduleFilter == 'ENDED'
-                          ? 'Chưa có lịch nào đã kết thúc'
+                          ? L10n.current.schedEmptyEnded
                           : _scheduleFilter == 'REASSIGNED'
-                              ? 'Không có lịch nào đã chuyển sang KTV khác'
+                              ? L10n.current.schedEmptyReassigned
                               : _scheduleFilter == 'SUBSTITUTE'
-                                  ? 'Không có kỳ nào được giao kiểm tra thay'
+                                  ? L10n.current.schedEmptySubstitute
                                   : context.l10n.techHomeNoAssignedSchedules,
               subtitle: context.l10n.techHomeNoAssignedSchedulesHint,
             )
@@ -4938,7 +4938,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     final newTechName =
         (s['assignedTechnicianName']?.toString().trim().isNotEmpty == true)
             ? s['assignedTechnicianName'].toString().trim()
-            : (assignedId != null ? 'KTV #$assignedId' : 'KTV khác');
+            : (assignedId != null ? 'KTV #$assignedId' : L10n.current.schedOtherTechnician);
     final lastDone = _fmtDate(s['lastDoneAt']);
     final isRecent = !isReassigned && isRecentSchedule(s);
     final canInspect = !isReassigned &&
@@ -4951,20 +4951,20 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         !hasOpenPending &&
         (assignedId == null || assignedToMe);
     final (lifecycleLabel, lifecycleBg, lifecycleFg, lifecycleBorder) = isReassigned
-        ? ('Đã phân công KTV khác', const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D))
+        ? (L10n.current.schedReassignedLabel, const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D))
         : isSubstitute
             ? (
-                substituteDone ? 'Đã kiểm tra thay' : 'Kiểm tra thay 1 lần',
+                substituteDone ? L10n.current.schedSubstituteDone : L10n.current.schedSubstituteOnce,
                 const Color(0xFFFFF1F2),
                 const Color(0xFFBE123C),
                 const Color(0xFFFECDD3),
               )
         : substitutedAway
-            ? ('Kỳ này đã giao KTV khác', const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D))
+            ? (L10n.current.schedSubstitutedAway, const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D))
         : switch (lifecycle) {
-            'ONGOING' => ('Đang hiệu lực', const Color(0xFFECFDF5), const Color(0xFF047857), const Color(0xFFA7F3D0)),
-            'ENDED' => ('Đã kết thúc', const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
-            _ => ('Chưa bắt đầu', const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
+            'ONGOING' => (L10n.current.schedLifecycleOngoing, const Color(0xFFECFDF5), const Color(0xFF047857), const Color(0xFFA7F3D0)),
+            'ENDED' => (L10n.current.schedLifecycleEnded, const Color(0xFFF1F5F9), const Color(0xFF475569), const Color(0xFFCBD5E1)),
+            _ => (L10n.current.schedLifecycleUpcoming, const Color(0xFFEFF6FF), const Color(0xFF1D4ED8), const Color(0xFFBFDBFE)),
           };
 
     return Padding(
@@ -5091,14 +5091,14 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       _MiniPill(
                         icon: Icons.history,
                         text: substituteDone
-                            ? 'Bạn kiểm tra thay: $lastDone'
-                            : 'Lần gần nhất bạn kiểm tra: $lastDone',
+                            ? L10n.current.schedSubstituteDoneAt(lastDone)
+                            : L10n.current.schedLastInspectedByYou(lastDone),
                         color: const Color(0xFF475569),
                       ),
                     if (endDate != null)
                       _MiniPill(
                         icon: Icons.event_busy_outlined,
-                        text: 'Kết thúc: $endDate',
+                        text: L10n.current.schedEndDate(endDate),
                         color: const Color(0xFF64748B),
                       ),
                     if (!isReassigned && !substituteDone && lifecycle != 'ENDED' && rem.$1.isNotEmpty)
@@ -5115,9 +5115,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       color: const Color(0xFF475569),
                     ),
                     if (!isReassigned && awaitingAdminReview)
-                      const _MiniPill(
+                      _MiniPill(
                         icon: Icons.verified_user_outlined,
-                        text: 'Chờ QTV xác nhận',
+                        text: L10n.current.schedAwaitingAdminConfirm,
                         color: Color(0xFF059669),
                       ),
                   ],
@@ -5139,7 +5139,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         const SizedBox(width: 7),
                         Expanded(
                           child: Text(
-                            'Đã phân công cho $newTechName · Bạn chỉ xem được lịch sử bạn đã làm',
+                            L10n.current.schedReassignedTo(newTechName),
                             style: const TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w600,
@@ -5197,7 +5197,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     _tourIf(tourFirst, (w) => TourAnchor('tech-routine-first-details', child: w), OutlinedButton.icon(
                       onPressed: () => _showScheduleDetailModal(s),
                       icon: Icon(isReassigned ? Icons.history : Icons.info_outline, size: 14),
-                      label: Text(isReassigned ? 'Xem lịch sử' : context.l10n.commonDetails),
+                      label: Text(isReassigned ? L10n.current.schedViewHistory : context.l10n.commonDetails),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF475569),
                         side: const BorderSide(color: Color(0xFFCBD5E1)),
@@ -5211,8 +5211,8 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     )),
                     const Spacer(),
                     if (isReassigned)
-                      const Text(
-                        'Đã chuyển KTV',
+                      Text(
+                        L10n.current.schedReassignedBadge,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -5259,14 +5259,14 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         (w) => TourAnchor('tech-routine-first-inspect', child: w),
                         Text(
                           substitutedAway
-                              ? 'KTV khác làm kỳ này'
+                              ? L10n.current.schedOtherTechThisPeriod
                               : substituteDone && !awaitingAdminReview
-                                  ? 'Đã kiểm tra thay'
+                                  ? L10n.current.schedSubstituteDone
                                   : awaitingAdminReview
-                                      ? 'Chờ QTV ghi nhận'
+                                      ? L10n.current.schedAwaitingAdminRecord
                                       : lifecycle == 'ENDED'
-                                          ? 'Đã kết thúc'
-                                          : 'Chưa đến hạn',
+                                          ? L10n.current.schedLifecycleEnded
+                                          : L10n.current.schedNotDue,
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

@@ -293,17 +293,17 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
             ? s['assignedTechnicianName'].toString().trim()
             : (assignedId != null
                 ? context.l10n.urdTechId(assignedId)
-                : 'KTV khác');
+                : L10n.current.schedOtherTechnician);
     final substituteName =
         (s['substituteTechnicianName']?.toString().trim().isNotEmpty == true)
             ? s['substituteTechnicianName'].toString().trim()
-            : 'KTV khác';
+            : L10n.current.schedOtherTechnician;
     final blockedReason = isReassignedAway
-        ? 'Lịch đã được phân công cho KTV khác ($assignedDisplayName)'
+        ? L10n.current.schedAssignedToOther(assignedDisplayName)
         : substitutedAway
-            ? 'Kỳ quá hạn này đã được Admin giao cho $substituteName'
+            ? L10n.current.schedPeriodGivenTo(substituteName)
         : substituteDone
-            ? 'Bạn đã kiểm tra thay kỳ được giao — các kỳ sau do $assignedDisplayName phụ trách'
+            ? L10n.current.schedSubstituteDoneNext(assignedDisplayName)
         : hasOpenPendingReport
             ? context.l10n.techUiPrevFailedFinishTicket(pendingReportId)
             : assignedId != null && !assignedToMe && !isSubstitute
@@ -514,8 +514,8 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Lịch đã được phân công cho KTV khác',
+                                Text(
+                                  L10n.current.schedAssignedToOtherTitle,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
@@ -524,7 +524,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Kế hoạch này hiện do $assignedDisplayName phụ trách. Bạn chỉ xem được lịch sử các lần kiểm tra do chính bạn đã thực hiện trước đây.',
+                                  L10n.current.schedPlanOwnedBy(assignedDisplayName),
                                   style: const TextStyle(
                                     fontSize: 11.5,
                                     color: Color(0xFFB45309),
@@ -555,7 +555,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                       if (isReassignedAway)
                         _buildMiniPill(
                           icon: Icons.swap_horiz_rounded,
-                          text: 'Đã phân công KTV khác',
+                          text: L10n.current.schedReassignedLabel,
                           color: const Color(0xFFD97706),
                         )
                       else ...[
@@ -566,10 +566,10 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                                   ? Icons.verified_outlined
                                   : Icons.schedule_outlined,
                           text: lifecycleStatus == 'ENDED'
-                              ? 'Đã kết thúc'
+                              ? L10n.current.schedLifecycleEnded
                               : lifecycleStatus == 'ONGOING'
-                                  ? 'Đang hiệu lực'
-                                  : 'Chưa bắt đầu',
+                                  ? L10n.current.schedLifecycleOngoing
+                                  : L10n.current.schedLifecycleUpcoming,
                           color: lifecycleStatus == 'ENDED'
                               ? const Color(0xFF64748B)
                               : lifecycleStatus == 'ONGOING'
@@ -587,7 +587,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                         if (awaitingAdminReview)
                           _buildMiniPill(
                             icon: Icons.hourglass_bottom_rounded,
-                            text: 'Chờ quản trị viên ghi nhận',
+                            text: L10n.current.schedAwaitingAdmin,
                             color: const Color(0xFF059669),
                           ),
                       ],
@@ -639,7 +639,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                                     color: opsPrimary,
                                   ),
                                   label: Text(
-                                    'Chỉ đường',
+                                    L10n.current.commonDirections,
                                     style: const TextStyle(
                                       fontSize: 11.5,
                                       color: opsPrimary,
@@ -720,14 +720,14 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                           children: [
                             _buildDetailRow(
                               icon: Icons.event_available_outlined,
-                              label: 'Ngày bắt đầu:',
+                              label: L10n.current.schedStartDateLabel,
                               value: _formatDateOnly(s['startDate'] ?? s['nextDueAt']),
                             ),
                             if (s['endDate'] != null) ...[
                               const SizedBox(height: 7),
                               _buildDetailRow(
                                 icon: Icons.event_busy_outlined,
-                                label: 'Ngày kết thúc:',
+                                label: L10n.current.schedEndDateLabel,
                                 value: _formatDateOnly(s['endDate']),
                               ),
                             ],
@@ -735,9 +735,9 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                               const SizedBox(height: 7),
                               _buildDetailRow(
                                 icon: Icons.event,
-                                label: 'Hạn kỳ kiểm tra:',
+                                label: L10n.current.schedPeriodDueLabel,
                                 value: lifecycleStatus == 'ENDED'
-                                    ? 'Không lặp thêm'
+                                    ? L10n.current.schedNoRepeat
                                     : _formatDateOnly(s['nextDueAt']),
                                 highlightColor: lifecycleStatus == 'ENDED'
                                     ? opsMutedText
@@ -768,7 +768,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                               icon: Icons.engineering_outlined,
                               label: context.l10n.techUiTechnicianLabel,
                               value: isReassignedAway
-                                  ? 'Đã phân công cho: $assignedDisplayName'
+                                  ? L10n.current.schedAssignedToName(assignedDisplayName)
                                   : assignedId == null
                                       ? context.l10n.techUiUnassignedWaiting
                                       : assignedToMe
@@ -784,8 +784,8 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                             _buildDetailRow(
                               icon: Icons.history,
                               label: isReassignedAway
-                                  ? 'Lần kiểm tra gần nhất của bạn:'
-                                  : 'Lần gần nhất:',
+                                  ? L10n.current.schedYourLastInspectionLabel
+                                  : L10n.current.schedLastInspectionLabel,
                               value:
                                   lastDone ?? context.l10n.techUiNoInspectionHistory,
                             ),
@@ -963,10 +963,10 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                               child: Text(
                                 isReassignedAway
                                     ? (_logs.length > 1
-                                        ? 'Lịch sử bạn đã kiểm tra (${_logs.length} lần)'
-                                        : 'Lịch sử bạn đã kiểm tra')
+                                        ? L10n.current.schedYourHistoryCount(_logs.length)
+                                        : L10n.current.schedYourHistory)
                                     : (_logs.length > 1
-                                        ? '${context.l10n.techUiPrevResultLabel} (${_logs.length} lần)'
+                                        ? '${context.l10n.techUiPrevResultLabel} (${L10n.current.schedTimes(_logs.length)})'
                                         : context.l10n.techUiPrevResultLabel),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -1108,7 +1108,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Đã phân công cho $assignedDisplayName — chỉ xem lịch sử của bạn',
+                              L10n.current.schedAssignedOnlyYourHistory(assignedDisplayName),
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -1202,10 +1202,10 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                           Flexible(
                             child: Text(
                               awaitingAdminReview
-                                  ? 'Đã ghi nhận kiểm tra — Chờ quản trị viên xác nhận'
+                                  ? L10n.current.schedRecordedAwaitingAdmin
                                   : lifecycleStatus == 'ENDED'
-                                      ? 'Kế hoạch kiểm tra đã kết thúc'
-                                      : blockedReason ?? 'Chưa đến hạn kiểm tra (${_formatDateOnly(s['nextDueAt'])})',
+                                      ? L10n.current.schedPlanEnded
+                                      : blockedReason ?? L10n.current.schedNotDueUntil(_formatDateOnly(s['nextDueAt'])),
                               style: const TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -1268,7 +1268,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    index == 0 ? 'Lần gần nhất (#$total)' : 'Lần #${total - index}',
+                    index == 0 ? L10n.current.schedLatestRound(total) : L10n.current.schedRound(total - index),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -1323,8 +1323,8 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: const Color(0xFFFECDD3)),
                   ),
-                  child: const Text(
-                    'KTV thay thế',
+                  child: Text(
+                    L10n.current.schedSubstituteTechnician,
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -1356,9 +1356,9 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                       color: Color(0xFF059669),
                     ),
                     const SizedBox(width: 6),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Đã xử lý xong phiếu sự cố liên quan',
+                        L10n.current.schedRelatedTicketResolved,
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -1371,7 +1371,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                 if (remediatedAt != null) ...[
                   const SizedBox(height: 2),
                   Text(
-                    'Thời điểm khắc phục: ${_formatDateTime(remediatedAt)}',
+                    L10n.current.schedRemediatedAt(_formatDateTime(remediatedAt)),
                     style: const TextStyle(
                       fontSize: 10.5,
                       color: Color(0xFF047857),
@@ -1380,7 +1380,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                 ],
                 const SizedBox(height: 4),
                 Text(
-                  'Lý do: $remediationReason',
+                  L10n.current.schedReasonText(remediationReason),
                   style: const TextStyle(
                     fontSize: 11.5,
                     color: Color(0xFF065F46),
@@ -1609,8 +1609,8 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                                   const SizedBox(width: 5),
                                   Text(
                                     isReportClosed
-                                        ? 'Phiếu sự cố RPT-$repId (Đã xử lý)'
-                                        : 'Xem phiếu sự cố RPT-$repId',
+                                        ? L10n.current.schedReportResolved(repId)
+                                        : L10n.current.schedViewReport(repId),
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
@@ -1741,8 +1741,8 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                 Expanded(
                   child: Text(
                     repId != null && !isReportClosed
-                        ? 'Cần xử lý xong phiếu sự cố RPT-$repId trước khi quản trị viên ghi nhận kết quả cuối cùng.'
-                        : 'Kết quả chưa được ghi nhận từ quản trị viên.',
+                        ? L10n.current.schedResolveBeforeReview(repId)
+                        : L10n.current.schedNotRecordedByAdmin,
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -1757,7 +1757,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
           Builder(
             builder: (_) {
               final adminName =
-                  (log['adminReviewerName'] ?? 'Quản trị viên').toString();
+                  (log['adminReviewerName'] ?? L10n.current.schedAdministrator).toString();
               final adminNote = (log['adminNote'] ?? '').toString().trim();
               final adminPhotos = log['adminPhotoUrls'] is List
                   ? (log['adminPhotoUrls'] as List)
@@ -1775,7 +1775,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(
                           Icons.verified_user_outlined,
@@ -1785,7 +1785,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                         SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Quản trị viên đã nghiệm thu',
+                            L10n.current.schedReviewedByAdmin,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 12.5,
@@ -1797,7 +1797,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Người xác nhận: $adminName · ${_formatDateTime(adminReviewedAt)}',
+                      L10n.current.schedConfirmedBy(adminName, _formatDateTime(adminReviewedAt)),
                       style: const TextStyle(
                         fontSize: 11,
                         color: opsMutedText,
@@ -1853,7 +1853,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     if (adminNote.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        'Nhận xét QTV: "$adminNote"',
+                        L10n.current.schedAdminNote(adminNote),
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontStyle: FontStyle.italic,
@@ -1874,7 +1874,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                               ),
                             )
                             .toList(),
-                        viewerTitle: 'Ảnh quản trị viên nghiệm thu',
+                        viewerTitle: L10n.current.schedAdminPhotos,
                       ),
                     ],
                   ],
@@ -1923,8 +1923,8 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                   const SizedBox(width: 6),
                   Text(
                     isReportClosed
-                        ? 'Phiếu sự cố RPT-$repId (Đã xử lý)'
-                        : 'Xem phiếu sự cố RPT-$repId',
+                        ? L10n.current.schedReportResolved(repId)
+                        : L10n.current.schedViewReport(repId),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,

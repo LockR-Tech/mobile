@@ -27228,6 +27228,432 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xem quy trình xử lý'**
   String get processView;
+
+  /// No description provided for @schedFilterAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả ({count})'**
+  String schedFilterAll(Object count);
+
+  /// No description provided for @schedFilterOngoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hiệu lực ({count})'**
+  String schedFilterOngoing(Object count);
+
+  /// No description provided for @schedFilterUpcoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa bắt đầu ({count})'**
+  String schedFilterUpcoming(Object count);
+
+  /// No description provided for @schedFilterEnded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kết thúc ({count})'**
+  String schedFilterEnded(Object count);
+
+  /// No description provided for @schedFilterSubstitute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra thay ({count})'**
+  String schedFilterSubstitute(Object count);
+
+  /// No description provided for @schedFilterReassigned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chuyển KTV ({count})'**
+  String schedFilterReassigned(Object count);
+
+  /// No description provided for @schedOtherTechnician.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV khác'**
+  String get schedOtherTechnician;
+
+  /// No description provided for @schedReassignedLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã phân công KTV khác'**
+  String get schedReassignedLabel;
+
+  /// No description provided for @schedSubstituteDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kiểm tra thay'**
+  String get schedSubstituteDone;
+
+  /// No description provided for @schedSubstituteOnce.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra thay 1 lần'**
+  String get schedSubstituteOnce;
+
+  /// No description provided for @schedSubstitutedAway.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỳ này đã giao KTV khác'**
+  String get schedSubstitutedAway;
+
+  /// No description provided for @schedLifecycleOngoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hiệu lực'**
+  String get schedLifecycleOngoing;
+
+  /// No description provided for @schedLifecycleEnded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kết thúc'**
+  String get schedLifecycleEnded;
+
+  /// No description provided for @schedLifecycleUpcoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa bắt đầu'**
+  String get schedLifecycleUpcoming;
+
+  /// No description provided for @schedEndDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc: {date}'**
+  String schedEndDate(Object date);
+
+  /// No description provided for @schedLastDoneByYou.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần gần nhất bạn làm: {date}'**
+  String schedLastDoneByYou(Object date);
+
+  /// No description provided for @schedLastInspectedByYou.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần gần nhất bạn kiểm tra: {date}'**
+  String schedLastInspectedByYou(Object date);
+
+  /// No description provided for @schedSubstituteDoneAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn kiểm tra thay: {date}'**
+  String schedSubstituteDoneAt(Object date);
+
+  /// No description provided for @schedLastDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần gần nhất: {date}'**
+  String schedLastDone(Object date);
+
+  /// No description provided for @schedAwaitingAdminConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ QTV xác nhận'**
+  String get schedAwaitingAdminConfirm;
+
+  /// No description provided for @schedReassignedTo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã phân công cho {name} · Bạn chỉ xem được lịch sử bạn đã làm'**
+  String schedReassignedTo(Object name);
+
+  /// No description provided for @schedViewHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem lịch sử'**
+  String get schedViewHistory;
+
+  /// No description provided for @schedReassignedBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã chuyển KTV'**
+  String get schedReassignedBadge;
+
+  /// No description provided for @schedHandleReport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xử lý phiếu RPT-{id}'**
+  String schedHandleReport(Object id);
+
+  /// No description provided for @schedOtherTechThisPeriod.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV khác làm kỳ này'**
+  String get schedOtherTechThisPeriod;
+
+  /// No description provided for @schedAwaitingAdminRecord.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ QTV ghi nhận'**
+  String get schedAwaitingAdminRecord;
+
+  /// No description provided for @schedNotDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đến hạn'**
+  String get schedNotDue;
+
+  /// No description provided for @schedDueSchedules.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch bảo trì định kỳ đến hạn ({count})'**
+  String schedDueSchedules(Object count);
+
+  /// No description provided for @schedLockerNumber.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tủ #{id}'**
+  String schedLockerNumber(Object id);
+
+  /// No description provided for @schedAssignedToYou.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch được phân công cho bạn ({count})'**
+  String schedAssignedToYou(Object count);
+
+  /// No description provided for @schedAllKiosks.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tất cả tủ Kiosk ({count})'**
+  String schedAllKiosks(Object count);
+
+  /// No description provided for @schedEmptyOngoing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lịch nào đang hiệu lực'**
+  String get schedEmptyOngoing;
+
+  /// No description provided for @schedEmptyUpcoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lịch nào chưa bắt đầu'**
+  String get schedEmptyUpcoming;
+
+  /// No description provided for @schedEmptyEnded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có lịch nào đã kết thúc'**
+  String get schedEmptyEnded;
+
+  /// No description provided for @schedEmptyReassigned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có lịch nào đã chuyển sang KTV khác'**
+  String get schedEmptyReassigned;
+
+  /// No description provided for @schedEmptySubstitute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có kỳ nào được giao kiểm tra thay'**
+  String get schedEmptySubstitute;
+
+  /// No description provided for @schedAssignedToOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch đã được phân công cho KTV khác ({name})'**
+  String schedAssignedToOther(Object name);
+
+  /// No description provided for @schedPeriodGivenTo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỳ quá hạn này đã được Admin giao cho {name}'**
+  String schedPeriodGivenTo(Object name);
+
+  /// No description provided for @schedSubstituteDoneNext.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã kiểm tra thay kỳ được giao — các kỳ sau do {name} phụ trách'**
+  String schedSubstituteDoneNext(Object name);
+
+  /// No description provided for @schedAssignedToOtherTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch đã được phân công cho KTV khác'**
+  String get schedAssignedToOtherTitle;
+
+  /// No description provided for @schedPlanOwnedBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kế hoạch này hiện do {name} phụ trách. Bạn chỉ xem được lịch sử các lần kiểm tra do chính bạn đã thực hiện trước đây.'**
+  String schedPlanOwnedBy(Object name);
+
+  /// No description provided for @schedAwaitingAdmin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ quản trị viên ghi nhận'**
+  String get schedAwaitingAdmin;
+
+  /// No description provided for @schedStartDateLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày bắt đầu:'**
+  String get schedStartDateLabel;
+
+  /// No description provided for @schedEndDateLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày kết thúc:'**
+  String get schedEndDateLabel;
+
+  /// No description provided for @schedPeriodDueLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hạn kỳ kiểm tra:'**
+  String get schedPeriodDueLabel;
+
+  /// No description provided for @schedNoRepeat.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lặp thêm'**
+  String get schedNoRepeat;
+
+  /// No description provided for @schedAssignedToName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã phân công cho: {name}'**
+  String schedAssignedToName(Object name);
+
+  /// No description provided for @schedYourLastInspectionLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần kiểm tra gần nhất của bạn:'**
+  String get schedYourLastInspectionLabel;
+
+  /// No description provided for @schedLastInspectionLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần gần nhất:'**
+  String get schedLastInspectionLabel;
+
+  /// No description provided for @schedYourHistoryCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử bạn đã kiểm tra ({count} lần)'**
+  String schedYourHistoryCount(Object count);
+
+  /// No description provided for @schedYourHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử bạn đã kiểm tra'**
+  String get schedYourHistory;
+
+  /// No description provided for @schedTimes.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} lần'**
+  String schedTimes(Object count);
+
+  /// No description provided for @schedAssignedOnlyYourHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã phân công cho {name} — chỉ xem lịch sử của bạn'**
+  String schedAssignedOnlyYourHistory(Object name);
+
+  /// No description provided for @schedRecordedAwaitingAdmin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghi nhận kiểm tra — Chờ quản trị viên xác nhận'**
+  String get schedRecordedAwaitingAdmin;
+
+  /// No description provided for @schedPlanEnded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kế hoạch kiểm tra đã kết thúc'**
+  String get schedPlanEnded;
+
+  /// No description provided for @schedNotDueUntil.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đến hạn kiểm tra ({date})'**
+  String schedNotDueUntil(Object date);
+
+  /// No description provided for @schedLatestRound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần gần nhất (#{n})'**
+  String schedLatestRound(Object n);
+
+  /// No description provided for @schedRound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lần #{n}'**
+  String schedRound(Object n);
+
+  /// No description provided for @schedSubstituteTechnician.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV thay thế'**
+  String get schedSubstituteTechnician;
+
+  /// No description provided for @schedRelatedTicketResolved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xử lý xong phiếu sự cố liên quan'**
+  String get schedRelatedTicketResolved;
+
+  /// No description provided for @schedRemediatedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời điểm khắc phục: {time}'**
+  String schedRemediatedAt(Object time);
+
+  /// No description provided for @schedReasonText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do: {reason}'**
+  String schedReasonText(Object reason);
+
+  /// No description provided for @schedReportResolved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiếu sự cố RPT-{id} (Đã xử lý)'**
+  String schedReportResolved(Object id);
+
+  /// No description provided for @schedViewReport.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem phiếu sự cố RPT-{id}'**
+  String schedViewReport(Object id);
+
+  /// No description provided for @schedResolveBeforeReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần xử lý xong phiếu sự cố RPT-{id} trước khi quản trị viên ghi nhận kết quả cuối cùng.'**
+  String schedResolveBeforeReview(Object id);
+
+  /// No description provided for @schedNotRecordedByAdmin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả chưa được ghi nhận từ quản trị viên.'**
+  String get schedNotRecordedByAdmin;
+
+  /// No description provided for @schedAdministrator.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quản trị viên'**
+  String get schedAdministrator;
+
+  /// No description provided for @schedReviewedByAdmin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quản trị viên đã nghiệm thu'**
+  String get schedReviewedByAdmin;
+
+  /// No description provided for @schedConfirmedBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người xác nhận: {name} · {time}'**
+  String schedConfirmedBy(Object name, Object time);
+
+  /// No description provided for @schedAdminNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận xét QTV: \"{note}\"'**
+  String schedAdminNote(Object note);
+
+  /// No description provided for @schedAdminPhotos.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh quản trị viên nghiệm thu'**
+  String get schedAdminPhotos;
 }
 
 class _AppLocalizationsDelegate
