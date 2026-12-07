@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_labels.dart';
@@ -623,7 +624,7 @@ class _DroneOrderHistoryTabState extends State<DroneOrderHistoryTab>
                       ),
                       child: Icon(
                         isActive
-                            ? Icons.flight_takeoff_rounded
+                            ? LucideIcons.drone
                             : _isCompletedStatus(status)
                                 ? Icons.check_circle_outline_rounded
                                 : Icons.error_outline_rounded,
@@ -875,7 +876,7 @@ class _DroneOrderHistoryTabState extends State<DroneOrderHistoryTab>
                 label: isEn ? 'In progress' : 'Đang làm',
                 count: activeCount,
                 accent: const Color(0xFFD97706),
-                icon: Icons.flight_takeoff_rounded,
+                icon: LucideIcons.drone,
               ),
             ],
           ),
