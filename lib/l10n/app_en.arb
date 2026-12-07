@@ -2592,6 +2592,8 @@
   "fbComplaint": "Complaint",
   "fbEditRating": "Edit rating",
   "fbSentAt": "Sent at {time}",
+  "fbAdminReply": "Reply from Lock.R",
+  "fbRepliedAt": "Replied at {time}",
   "fbNotSupported": "The server doesn't support order ratings / complaints yet. Please try again later.",
   "btBoxOccupied": "Compartment {box} has items",
   "btBoxOccupiedBody": "This compartment holds an order's items. Only open it if you're assigned to inspect the locker, and close it right after testing.",

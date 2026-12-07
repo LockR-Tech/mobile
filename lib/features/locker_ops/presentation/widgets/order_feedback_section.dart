@@ -326,6 +326,7 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
     final rating = _rating;
     final stars = (rating?['rating'] as num?)?.toInt() ?? 0;
     final comment = rating?['comment']?.toString().trim();
+    final reply = rating?['adminReply']?.toString().trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -381,6 +382,8 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
                       comment,
                       style: const TextStyle(fontSize: 13, color: opsDark),
                     ),
+                  if (reply != null && reply.isNotEmpty)
+                    _AdminReply(text: reply, repliedAt: rating['repliedAt']),
                 ],
               ),
             )
@@ -472,6 +475,60 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
             ),
         ],
       ],
+    );
+  }
+}
+
+/// Câu trả lời của Lock.R cho đánh giá (admin gửi ở /admin/feedback) — khách xem lại
+/// ngay trong đơn, không chỉ qua thông báo.
+class _AdminReply extends StatelessWidget {
+  const _AdminReply({required this.text, this.repliedAt});
+
+  final String text;
+  final dynamic repliedAt;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('order-feedback-admin-reply'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.messageSquareReply, size: 15, color: opsPrimary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  context.l10n.fbAdminReply,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: opsPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(text, style: const TextStyle(fontSize: 13, color: opsDark)),
+          if (repliedAt != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.fbRepliedAt(fmtDateTime(repliedAt)),
+              style: const TextStyle(fontSize: 11.5, color: opsMutedText),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

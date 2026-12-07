@@ -9077,6 +9077,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get fbAdminReply => 'Reply from Lock.R';
+
+  @override
+  String fbRepliedAt(Object time) {
+    return 'Replied at $time';
+  }
+
+  @override
   String get fbNotSupported =>
       'The server doesn\'t support order ratings / complaints yet. Please try again later.';
 

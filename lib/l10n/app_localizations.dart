@@ -15548,6 +15548,18 @@ abstract class AppLocalizations {
   /// **'Gửi lúc {time}'**
   String fbSentAt(Object time);
 
+  /// No description provided for @fbAdminReply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phản hồi từ Lock.R'**
+  String get fbAdminReply;
+
+  /// No description provided for @fbRepliedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả lời lúc {time}'**
+  String fbRepliedAt(Object time);
+
   /// No description provided for @fbNotSupported.
   ///
   /// In vi, this message translates to:
