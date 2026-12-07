@@ -16244,4 +16244,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dtErrDroneNotYours =>
       'Only the technician who looks after this drone can see its flight history.';
+
+  @override
+  String get dtErrReportRoutedToOther =>
+      'This report is routed to another technician.';
+
+  @override
+  String get dtErrOffDutyClaim =>
+      'You are off shift. Go on shift before claiming a ticket.';
+
+  @override
+  String get dtRdSystemReporter => 'System';
+
+  @override
+  String get dtReportIncidentAction => 'Report drone incident';
+
+  @override
+  String get dtReportIncidentTitle => 'Report drone incident';
+
+  @override
+  String get dtReportIncidentIntro =>
+      'Open a new incident ticket with photos; the drone will move to Fault until resolved.';
+
+  @override
+  String get dtReportIncidentSelectDrone => 'Select drone';
+
+  @override
+  String get dtReportIncidentTitleLabel => 'Incident title';
+
+  @override
+  String get dtReportIncidentTitleHint =>
+      'e.g. Cracked propeller, altitude sensor fault...';
+
+  @override
+  String get dtReportIncidentDescLabel => 'Detailed description';
+
+  @override
+  String get dtReportIncidentDescHint => 'Describe symptoms and impact...';
+
+  @override
+  String get dtReportIncidentPhotosLabel => 'Evidence photos (optional)';
+
+  @override
+  String get dtReportIncidentNoDrone =>
+      'No eligible drone available right now (in-flight drones must be reported from the active mission).';
+
+  @override
+  String get dtReportIncidentTitleRequired => 'Incident title is required';
+
+  @override
+  String get dtReportIncidentDescRequired => 'Incident description is required';
+
+  @override
+  String dtReportIncidentCreated(Object id) {
+    return 'Incident ticket RPT-$id created';
+  }
+
+  @override
+  String get dtReportIncidentCreatedGeneric => 'Drone incident report created';
 }

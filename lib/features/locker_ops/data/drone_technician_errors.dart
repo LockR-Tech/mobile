@@ -26,6 +26,9 @@ Map<String, String> get droneTechnicianErrorMessages {
     'DRONE_INCIDENT_NOT_FOUND': l10n.dtErrIncidentNotFound,
     'DRONE_TECHNICIAN_REQUIRED': l10n.dtErrTechnicianRequired,
     'INCIDENT_FORBIDDEN': l10n.dtErrIncidentForbidden,
+    'DRONE_REPORT_ROUTED_TO_ANOTHER_TECHNICIAN': l10n.dtErrReportRoutedToOther,
+    'REPORT_ROUTED_TO_OTHER': l10n.dtErrReportRoutedToOther,
+    'TECHNICIAN_OFF_DUTY': l10n.dtErrOffDutyClaim,
   };
 }
 

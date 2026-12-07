@@ -26958,6 +26958,108 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chỉ KTV phụ trách drone này xem được lịch sử chuyến bay.'**
   String get dtErrDroneNotYours;
+
+  /// No description provided for @dtErrReportRoutedToOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiếu này đã được điều phối riêng cho kỹ thuật viên khác.'**
+  String get dtErrReportRoutedToOther;
+
+  /// No description provided for @dtErrOffDutyClaim.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ngoài ca trực. Vui lòng bật Vào ca trước khi nhận phiếu.'**
+  String get dtErrOffDutyClaim;
+
+  /// No description provided for @dtRdSystemReporter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ thống'**
+  String get dtRdSystemReporter;
+
+  /// No description provided for @dtReportIncidentAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo sự cố drone'**
+  String get dtReportIncidentAction;
+
+  /// No description provided for @dtReportIncidentTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo sự cố drone'**
+  String get dtReportIncidentTitle;
+
+  /// No description provided for @dtReportIncidentIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở phiếu sự cố mới kèm ảnh hiện trường; drone sẽ chuyển sang Lỗi cho tới khi xử lý xong.'**
+  String get dtReportIncidentIntro;
+
+  /// No description provided for @dtReportIncidentSelectDrone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn drone gặp sự cố'**
+  String get dtReportIncidentSelectDrone;
+
+  /// No description provided for @dtReportIncidentTitleLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề sự cố'**
+  String get dtReportIncidentTitleLabel;
+
+  /// No description provided for @dtReportIncidentTitleHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'VD: Cánh quạt nứt, lỗi cảm biến độ cao...'**
+  String get dtReportIncidentTitleHint;
+
+  /// No description provided for @dtReportIncidentDescLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mô tả chi tiết'**
+  String get dtReportIncidentDescLabel;
+
+  /// No description provided for @dtReportIncidentDescHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mô tả hiện tượng, mức độ ảnh hưởng...'**
+  String get dtReportIncidentDescHint;
+
+  /// No description provided for @dtReportIncidentPhotosLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh hiện trường (tuỳ chọn)'**
+  String get dtReportIncidentPhotosLabel;
+
+  /// No description provided for @dtReportIncidentNoDrone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có drone nào có thể báo sự cố lúc này (drone đang bay phải báo từ chuyến bay).'**
+  String get dtReportIncidentNoDrone;
+
+  /// No description provided for @dtReportIncidentTitleRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần nhập tiêu đề sự cố'**
+  String get dtReportIncidentTitleRequired;
+
+  /// No description provided for @dtReportIncidentDescRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần nhập mô tả sự cố'**
+  String get dtReportIncidentDescRequired;
+
+  /// No description provided for @dtReportIncidentCreated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi báo cáo sự cố RPT-{id}'**
+  String dtReportIncidentCreated(Object id);
+
+  /// No description provided for @dtReportIncidentCreatedGeneric.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi báo cáo sự cố drone'**
+  String get dtReportIncidentCreatedGeneric;
 }
 
 class _AppLocalizationsDelegate
