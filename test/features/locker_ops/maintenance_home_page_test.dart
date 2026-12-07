@@ -109,6 +109,44 @@ class _FakeMaintenanceService extends LockerOpsService {
     bool lockerTechnician = false,
   }) async => const [];
 
+  int? createdIncidentDroneId;
+  String? createdIncidentTitle;
+  String? createdIncidentDescription;
+  List<Map<String, dynamic>>? createdIncidentAttachments;
+
+  @override
+  Future<Map<String, dynamic>> createDroneIncidentReport(
+    int droneId, {
+    required String title,
+    required String description,
+    List<Map<String, dynamic>>? attachments,
+  }) async {
+    createdIncidentDroneId = droneId;
+    createdIncidentTitle = title;
+    createdIncidentDescription = description;
+    createdIncidentAttachments = attachments;
+    final created = {
+      'id': 889,
+      'title': title.trim(),
+      'description': description.trim(),
+      'status': 'IN_PROGRESS',
+      'category': 'DRONE',
+      'droneUnitId': droneId,
+      'droneCode': 'DRONE-09',
+      'userId': 99,
+      'assignedToUserId': 99,
+      'routedToUserId': null,
+      'createdAt': '2026-10-10T08:00:00Z',
+    };
+    customReports = [created, ...(customReports ?? const [])];
+    if (customDrones != null) {
+      customDrones = customDrones!
+          .map((d) => d['id'] == droneId ? {...d, 'status': 'FAULT'} : d)
+          .toList();
+    }
+    return created;
+  }
+
   @override
   Future<Map<String, dynamic>> updateDroneStatus(
     int id,
@@ -1252,6 +1290,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sự cố (1)'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('RPT-42'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('RPT-42'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -1989,6 +2029,123 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Ảnh hồ sơ theo giai đoạn'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'KTV drone báo sự cố drone từ tab Sự cố gửi đúng tiêu đề, mô tả và mở chi tiết phiếu mới',
+    (tester) async {
+      _setPhoneViewport(tester);
+      final service = _FakeMaintenanceService()
+        ..customDrones = [
+          {
+            'id': 9,
+            'code': 'DRONE-09',
+            'status': 'FAULT',
+            'batteryPercent': 80,
+            'assignedTechnicianId': 99,
+          },
+        ]
+        ..customReports = [];
+
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MaintenanceHomePage(
+              service: service,
+              initialTab: 2,
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('drone-report-incident-button')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('drone-incident-title-field')),
+        'Nứt càng đáp',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('drone-incident-desc-field')),
+        'Phát hiện vết nứt ở càng đáp trái sau khi kiểm tra',
+      );
+      await tester.tap(find.byKey(const ValueKey('drone-incident-submit-button')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(service.createdIncidentDroneId, 9);
+      expect(service.createdIncidentTitle, 'Nứt càng đáp');
+      expect(
+        service.createdIncidentDescription,
+        'Phát hiện vết nứt ở càng đáp trái sau khi kiểm tra',
+      );
+      expect(
+        find.text('Hồ sơ chi tiết phiếu sự cố kỹ thuật Drone'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'phiếu trả về hàng chờ (routedToUserId: null từ server) hiển thị cho KTV khác nhận việc',
+    (tester) async {
+      _setPhoneViewport(tester);
+      final service = _FakeMaintenanceService()
+        ..customDrones = [
+          {
+            'id': 20,
+            'code': 'DRONE-20',
+            'status': 'FAULT',
+            'assignedTechnicianId': 88,
+          },
+        ]
+        ..customReports = [
+          {
+            'id': 202,
+            'title': 'Phiếu đã trả hàng chờ',
+            'description': 'KTV 88 đã trả về hàng chờ',
+            'status': 'OPEN',
+            'category': 'DRONE',
+            'droneUnitId': 20,
+            'droneCode': 'DRONE-20',
+            'userId': 0,
+            'assignedToUserId': null,
+            'routedToUserId': null,
+            'createdAt': '2026-10-10T08:00:00Z',
+          },
+        ];
+
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MaintenanceHomePage(
+              service: service,
+              initialTab: 2,
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Phiếu đã trả hàng chờ'), findsOneWidget);
+      expect(find.text('Nhận xử lý'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('RPT-202'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('RPT-202'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text(L10n.current.dtRdSystemReporter), findsOneWidget);
     },
   );
 }
