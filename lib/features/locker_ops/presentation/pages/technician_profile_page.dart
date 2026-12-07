@@ -19,6 +19,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/op
 import 'package:smart_laundry_locker/features/profile/infrastructure/data_sources/profile_remote_data_source_impl.dart';
 import 'package:smart_laundry_locker/features/profile/infrastructure/repositories/profile_repository_impl.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
+import 'package:smart_laundry_locker/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 
@@ -526,6 +527,11 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
 
                   const SizedBox(height: 12),
 
+                  // Sơ đồ xử lý từng tình huống của vai trò đang dùng (F3-G24)
+                  TourAnchor('tech-profile-processes', child: _buildProcessesTile()),
+
+                  const SizedBox(height: 12),
+
                   // Tài khoản nhiều vai trò (vd. KTV kiêm khách hàng): đổi vai trò (F3-G15).
                   RoleSwitchGate(
                     builder: (context, current) => Padding(
@@ -604,6 +610,47 @@ class _TechnicianProfilePageState extends State<TechnicianProfilePage> {
   }
 
   /// Dòng "Ngôn ngữ" — mở sheet chọn ngôn ngữ dùng chung với Hồ sơ khách hàng.
+  Widget _buildProcessesTile() {
+    return Material(
+      key: const ValueKey('technician-processes-tile'),
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: () => OnboardingController.instance.openProcesses(),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.account_tree_outlined, size: 20, color: opsPrimary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.processTitle,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: opsDark),
+                    ),
+                    Text(
+                      context.l10n.processMenuSubtitle,
+                      style: const TextStyle(fontSize: 12, color: opsMutedText),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, size: 20, color: opsMutedText),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildLanguageTile() {
     return Material(
       key: const ValueKey('technician-language-tile'),

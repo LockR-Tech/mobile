@@ -5,6 +5,9 @@ Do workflow `deploy-web.yml` tự ghi sau mỗi lần chạy, kể cả khi th�
 
 | Thời điểm (UTC) | Kết quả | Commit | Người đẩy | Ghi chú |
 |---|---|---|---|---|
+| 2026-12-07 09:16 | success | [`1436996`](https://github.com/LockR-Tech/mobile/commit/1436996a4eefaa2cef8a06bd9ba30f784b470a0b) | @BaoHuy-Dev | build 58M |
+| 2026-12-07 09:01 | success | [`b091e32`](https://github.com/LockR-Tech/mobile/commit/b091e320c13f2e9dd23fb26817209dd741057e77) | @BaoHuy-Dev | build 58M |
+| 2026-12-07 08:28 | success | [`0560a6c`](https://github.com/LockR-Tech/mobile/commit/0560a6c77d586d34422c76676a3c05e9d5d35700) | @TruongNguyenThaiBinh77 | build 58M |
 | 2026-12-07 03:29 | success | [`3573ec4`](https://github.com/LockR-Tech/mobile/commit/3573ec4177e6e07ef561e76cb924dc0ce6bfb891) | @BaoHuy-Dev | build 58M |
 | 2026-12-06 08:52 | success | [`5decada`](https://github.com/LockR-Tech/mobile/commit/5decada6c4204274816131fbab80a04c5149ac59) | @TruongNguyenThaiBinh77 | build 58M |
 | 2026-12-05 15:22 | success | [`6e97556`](https://github.com/LockR-Tech/mobile/commit/6e97556d665a5d8548c04c53158a74535929a5b5) | @TruongNguyenThaiBinh77 | build 58M |

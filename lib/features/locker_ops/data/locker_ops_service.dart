@@ -1214,6 +1214,23 @@ class LockerOpsService {
     body: {'status': status, if (reason != null) 'reason': reason},
   );
 
+  /// KTV drone chủ động mở phiếu sự cố mới (tiêu đề, mô tả, ảnh hiện trường).
+  Future<Map<String, dynamic>> createDroneIncidentReport(
+    int droneId, {
+    required String title,
+    required String description,
+    List<Map<String, dynamic>>? attachments,
+  }) => _map(
+    'POST',
+    '/api/drone-technician/drones/$droneId/reports',
+    body: {
+      'title': title.trim(),
+      'description': description.trim(),
+      if (attachments != null && attachments.isNotEmpty)
+        'attachments': attachments,
+    },
+  );
+
   /// Cập nhật % pin hiện tại của drone (nhập tay).
   Future<Map<String, dynamic>> updateDroneBattery(int id, int batteryPercent) =>
       _map(

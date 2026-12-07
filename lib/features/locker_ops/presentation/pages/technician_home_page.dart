@@ -43,6 +43,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/te
 import 'package:smart_laundry_locker/core/services/platform_info.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/guide_button.dart';
+import 'package:smart_laundry_locker/features/onboarding/presentation/process_link_button.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 import 'package:smart_laundry_locker/features/profile/domain/utils/person_name.dart';
 
@@ -3848,6 +3849,14 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             _Section.myLockers,
             _Section.anomalies,
           ]),
+          // Sơ đồ xử lý phiếu sự cố tại tủ (F3-G24)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TourAnchor(
+              'tech-incidents-process',
+              child: ProcessLinkButton(process: 'ltech-incident-report', dense: true),
+            ),
+          ),
           TourAnchor('tech-incidents-scope', child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(

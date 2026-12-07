@@ -13,6 +13,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/us
 import 'package:smart_laundry_locker/features/maintenance/presentation/pages/create_report_page.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/features/onboarding/presentation/process_link_button.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 /// View of the customer's own locker fault reports
@@ -433,6 +434,17 @@ class _MyReportsPageState extends State<MyReportsPage> {
               ],
             ),
           )),
+          // Sơ đồ: ô hỏng khi gửi hoặc nhận đồ — báo ở đâu, đồ được chuyển thế nào (F3-G24)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: TourAnchor(
+                'my-reports-process',
+                child: ProcessLinkButton(process: 'customer-box-fault', dense: true),
+              ),
+            ),
+          ),
           if (_selectedTab == 0 && _reports.isNotEmpty)
             TourAnchor('my-reports-filters', child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,

@@ -15548,6 +15548,18 @@ abstract class AppLocalizations {
   /// **'Gửi lúc {time}'**
   String fbSentAt(Object time);
 
+  /// No description provided for @fbAdminReply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phản hồi từ Lock.R'**
+  String get fbAdminReply;
+
+  /// No description provided for @fbRepliedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả lời lúc {time}'**
+  String fbRepliedAt(Object time);
+
   /// No description provided for @fbNotSupported.
   ///
   /// In vi, this message translates to:
@@ -26958,6 +26970,264 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chỉ KTV phụ trách drone này xem được lịch sử chuyến bay.'**
   String get dtErrDroneNotYours;
+
+  /// No description provided for @dtErrReportRoutedToOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiếu này đã được điều phối riêng cho kỹ thuật viên khác.'**
+  String get dtErrReportRoutedToOther;
+
+  /// No description provided for @dtErrOffDutyClaim.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ngoài ca trực. Vui lòng bật Vào ca trước khi nhận phiếu.'**
+  String get dtErrOffDutyClaim;
+
+  /// No description provided for @dtRdSystemReporter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ thống'**
+  String get dtRdSystemReporter;
+
+  /// No description provided for @dtReportIncidentAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo sự cố drone'**
+  String get dtReportIncidentAction;
+
+  /// No description provided for @dtReportIncidentTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo sự cố drone'**
+  String get dtReportIncidentTitle;
+
+  /// No description provided for @dtReportIncidentIntro.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở phiếu sự cố mới kèm ảnh hiện trường; drone sẽ chuyển sang Lỗi cho tới khi xử lý xong.'**
+  String get dtReportIncidentIntro;
+
+  /// No description provided for @dtReportIncidentSelectDrone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn drone gặp sự cố'**
+  String get dtReportIncidentSelectDrone;
+
+  /// No description provided for @dtReportIncidentTitleLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề sự cố'**
+  String get dtReportIncidentTitleLabel;
+
+  /// No description provided for @dtReportIncidentTitleHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'VD: Cánh quạt nứt, lỗi cảm biến độ cao...'**
+  String get dtReportIncidentTitleHint;
+
+  /// No description provided for @dtReportIncidentDescLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mô tả chi tiết'**
+  String get dtReportIncidentDescLabel;
+
+  /// No description provided for @dtReportIncidentDescHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mô tả hiện tượng, mức độ ảnh hưởng...'**
+  String get dtReportIncidentDescHint;
+
+  /// No description provided for @dtReportIncidentPhotosLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh hiện trường (tuỳ chọn)'**
+  String get dtReportIncidentPhotosLabel;
+
+  /// No description provided for @dtReportIncidentNoDrone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có drone nào có thể báo sự cố lúc này (drone đang bay phải báo từ chuyến bay).'**
+  String get dtReportIncidentNoDrone;
+
+  /// No description provided for @dtReportIncidentTitleRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần nhập tiêu đề sự cố'**
+  String get dtReportIncidentTitleRequired;
+
+  /// No description provided for @dtReportIncidentDescRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần nhập mô tả sự cố'**
+  String get dtReportIncidentDescRequired;
+
+  /// No description provided for @dtReportIncidentCreated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi báo cáo sự cố RPT-{id}'**
+  String dtReportIncidentCreated(Object id);
+
+  /// No description provided for @dtReportIncidentCreatedGeneric.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi báo cáo sự cố drone'**
+  String get dtReportIncidentCreatedGeneric;
+
+  /// No description provided for @processTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quy trình xử lý'**
+  String get processTitle;
+
+  /// No description provided for @processSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sơ đồ xử lý từng tình huống: mỗi bước ai làm, ở màn hình nào, rẽ nhánh khi nào.'**
+  String get processSubtitle;
+
+  /// No description provided for @processMenuSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sơ đồ xử lý từng tình huống theo vai trò của bạn'**
+  String get processMenuSubtitle;
+
+  /// No description provided for @processSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm tình huống…'**
+  String get processSearch;
+
+  /// No description provided for @processEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có tình huống nào khớp.'**
+  String get processEmpty;
+
+  /// No description provided for @processLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được sơ đồ quy trình. Kiểm tra kết nối rồi thử lại.'**
+  String get processLoadError;
+
+  /// No description provided for @processCounts.
+  ///
+  /// In vi, this message translates to:
+  /// **'{steps} bước · {decisions} điểm rẽ nhánh'**
+  String processCounts(Object steps, Object decisions);
+
+  /// No description provided for @processVersion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên bản {version} · {date}'**
+  String processVersion(Object version, Object date);
+
+  /// No description provided for @processRoleOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quy trình xử lý · {role}'**
+  String processRoleOf(Object role);
+
+  /// No description provided for @processActorYou.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn'**
+  String get processActorYou;
+
+  /// No description provided for @processActorSystem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ thống'**
+  String get processActorSystem;
+
+  /// No description provided for @processActorCustomer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khách'**
+  String get processActorCustomer;
+
+  /// No description provided for @processActorAdmin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Admin'**
+  String get processActorAdmin;
+
+  /// No description provided for @processActorLockerTech.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV tủ'**
+  String get processActorLockerTech;
+
+  /// No description provided for @processActorDroneTech.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV drone'**
+  String get processActorDroneTech;
+
+  /// No description provided for @processDecision.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quyết định'**
+  String get processDecision;
+
+  /// No description provided for @processTapHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm vào một bước để mở màn hình hoặc xem hướng dẫn từng bước.'**
+  String get processTapHint;
+
+  /// No description provided for @processRecommended.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khuyến nghị'**
+  String get processRecommended;
+
+  /// No description provided for @processEndsHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc'**
+  String get processEndsHere;
+
+  /// No description provided for @processEndsDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong việc'**
+  String get processEndsDone;
+
+  /// No description provided for @processOpenScreen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở màn hình này'**
+  String get processOpenScreen;
+
+  /// No description provided for @processRunGuide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem hướng dẫn từng bước'**
+  String get processRunGuide;
+
+  /// No description provided for @processOpenManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem HDSD'**
+  String get processOpenManual;
+
+  /// No description provided for @processOnWeb.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bước này làm trên web quản trị.'**
+  String get processOnWeb;
+
+  /// No description provided for @processSources.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn: tài liệu kho tri thức {files}.'**
+  String processSources(Object files);
+
+  /// No description provided for @processView.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem quy trình xử lý'**
+  String get processView;
 }
 
 class _AppLocalizationsDelegate

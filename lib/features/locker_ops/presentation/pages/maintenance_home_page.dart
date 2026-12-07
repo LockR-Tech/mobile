@@ -22,8 +22,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_pickup_queue.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/drone_pickup_checklist_page.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
-import 'package:smart_laundry_locker/core/media/media_upload.dart';
+import 'package:smart_laundry_locker/core/media/media.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_parcel.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/models/drone_delivery_response.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_delivery_detail.dart';
@@ -47,12 +46,12 @@ import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/d
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
 import 'package:smart_laundry_locker/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:smart_laundry_locker/shared/widgets/controller_disposer.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/locker_maps.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/guide_button.dart';
+import 'package:smart_laundry_locker/features/onboarding/presentation/process_link_button.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 import 'package:smart_laundry_locker/features/profile/domain/utils/person_name.dart';
 
@@ -580,9 +579,12 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   /// ID của KTV phụ trách drone liên quan đến phiếu sự cố hoặc sự cố rơi kiện.
   /// Ưu tiên `routedToUserId` trên phiếu, nếu không có thì tra từ danh sách drone `_drones` theo ID hoặc mã drone.
   String? _droneAssignedTechnicianId(Map<String, dynamic> item) {
-    final routed = item['routedToUserId']?.toString().trim();
-    if (routed != null && routed.isNotEmpty && routed != 'null') {
-      return routed;
+    if (item.containsKey('routedToUserId')) {
+      final routed = item['routedToUserId']?.toString().trim();
+      if (routed != null && routed.isNotEmpty && routed != 'null') {
+        return routed;
+      }
+      return null;
     }
     final droneId = _asInt(item['droneUnitId']);
     final droneCode = item['droneCode']?.toString().trim();
@@ -679,7 +681,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       'OPEN' => isOpen,
       'IN_PROGRESS' => !isResolved && !isOpen,
       'RESOLVED' => isResolved,
-      _ => !isResolved,
+      _ => true,
     };
   }
 
@@ -2546,6 +2548,46 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   ? context.l10n.dtIncidentsWaitingBanner(openCount)
                   : context.l10n.dtIncidentsQueueBanner,
             )),
+          const SizedBox(height: 10),
+          // Nút báo sự cố (mobile #170) và sơ đồ xử lý rơi kiện (F3-G24) chung một hàng — không làm danh sách dài thêm.
+          Row(
+            children: [
+              Expanded(
+                child: TourAnchor('drone-incidents-report', child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('drone-report-incident-button'),
+                    onPressed: () => _reportDroneIncidentFlow(),
+                    icon: const Icon(
+                      Icons.report_problem_outlined,
+                      color: Color(0xFFDC2626),
+                      size: 18,
+                    ),
+                    label: Text(
+                      context.l10n.dtReportIncidentAction,
+                      style: const TextStyle(
+                        color: Color(0xFFDC2626),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      backgroundColor: const Color(0xFFFEF2F2),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                )),
+              ),
+              const SizedBox(width: 8),
+              TourAnchor(
+                'drone-incidents-process',
+                child: ProcessLinkButton(process: 'dtech-parcel-drop', dense: true),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
           TourAnchor('drone-incidents-search', child: _buildSearchField(
             controller: _droneReportSearchController,
@@ -5949,6 +5991,14 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                     ),
                     (w) => TourAnchor('drone-actions-assign', child: w),
                   ),
+                tile(
+                  Icons.report_problem_outlined,
+                  context.l10n.dtReportIncidentAction,
+                  const Color(0xFFDC2626),
+                  () => status == 'IN_FLIGHT'
+                      ? _inFlightStatusGuide(drone)
+                      : _reportDroneIncidentFlow(initialDrone: drone),
+                ),
                 if (assignedToMe)
                   tile(
                     Icons.assignment_return_outlined,
@@ -6259,6 +6309,274 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         _showDroneReportDetail(refreshedOpen.first);
       }
     });
+  }
+
+  /// KTV drone chủ động báo sự cố drone mới (tiêu đề, mô tả chi tiết, ảnh hiện trường).
+  Future<void> _reportDroneIncidentFlow({
+    Map<String, dynamic>? initialDrone,
+  }) async {
+    final eligible = _drones
+        .where(
+          (d) =>
+              d['active'] != false &&
+              '${d['status'] ?? ''}' != 'IN_FLIGHT' &&
+              _asInt(d['id']) != null,
+        )
+        .toList(growable: false);
+    if (eligible.isEmpty && initialDrone == null) {
+      _showSnack(context.l10n.dtReportIncidentNoDrone);
+      return;
+    }
+
+    int? selectedDroneId = _asInt(initialDrone?['id']);
+    if (selectedDroneId == null && eligible.isNotEmpty) {
+      final mine = _myDrones
+          .where(
+            (d) =>
+                d['active'] != false &&
+                '${d['status'] ?? ''}' != 'IN_FLIGHT' &&
+                _asInt(d['id']) != null,
+          )
+          .toList(growable: false);
+      selectedDroneId = _asInt((mine.isNotEmpty ? mine : eligible).first['id']);
+    }
+    if (selectedDroneId == null) return;
+
+    final titleCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    final photos = PhotoPickerController(
+      maxPhotos:
+          BusinessConfigService.instance.current.reportPhotosPerRequestReporter,
+    );
+    var sending = false;
+    String? dialogError;
+
+    final created = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(context.l10n.dtReportIncidentTitle),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    context.l10n.dtReportIncidentIntro,
+                    style: const TextStyle(fontSize: 12.5, color: opsMutedText),
+                  ),
+                  const SizedBox(height: 12),
+                  if (initialDrone != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: opsBorder),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            LucideIcons.drone,
+                            size: 16,
+                            color: Color(0xFF0284C7),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${initialDrone['code'] ?? 'Drone #$selectedDroneId'}'
+                              '${initialDrone['lockerName'] != null ? ' · ${initialDrone['lockerName']}' : ''}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                color: opsDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    DropdownButtonFormField<int>(
+                      initialValue: selectedDroneId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.dtReportIncidentSelectDrone,
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      items: [
+                        for (final d in eligible)
+                          DropdownMenuItem<int>(
+                            value: _asInt(d['id']),
+                            child: Text(
+                              '${d['code'] ?? 'Drone #${d['id']}'}'
+                              ' (${_droneStatusLabel('${d['status'] ?? 'IDLE'}')})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: sending
+                          ? null
+                          : (val) => setLocal(() => selectedDroneId = val),
+                    ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const ValueKey('drone-incident-title-field'),
+                    controller: titleCtrl,
+                    enabled: !sending,
+                    maxLength: 200,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.dtReportIncidentTitleLabel,
+                      hintText: context.l10n.dtReportIncidentTitleHint,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    key: const ValueKey('drone-incident-desc-field'),
+                    controller: descCtrl,
+                    enabled: !sending,
+                    minLines: 3,
+                    maxLines: 5,
+                    maxLength: 1500,
+                    decoration: InputDecoration(
+                      labelText: context.l10n.dtReportIncidentDescLabel,
+                      hintText: context.l10n.dtReportIncidentDescHint,
+                      border: const OutlineInputBorder(),
+                      alignLabelWithHint: true,
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  AnimatedBuilder(
+                    animation: photos,
+                    builder: (_, __) => PhotoPickerField(
+                      controller: photos,
+                      enabled: !sending,
+                      thumbSize: 58,
+                      accentColor: const Color(0xFFDC2626),
+                      addLabel: context.l10n.dtRdAddPhoto,
+                      helperText: context.l10n.dtReportIncidentPhotosLabel,
+                    ),
+                  ),
+                  if (dialogError != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      dialogError!,
+                      key: const ValueKey('drone-incident-report-error'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFDC2626),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: sending ? null : () => Navigator.pop(ctx),
+              child: Text(context.l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const ValueKey('drone-incident-submit-button'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: sending
+                  ? null
+                  : () async {
+                      final droneId = selectedDroneId;
+                      final title = titleCtrl.text.trim();
+                      final desc = descCtrl.text.trim();
+                      if (droneId == null) return;
+                      if (title.isEmpty) {
+                        setLocal(
+                          () => dialogError =
+                              context.l10n.dtReportIncidentTitleRequired,
+                        );
+                        return;
+                      }
+                      if (desc.isEmpty) {
+                        setLocal(
+                          () => dialogError =
+                              context.l10n.dtReportIncidentDescRequired,
+                        );
+                        return;
+                      }
+                      setLocal(() {
+                        sending = true;
+                        dialogError = null;
+                      });
+                      try {
+                        final attachments = photos.isNotEmpty
+                            ? await photos.uploadAll(caption: title)
+                            : const <Map<String, dynamic>>[];
+                        final report = await _service.createDroneIncidentReport(
+                          droneId,
+                          title: title,
+                          description: desc,
+                          attachments: attachments,
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx, report);
+                      } catch (error) {
+                        if (ctx.mounted) {
+                          setLocal(() {
+                            sending = false;
+                            dialogError = droneTechnicianErrorMessage(error);
+                          });
+                        }
+                      }
+                    },
+              child: sending
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(context.l10n.commonConfirm),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      titleCtrl.dispose();
+      descCtrl.dispose();
+      photos.dispose();
+    });
+
+    if (created == null || !mounted) return;
+    final createdId = _asInt(created['id']);
+    _showSnack(
+      createdId != null
+          ? L10n.current.dtReportIncidentCreated('$createdId')
+          : L10n.current.dtReportIncidentCreatedGeneric,
+    );
+    await _load();
+    if (!mounted) return;
+    if (created.isNotEmpty) {
+      _showDroneReportDetail(created);
+    }
   }
 
   /// Dialog nhập % pin hiện tại (nhập tay, chưa có telemetry thật).
