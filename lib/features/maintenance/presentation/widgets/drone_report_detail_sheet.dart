@@ -453,9 +453,13 @@ class _DroneReportDetailSheetState extends State<DroneReportDetailSheet> {
                           ),
                           _DetailRow(
                             label: context.l10n.dtRdReporter,
-                            value: reporterName.isEmpty
-                                ? context.l10n.dtRdUserNumber('${_report['userId'] ?? '—'}')
-                                : reporterName,
+                            value: reporterName.isNotEmpty
+                                ? reporterName
+                                : (_report['userId'] == null ||
+                                        _report['userId'] == 0 ||
+                                        '${_report['userId']}' == '0')
+                                    ? context.l10n.dtRdSystemReporter
+                                    : context.l10n.dtRdUserNumber('${_report['userId']}'),
                           ),
                           _DetailRow(
                             label: context.l10n.dtRdAssignee,

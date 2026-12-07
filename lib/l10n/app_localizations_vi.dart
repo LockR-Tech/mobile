@@ -15885,4 +15885,63 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get dtErrDroneNotYours =>
       'Chỉ KTV phụ trách drone này xem được lịch sử chuyến bay.';
+
+  @override
+  String get dtErrReportRoutedToOther =>
+      'Phiếu này đã được điều phối riêng cho kỹ thuật viên khác.';
+
+  @override
+  String get dtErrOffDutyClaim =>
+      'Bạn đang ngoài ca trực. Vui lòng bật Vào ca trước khi nhận phiếu.';
+
+  @override
+  String get dtRdSystemReporter => 'Hệ thống';
+
+  @override
+  String get dtReportIncidentAction => 'Báo sự cố drone';
+
+  @override
+  String get dtReportIncidentTitle => 'Báo sự cố drone';
+
+  @override
+  String get dtReportIncidentIntro =>
+      'Mở phiếu sự cố mới kèm ảnh hiện trường; drone sẽ chuyển sang Lỗi cho tới khi xử lý xong.';
+
+  @override
+  String get dtReportIncidentSelectDrone => 'Chọn drone gặp sự cố';
+
+  @override
+  String get dtReportIncidentTitleLabel => 'Tiêu đề sự cố';
+
+  @override
+  String get dtReportIncidentTitleHint =>
+      'VD: Cánh quạt nứt, lỗi cảm biến độ cao...';
+
+  @override
+  String get dtReportIncidentDescLabel => 'Mô tả chi tiết';
+
+  @override
+  String get dtReportIncidentDescHint =>
+      'Mô tả hiện tượng, mức độ ảnh hưởng...';
+
+  @override
+  String get dtReportIncidentPhotosLabel => 'Ảnh hiện trường (tuỳ chọn)';
+
+  @override
+  String get dtReportIncidentNoDrone =>
+      'Chưa có drone nào có thể báo sự cố lúc này (drone đang bay phải báo từ chuyến bay).';
+
+  @override
+  String get dtReportIncidentTitleRequired => 'Cần nhập tiêu đề sự cố';
+
+  @override
+  String get dtReportIncidentDescRequired => 'Cần nhập mô tả sự cố';
+
+  @override
+  String dtReportIncidentCreated(Object id) {
+    return 'Đã gửi báo cáo sự cố RPT-$id';
+  }
+
+  @override
+  String get dtReportIncidentCreatedGeneric => 'Đã gửi báo cáo sự cố drone';
 }
