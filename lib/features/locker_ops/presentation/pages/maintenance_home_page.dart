@@ -2579,43 +2579,46 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   : context.l10n.dtIncidentsQueueBanner,
             )),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              key: const ValueKey('drone-report-incident-button'),
-              onPressed: () => _reportDroneIncidentFlow(),
-              icon: const Icon(
-                Icons.report_problem_outlined,
-                color: Color(0xFFDC2626),
-                size: 18,
+          // Nút báo sự cố (mobile #170) và sơ đồ xử lý rơi kiện (F3-G24) chung một hàng — không làm danh sách dài thêm.
+          Row(
+            children: [
+              Expanded(
+                child: TourAnchor('drone-incidents-report', child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('drone-report-incident-button'),
+                    onPressed: () => _reportDroneIncidentFlow(),
+                    icon: const Icon(
+                      Icons.report_problem_outlined,
+                      color: Color(0xFFDC2626),
+                      size: 18,
+                    ),
+                    label: Text(
+                      context.l10n.dtReportIncidentAction,
+                      style: const TextStyle(
+                        color: Color(0xFFDC2626),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      backgroundColor: const Color(0xFFFEF2F2),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                )),
               ),
-              label: Text(
-                context.l10n.dtReportIncidentAction,
-                style: const TextStyle(
-                  color: Color(0xFFDC2626),
-                  fontWeight: FontWeight.w700,
-                ),
+              const SizedBox(width: 8),
+              TourAnchor(
+                'drone-incidents-process',
+                child: ProcessLinkButton(process: 'dtech-parcel-drop', dense: true),
               ),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: Color(0xFFFCA5A5)),
-                backgroundColor: const Color(0xFFFEF2F2),
-                padding: const EdgeInsets.symmetric(vertical: 11),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
+            ],
           ),
-          const SizedBox(height: 6),
-          // Sơ đồ xử lý khi rơi kiện lúc đang bay (F3-G24)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TourAnchor(
-              'drone-incidents-process',
-              child: ProcessLinkButton(process: 'dtech-parcel-drop', dense: true),
-            ),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 10),
           TourAnchor('drone-incidents-search', child: _buildSearchField(
             controller: _droneReportSearchController,
             hint: context.l10n.dtReportSearchHint,
