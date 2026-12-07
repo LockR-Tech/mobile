@@ -401,6 +401,16 @@ class _ProfilePageState extends State<ProfilePage>
                 onTap: OnboardingController.instance.openGuide,
               ),
             ),
+            // Sơ đồ xử lý từng tình huống của vai trò đang dùng (F3-G24)
+            TourAnchor(
+              'profile-processes',
+              child: ProfileMenuItem(
+                icon: LucideIcons.workflow,
+                title: l10n.processTitle,
+                subtitle: l10n.processMenuSubtitle,
+                onTap: () => OnboardingController.instance.openProcesses(),
+              ),
+            ),
             // Kho voucher: `GET /api/promotions/vouchers/my` (mã đã lưu từ
             // trang "Ưu đãi").
             if (FeatureFlags.vouchersEnabled)

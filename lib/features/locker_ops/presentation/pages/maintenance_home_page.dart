@@ -51,6 +51,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/lock
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/onboarding_controller.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/guide_button.dart';
+import 'package:smart_laundry_locker/features/onboarding/presentation/process_link_button.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 import 'package:smart_laundry_locker/features/profile/domain/utils/person_name.dart';
 
@@ -2605,7 +2606,16 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
+          // Sơ đồ xử lý khi rơi kiện lúc đang bay (F3-G24)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TourAnchor(
+              'drone-incidents-process',
+              child: ProcessLinkButton(process: 'dtech-parcel-drop', dense: true),
+            ),
+          ),
+          const SizedBox(height: 4),
           TourAnchor('drone-incidents-search', child: _buildSearchField(
             controller: _droneReportSearchController,
             hint: context.l10n.dtReportSearchHint,

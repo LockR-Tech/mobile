@@ -16302,4 +16302,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dtReportIncidentCreatedGeneric => 'Drone incident report created';
+
+  @override
+  String get processTitle => 'Handling procedures';
+
+  @override
+  String get processSubtitle =>
+      'A flowchart for each situation: who does each step, on which screen, and where it branches.';
+
+  @override
+  String get processMenuSubtitle =>
+      'Flowcharts for each situation in your role';
+
+  @override
+  String get processSearch => 'Search situations…';
+
+  @override
+  String get processEmpty => 'No situation matches.';
+
+  @override
+  String get processLoadError =>
+      'Could not load the procedures. Check your connection and try again.';
+
+  @override
+  String processCounts(Object steps, Object decisions) {
+    return '$steps steps · $decisions decision points';
+  }
+
+  @override
+  String processVersion(Object version, Object date) {
+    return 'Version $version · $date';
+  }
+
+  @override
+  String processRoleOf(Object role) {
+    return 'Handling procedure · $role';
+  }
+
+  @override
+  String get processActorYou => 'You';
+
+  @override
+  String get processActorSystem => 'System';
+
+  @override
+  String get processActorCustomer => 'Customer';
+
+  @override
+  String get processActorAdmin => 'Admin';
+
+  @override
+  String get processActorLockerTech => 'Locker technician';
+
+  @override
+  String get processActorDroneTech => 'Drone technician';
+
+  @override
+  String get processDecision => 'Decision';
+
+  @override
+  String get processTapHint =>
+      'Tap a step to open its screen or follow the step-by-step guide.';
+
+  @override
+  String get processRecommended => 'Recommended';
+
+  @override
+  String get processEndsHere => 'Ends here';
+
+  @override
+  String get processEndsDone => 'Done';
+
+  @override
+  String get processOpenScreen => 'Open this screen';
+
+  @override
+  String get processRunGuide => 'Step-by-step guide';
+
+  @override
+  String get processOpenManual => 'Open user guide';
+
+  @override
+  String get processOnWeb => 'This step is done on the admin web.';
+
+  @override
+  String processSources(Object files) {
+    return 'Source: knowledge base $files.';
+  }
+
+  @override
+  String get processView => 'View handling procedure';
 }

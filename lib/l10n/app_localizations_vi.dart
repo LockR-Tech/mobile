@@ -15936,4 +15936,94 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dtReportIncidentCreatedGeneric => 'Đã gửi báo cáo sự cố drone';
+
+  @override
+  String get processTitle => 'Quy trình xử lý';
+
+  @override
+  String get processSubtitle =>
+      'Sơ đồ xử lý từng tình huống: mỗi bước ai làm, ở màn hình nào, rẽ nhánh khi nào.';
+
+  @override
+  String get processMenuSubtitle =>
+      'Sơ đồ xử lý từng tình huống theo vai trò của bạn';
+
+  @override
+  String get processSearch => 'Tìm tình huống…';
+
+  @override
+  String get processEmpty => 'Không có tình huống nào khớp.';
+
+  @override
+  String get processLoadError =>
+      'Không tải được sơ đồ quy trình. Kiểm tra kết nối rồi thử lại.';
+
+  @override
+  String processCounts(Object steps, Object decisions) {
+    return '$steps bước · $decisions điểm rẽ nhánh';
+  }
+
+  @override
+  String processVersion(Object version, Object date) {
+    return 'Phiên bản $version · $date';
+  }
+
+  @override
+  String processRoleOf(Object role) {
+    return 'Quy trình xử lý · $role';
+  }
+
+  @override
+  String get processActorYou => 'Bạn';
+
+  @override
+  String get processActorSystem => 'Hệ thống';
+
+  @override
+  String get processActorCustomer => 'Khách';
+
+  @override
+  String get processActorAdmin => 'Admin';
+
+  @override
+  String get processActorLockerTech => 'KTV tủ';
+
+  @override
+  String get processActorDroneTech => 'KTV drone';
+
+  @override
+  String get processDecision => 'Quyết định';
+
+  @override
+  String get processTapHint =>
+      'Chạm vào một bước để mở màn hình hoặc xem hướng dẫn từng bước.';
+
+  @override
+  String get processRecommended => 'Khuyến nghị';
+
+  @override
+  String get processEndsHere => 'Kết thúc';
+
+  @override
+  String get processEndsDone => 'Xong việc';
+
+  @override
+  String get processOpenScreen => 'Mở màn hình này';
+
+  @override
+  String get processRunGuide => 'Xem hướng dẫn từng bước';
+
+  @override
+  String get processOpenManual => 'Xem HDSD';
+
+  @override
+  String get processOnWeb => 'Bước này làm trên web quản trị.';
+
+  @override
+  String processSources(Object files) {
+    return 'Nguồn: tài liệu kho tri thức $files.';
+  }
+
+  @override
+  String get processView => 'Xem quy trình xử lý';
 }
