@@ -8922,6 +8922,14 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get fbAdminReply => 'Phản hồi từ Lock.R';
+
+  @override
+  String fbRepliedAt(Object time) {
+    return 'Trả lời lúc $time';
+  }
+
+  @override
   String get fbNotSupported =>
       'Máy chủ chưa hỗ trợ đánh giá / khiếu nại đơn. Vui lòng thử lại sau.';
 

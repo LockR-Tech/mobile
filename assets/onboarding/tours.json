@@ -1284,7 +1284,7 @@
     },
     {
       "id": "admin-feedback-reports",
-      "version": 1,
+      "version": 2,
       "order": 130,
       "roles": [
         "ADMIN"
@@ -1320,6 +1320,16 @@
         {
           "id": "admin-feedback-reports-resolve",
           "anchor": "feedback-reports-resolve",
+          "webRoute": "/admin/feedback",
+          "platforms": [
+            "web"
+          ],
+          "placement": "left",
+          "optional": true
+        },
+        {
+          "id": "admin-feedback-reports-detail",
+          "anchor": "feedback-reports-detail",
           "webRoute": "/admin/feedback",
           "platforms": [
             "web"
@@ -7930,7 +7940,7 @@
     },
     {
       "id": "admin-maintenance-schedule-create",
-      "version": 1,
+      "version": 2,
       "order": 413,
       "roles": [
         "ADMIN"
@@ -8062,7 +8072,7 @@
     },
     {
       "id": "admin-maintenance-schedule-detail",
-      "version": 4,
+      "version": 5,
       "order": 415,
       "roles": [
         "ADMIN"
@@ -8109,6 +8119,17 @@
           "placement": "top",
           "webRoute": "/admin/kiosk-maintenance",
           "via": "maintenance-sched-first-detail"
+        },
+        {
+          "id": "admin-maintenance-schedule-detail-inspect",
+          "anchor": "sched-detail-inspect",
+          "platforms": [
+            "web"
+          ],
+          "placement": "left",
+          "webRoute": "/admin/kiosk-maintenance",
+          "via": "maintenance-sched-first-detail",
+          "optional": true
         },
         {
           "id": "admin-maintenance-schedule-detail-actions",
@@ -12616,7 +12637,7 @@
     },
     {
       "id": "customer-order-detail",
-      "version": 2,
+      "version": 3,
       "order": 1330,
       "roles": [
         "CUSTOMER"

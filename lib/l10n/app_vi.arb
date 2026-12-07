@@ -4534,6 +4534,13 @@
       "time": {}
     }
   },
+  "fbAdminReply": "Phản hồi từ Lock.R",
+  "fbRepliedAt": "Trả lời lúc {time}",
+  "@fbRepliedAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
   "fbNotSupported": "Máy chủ chưa hỗ trợ đánh giá / khiếu nại đơn. Vui lòng thử lại sau.",
   "btBoxOccupied": "Ô {box} đang có hàng",
   "@btBoxOccupied": {

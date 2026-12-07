@@ -538,7 +538,7 @@
     },
     "admin-feedback-reports": {
       "title": "Feedback: incident reports",
-      "summary": "Locker problems customers report from the app: filter by status and resolve them with acceptance photos."
+      "summary": "Locker problems customers report from the app: filter by status, open each report's details and resolve them with acceptance photos."
     },
     "admin-feedback-ratings": {
       "title": "Feedback: service ratings",
@@ -1650,9 +1650,13 @@
       "title": "Inspection history",
       "body": "Each check: item results, technician, notes, photos and the ticket opened on failure. Drone plans also list resolved drone incidents. Click \"RPT-…\" to jump to the incidents tab and open that ticket."
     },
+    "admin-maintenance-schedule-detail-inspect": {
+      "title": "\"Record inspection\"",
+      "body": "The newest check a technician submitted and is awaiting your confirmation has a \"Ghi nhận kiểm tra\" (record inspection) button right in the \"not recorded yet\" box — click it to open the record form without going back to the list. Older checks, or a check whose incident ticket is still open, only show the reminder."
+    },
     "admin-maintenance-schedule-detail-actions": {
       "title": "Actions",
-      "body": "\"Delete Schedule\", \"Edit Schedule\", \"Record Inspection\" and \"Close\"."
+      "body": "\"Delete schedule\", \"Close\", \"Edit schedule\" (plans that have not ended) and \"Change technician for the overdue cycle\" (overdue cycles). Unavailable buttons are hidden."
     },
     "admin-maintenance-schedule-assign-open": {
       "title": "Open change technician",
@@ -3878,6 +3882,10 @@
       "title": "Report list",
       "body": "Reporter, locker and box, description, status, created and resolved times."
     },
+    "admin-feedback-reports-detail": {
+      "title": "\"Details\"",
+      "body": "Opens the case file: what the customer reported and their photos, the assigned technician, SLA times and the repair log. On every report, resolved ones included."
+    },
     "admin-feedback-reports-resolve": {
       "title": "\"Resolve\"",
       "body": "Opens a box to note the fix and attach acceptance photos, then marks it resolved. Only on unresolved reports."
@@ -5420,7 +5428,7 @@
     },
     "customer-order-detail-feedback": {
       "title": "Rate & complain",
-      "body": "Finished orders: “Rate the order” with stars and a comment, or “File a complaint” if something went wrong."
+      "body": "Finished orders: “Rate the order” with stars and a comment, or “File a complaint” if something went wrong. When Lock.R replies to your rating, the reply shows right below it under “Reply from Lock.R”."
     },
     "customer-order-actions-track": {
       "title": "Track drone",
@@ -7008,7 +7016,7 @@
     },
     "admin-maintenance-schedule-create-form": {
       "title": "Plan details",
-      "body": "Pick the kiosk or drone, plan name, repeat interval (days), priority, first check date, end date and assigned technician (all required); the exact locker / landing spot is optional. A drone plan keeps the drone \"under maintenance\" until its first check PASSES."
+      "body": "Pick the kiosk or drone (the kiosk list has a search box: type a name, locker code or address, accents optional), plan name, repeat interval (days), priority, first check date, end date and assigned technician (all required); the exact locker / landing spot is optional. A drone plan keeps the drone \"under maintenance\" until its first check PASSES."
     },
     "admin-maintenance-schedule-create-checklist": {
       "title": "Criteria",
