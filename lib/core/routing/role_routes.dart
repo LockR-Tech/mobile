@@ -243,7 +243,7 @@ const maintenanceTabs = [
   'incidents',
   'mine',
   'schedules',
-  'tools',
+  'history',
 ];
 
 /// `?tab=` ⇒ chỉ số tab trang KTV drone; tên lạ/thiếu ⇒ tab đầu (Điều phối).

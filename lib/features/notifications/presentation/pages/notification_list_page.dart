@@ -1,6 +1,7 @@
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/notifications/domain/entities/notification_model.dart';
+import 'package:smart_laundry_locker/features/notifications/presentation/pages/notification_detail_page.dart';
 import 'package:smart_laundry_locker/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:smart_laundry_locker/shared/shared.dart';
 import 'package:smart_laundry_locker/shared/widgets/unauthenticated_placeholder.dart';
@@ -56,11 +57,10 @@ class _NotificationListPageState extends State<NotificationListPage> {
     context.read<NotificationProvider>().markAsRead(notification.id);
 
     final payload = notification.dataPayload;
-    // Không có payload (hoặc payload không chỉ tới màn nào) thì trước đây bấm
-    // vào thông báo không xảy ra gì cả. Mở sheet nội dung đầy đủ để người dùng
-    // ít nhất đọc được thông báo.
+    // Không có payload (hoặc payload không liên kết tới màn hình nào) ⇒ mở trang
+    // chi tiết thông báo để hiển thị đầy đủ nội dung (danh sách bị cắt 3 dòng).
     if (payload == null) {
-      _showNotificationSheet(notification);
+      _openNotificationDetail(notification);
       return;
     }
 
@@ -72,104 +72,19 @@ class _NotificationListPageState extends State<NotificationListPage> {
     );
     if (!mounted) return;
     if (location == null) {
-      _showNotificationSheet(notification);
+      _openNotificationDetail(notification);
     } else {
       openNotificationLocation(context, location);
     }
   }
 
-  /// Nội dung đầy đủ của thông báo khi không có màn nào để mở.
-  void _showNotificationSheet(NotificationModel notification) {
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: Colors.white,
-      showDragHandle: true,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF14171F).withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      _getIconForType(notification.dataPayload?.actionType),
-                      size: 21,
-                      color: const Color(0xFF14171F),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      notification.title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Text(
-                    notification.body,
-                    style: const TextStyle(fontSize: 14, height: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                formatDateTimeVn(notification.createdAt),
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-              ),
-              if (((notification.dataPayload?.actionType ?? '').toUpperCase().contains('REFUND') ||
-                      (notification.dataPayload?.referenceType ?? '').toUpperCase() == 'REFUND' ||
-                      (notification.dataPayload?.actionType ?? '').toUpperCase() == 'BANK_ACCOUNT_REQUIRED') &&
-                  mounted) ...[
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      final refId = int.tryParse(notification.dataPayload?.referenceId ?? '');
-                      openNotificationLocation(
-                        context,
-                        Uri(
-                          path: AppRouter.refundRequests,
-                          queryParameters: {
-                            'tab': '0',
-                            if (refId != null && refId > 0) 'orderId': '$refId',
-                          },
-                        ).toString(),
-                      );
-                    },
-                    icon: const Icon(LucideIcons.rotateCcw, size: 16),
-                    label: Text(context.l10n.nlViewRefunds),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AislBrand.navy,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+  /// Mở trang chi tiết hiển thị đầy đủ nội dung thông báo khi không có liên kết màn hình.
+  void _openNotificationDetail(NotificationModel notification) {
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationDetailPage(
+          notification: notification,
+          icon: _getIconForType(notification.dataPayload?.actionType),
         ),
       ),
     );

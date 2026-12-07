@@ -271,7 +271,8 @@ void main() {
       expect(maintenanceTabIndex('incidents'), 2);
       expect(maintenanceTabIndex('mine'), 3);
       expect(maintenanceTabIndex('schedules'), 4);
-      expect(maintenanceTabIndex('tools'), 5);
+      expect(maintenanceTabIndex('history'), 5);
+      expect(maintenanceTabIndex('tools'), 0);
       expect(maintenanceTabIndex('recovery'), 0);
       expect(maintenanceTabIndex(null), 0);
     });

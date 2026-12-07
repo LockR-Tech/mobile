@@ -579,9 +579,10 @@ void main() {
         expect(tester.takeException(), isNull);
 
         final en = locale == L10n.en;
+        // Tab "Công cụ bay" đã bỏ khỏi trang KTV drone.
         expect(
           find.text(en ? 'Flight tools' : 'Công cụ bay', skipOffstage: false),
-          findsOneWidget,
+          findsNothing,
         );
         expect(
           find.text(en ? 'Accept' : 'Tiếp nhận', skipOffstage: false),
@@ -589,8 +590,8 @@ void main() {
         );
 
         final tabs = en
-            ? ['Fleet (', 'Incidents (', 'My work (', 'Routine (', 'Flight tools']
-            : ['Đội bay (', 'Sự cố (', 'Việc của tôi (', 'Định kỳ (', 'Công cụ bay'];
+            ? ['Fleet (', 'Incidents (', 'My work (', 'Routine (']
+            : ['Đội bay (', 'Sự cố (', 'Việc của tôi (', 'Định kỳ ('];
         for (final tab in tabs) {
           final tabLabel = find.textContaining(tab).first;
           await tester.ensureVisible(tabLabel);
@@ -599,14 +600,6 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull, reason: 'tab $tab');
         }
-        expect(
-          find.text(
-            en
-                ? 'Flight planning (Mission Planner)'
-                : 'Lập kế hoạch bay (Mission Planner)',
-          ),
-          findsOneWidget,
-        );
       },
     );
   }

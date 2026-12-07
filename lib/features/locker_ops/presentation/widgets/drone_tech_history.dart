@@ -291,6 +291,745 @@ class DroneOrderHistorySheet extends StatelessWidget {
   }
 }
 
+/// Tab "Lịch sử đơn" chuyên biệt cho KTV Drone: gộp các đơn KTV đã nhận (đang thực hiện + đã kết thúc),
+/// có thẻ thống kê nhanh, bộ lọc trạng thái, tìm kiếm, kéo tải lại và phân trang.
+class DroneOrderHistoryTab extends StatefulWidget {
+  const DroneOrderHistoryTab({
+    super.key,
+    required this.load,
+    required this.onOpenOrder,
+    this.activeOrders = const [],
+    this.myUserId,
+    this.refreshRevision = 0,
+  });
+
+  final DroneHistoryPageLoader load;
+  final void Function(int orderId) onOpenOrder;
+  final List<Map<String, dynamic>> activeOrders;
+  final String? myUserId;
+  final int refreshRevision;
+
+  @override
+  State<DroneOrderHistoryTab> createState() => _DroneOrderHistoryTabState();
+}
+
+class _DroneOrderHistoryTabState extends State<DroneOrderHistoryTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  final List<Map<String, dynamic>> _finishedItems = [];
+  final TextEditingController _searchController = TextEditingController();
+  int _nextPage = 0;
+  int _totalPages = 1;
+  int _totalFinishedElements = 0;
+  bool _loading = false;
+  String? _error;
+  String _statusFilter = 'ALL'; // ALL | ACTIVE | COMPLETED | FAILED
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  @override
+  void didUpdateWidget(covariant DroneOrderHistoryTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshRevision != widget.refreshRevision) {
+      _reload();
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool get _hasMore => _nextPage < _totalPages;
+
+  Future<void> _reload() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+      _nextPage = 0;
+      _totalPages = 1;
+    });
+    try {
+      final page = await widget.load(0);
+      final content = (page['content'] as List?)
+              ?.whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList() ??
+          const <Map<String, dynamic>>[];
+      if (!mounted) return;
+      setState(() {
+        _finishedItems
+          ..clear()
+          ..addAll(content);
+        _totalPages = (page['totalPages'] as num?)?.toInt() ?? 0;
+        _totalFinishedElements =
+            (page['totalElements'] as num?)?.toInt() ?? content.length;
+        _nextPage = 1;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = LockerOpsService.errorMessage(error);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loading || !_hasMore) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final page = await widget.load(_nextPage);
+      final content = (page['content'] as List?)
+              ?.whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList() ??
+          const <Map<String, dynamic>>[];
+      if (!mounted) return;
+      setState(() {
+        final existingIds = _finishedItems
+            .map((e) => (e['orderId'] as num?)?.toInt())
+            .whereType<int>()
+            .toSet();
+        for (final item in content) {
+          final id = (item['orderId'] as num?)?.toInt();
+          if (id == null || existingIds.add(id)) {
+            _finishedItems.add(item);
+          }
+        }
+        _totalPages = (page['totalPages'] as num?)?.toInt() ?? _totalPages;
+        _totalFinishedElements =
+            (page['totalElements'] as num?)?.toInt() ?? _finishedItems.length;
+        _nextPage += 1;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = LockerOpsService.errorMessage(error);
+        _loading = false;
+      });
+    }
+  }
+
+  bool _isMyActiveOrder(Map<String, dynamic> order) {
+    final uid = widget.myUserId?.trim();
+    if (uid == null || uid.isEmpty) return false;
+    final pickup = order['pickup'];
+    if (pickup is Map) {
+      final pickupTechId = pickup['technicianId']?.toString().trim();
+      final pickupStatus = '${pickup['status'] ?? ''}'.toUpperCase();
+      if (pickupTechId == uid &&
+          const {'ACCEPTED', 'PICKED_UP', 'CARRYING', 'LOADED', 'COMPLETED'}
+              .contains(pickupStatus)) {
+        return true;
+      }
+    }
+    final assignedBy = order['assignedByUserId']?.toString().trim();
+    if (assignedBy == uid) return true;
+    final mission = order['mission'];
+    if (mission is Map &&
+        mission['assignedByUserId']?.toString().trim() == uid) {
+      return true;
+    }
+    return false;
+  }
+
+  static bool _isCompletedStatus(String status) =>
+      const {'COMPLETED', 'DEPOSITED'}.contains(status);
+
+  static bool _isFailedOrCanceledStatus(String status) =>
+      const {'CANCELED', 'CANCELLED', 'FAILED', 'EXPIRED', 'DROP_REPORTED'}
+          .contains(status);
+
+  List<Map<String, dynamic>> get _myActiveOrders => widget.activeOrders
+      .where(_isMyActiveOrder)
+      .toList(growable: false);
+
+  List<Map<String, dynamic>> get _combinedOrders {
+    final seen = <int>{};
+    final out = <Map<String, dynamic>>[];
+    for (final order in _myActiveOrders) {
+      final id = (order['orderId'] as num?)?.toInt();
+      if (id == null || seen.add(id)) {
+        out.add({...order, '_isActiveOrder': true});
+      }
+    }
+    for (final order in _finishedItems) {
+      final id = (order['orderId'] as num?)?.toInt();
+      if (id == null || seen.add(id)) {
+        out.add({...order, '_isActiveOrder': false});
+      }
+    }
+    return out;
+  }
+
+  List<Map<String, dynamic>> get _filteredOrders {
+    final q = _searchController.text.trim().toLowerCase();
+    return _combinedOrders.where((order) {
+      final isActive = order['_isActiveOrder'] == true;
+      final status = '${order['status'] ?? ''}'.toUpperCase();
+      switch (_statusFilter) {
+        case 'ACTIVE':
+          if (!isActive) return false;
+          break;
+        case 'COMPLETED':
+          if (isActive || !_isCompletedStatus(status)) return false;
+          break;
+        case 'FAILED':
+          if (isActive || !_isFailedOrCanceledStatus(status)) return false;
+          break;
+      }
+      if (q.isEmpty) return true;
+      final orderCode = '${order['orderCode'] ?? ''}'.toLowerCase();
+      final orderId = '${order['orderId'] ?? ''}'.toLowerCase();
+      final drone = '${order['droneCode'] ?? ''}'.toLowerCase();
+      final src = order['sourceLocker'] is Map
+          ? '${(order['sourceLocker'] as Map)['name'] ?? ''}'.toLowerCase()
+          : '';
+      final dst = order['destinationLocker'] is Map
+          ? '${(order['destinationLocker'] as Map)['name'] ?? ''}'.toLowerCase()
+          : '';
+      return orderCode.contains(q) ||
+          orderId.contains(q) ||
+          drone.contains(q) ||
+          src.contains(q) ||
+          dst.contains(q);
+    }).toList(growable: false);
+  }
+
+  Widget _statBox({
+    required String label,
+    required int count,
+    required Color accent,
+    required IconData icon,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: opsBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 15, color: accent),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: opsMutedText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                color: accent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrderCard(BuildContext context, Map<String, dynamic> order) {
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final l10n = context.l10n;
+    final orderId = (order['orderId'] as num?)?.toInt();
+    final isActive = order['_isActiveOrder'] == true;
+    final status = '${order['status'] ?? ''}'.toUpperCase();
+    final source = order['sourceLocker'] is Map
+        ? (order['sourceLocker'] as Map)['name']
+        : null;
+    final destination = order['destinationLocker'] is Map
+        ? (order['destinationLocker'] as Map)['name']
+        : null;
+    final drone = '${order['droneCode'] ?? ''}'.trim();
+    final updated = parseServerDateTime(
+      order['completedAt'] ?? order['updatedAt'] ?? order['createdAt'],
+    );
+    final pickup = order['pickup'] is Map
+        ? Map<String, dynamic>.from(order['pickup'] as Map)
+        : null;
+    final pickupAddress = '${pickup?['pickupAddress'] ?? ''}'.trim();
+    final hasPickupRole = pickup != null &&
+        widget.myUserId != null &&
+        '${pickup['technicianId'] ?? ''}' == widget.myUserId;
+    final failureReason =
+        '${order['failureReason'] ?? order['cancelReason'] ?? ''}'.trim();
+    final statusColor = isActive ? opsPrimary : _outcomeColor(status);
+    final statusLabel = isActive
+        ? (isEn ? 'In progress' : 'Đang thực hiện')
+        : droneOrderStatusLabel(order['status'] as String?);
+
+    return Padding(
+      key: ValueKey('drone-history-order-$orderId'),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: orderId == null ? null : () => widget.onOpenOrder(orderId),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isActive
+                    ? opsPrimary.withValues(alpha: 0.35)
+                    : opsBorder,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        isActive
+                            ? Icons.flight_takeoff_rounded
+                            : _isCompletedStatus(status)
+                                ? Icons.check_circle_outline_rounded
+                                : Icons.error_outline_rounded,
+                        size: 18,
+                        color: statusColor,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${order['orderCode'] ?? '#${orderId ?? ''}'}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                              color: Color(0xFF0F172A),
+                            ),
+                          ),
+                          if (hasPickupRole)
+                            Text(
+                              isEn
+                                  ? 'Home pickup & dispatch'
+                                  : 'Lấy hàng tận nơi & điều phối',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: opsPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        statusLabel,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: statusColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: opsMutedText,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1),
+                      child: Icon(
+                        Icons.route_rounded,
+                        size: 15,
+                        color: opsMutedText,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _route(source, destination),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF334155),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (pickupAddress.isNotEmpty) ...[
+                  const SizedBox(height: 5),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 1),
+                        child: Icon(
+                          Icons.location_on_outlined,
+                          size: 15,
+                          color: opsMutedText,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          pickupAddress,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: opsMutedText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (drone.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.precision_manufacturing_outlined,
+                              size: 13,
+                              color: Color(0xFF475569),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              drone,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF334155),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (updated != null)
+                      Text(
+                        l10n.dtOrderHistoryUpdated(formatDateTimeVn(updated)),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: opsMutedText,
+                        ),
+                      ),
+                  ],
+                ),
+                if (failureReason.isNotEmpty &&
+                    _isFailedOrCanceledStatus(status)) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF2F2),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFECACA)),
+                    ),
+                    child: Text(
+                      failureReason,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final l10n = context.l10n;
+    final activeCount = _myActiveOrders.length;
+    final completedCount = _finishedItems
+        .where((o) => _isCompletedStatus('${o['status'] ?? ''}'.toUpperCase()))
+        .length;
+    final failedCount = _finishedItems
+        .where(
+          (o) => _isFailedOrCanceledStatus('${o['status'] ?? ''}'.toUpperCase()),
+        )
+        .length;
+    final totalCount = _totalFinishedElements + activeCount;
+    final items = _filteredOrders;
+
+    final filters = <(String, String)>[
+      ('ALL', isEn ? 'All ($totalCount)' : 'Tất cả ($totalCount)'),
+      (
+        'ACTIVE',
+        isEn ? 'In progress ($activeCount)' : 'Đang thực hiện ($activeCount)',
+      ),
+      (
+        'COMPLETED',
+        isEn ? 'Completed ($completedCount)' : 'Hoàn tất ($completedCount)',
+      ),
+      (
+        'FAILED',
+        isEn ? 'Canceled / Failed ($failedCount)' : 'Huỷ / Quá hạn ($failedCount)',
+      ),
+    ];
+
+    return RefreshIndicator(
+      onRefresh: _reload,
+      color: opsPrimary,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+        children: [
+          // 3 thẻ tóm tắt số liệu đơn KTV đã nhận
+          Row(
+            children: [
+              _statBox(
+                label: isEn ? 'Total orders' : 'Tổng đã nhận',
+                count: totalCount,
+                accent: opsPrimary,
+                icon: Icons.receipt_long_rounded,
+              ),
+              const SizedBox(width: 8),
+              _statBox(
+                label: isEn ? 'Completed' : 'Hoàn tất',
+                count: completedCount,
+                accent: const Color(0xFF15803D),
+                icon: Icons.check_circle_outline_rounded,
+              ),
+              const SizedBox(width: 8),
+              _statBox(
+                label: isEn ? 'In progress' : 'Đang làm',
+                count: activeCount,
+                accent: const Color(0xFFD97706),
+                icon: Icons.flight_takeoff_rounded,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // Ô tìm kiếm nhanh
+          TextField(
+            controller: _searchController,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: isEn
+                  ? 'Search order code, drone, station...'
+                  : 'Tìm mã đơn, mã drone, tên trạm...',
+              hintStyle: const TextStyle(fontSize: 13, color: opsMutedText),
+              prefixIcon: const Icon(Icons.search, size: 19, color: opsMutedText),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {});
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: Colors.white,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: opsBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: opsBorder),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Bộ lọc trạng thái
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final (code, label) in filters)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      key: ValueKey('drone-history-filter-$code'),
+                      label: Text(label),
+                      selected: _statusFilter == code,
+                      labelStyle: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _statusFilter == code
+                            ? Colors.white
+                            : const Color(0xFF334155),
+                      ),
+                      selectedColor: opsPrimary,
+                      backgroundColor: Colors.white,
+                      side: BorderSide(
+                        color: _statusFilter == code ? opsPrimary : opsBorder,
+                      ),
+                      onSelected: (_) => setState(() => _statusFilter = code),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          if (_error != null) ...[
+            OpsBanner(
+              tone: OpsBannerTone.danger,
+              icon: Icons.cloud_off_outlined,
+              text: _error!,
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: OutlinedButton(
+                onPressed: _reload,
+                child: Text(l10n.commonRetry),
+              ),
+            ),
+          ] else if (_loading && items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (items.isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: opsBorder),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.history_rounded,
+                    size: 44,
+                    color: Colors.grey.shade300,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _searchController.text.trim().isNotEmpty ||
+                            _statusFilter != 'ALL'
+                        ? (isEn
+                            ? 'No matching orders found.'
+                            : 'Không có đơn nào phù hợp với bộ lọc hiện tại.')
+                        : l10n.dtOrderHistoryEmpty,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: opsMutedText,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            for (final (index, order) in items.indexed)
+              index == 0
+                  ? TourAnchor(
+                      'drone-history-first',
+                      child: _buildOrderCard(context, order),
+                    )
+                  : _buildOrderCard(context, order),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_hasMore)
+              Center(
+                child: TextButton.icon(
+                  key: const ValueKey('drone-history-more'),
+                  onPressed: _loadMore,
+                  icon: const Icon(Icons.expand_more),
+                  label: Text(l10n.dtHistoryLoadMore),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Nhật ký drone ↔ tủ của một đơn, thu gọn mặc định; mở ra mới tải (F3-G19).
 /// Một thông điệp drone – tủ có phải lỗi không — cùng quy tắc với web admin (`isDroneCommLogError`).
 /// SUCCESS / PROCESSED / IGNORED có mã hay ghi chú vẫn là thông tin (vd. "Xác thực mã ArUco hợp lệ",

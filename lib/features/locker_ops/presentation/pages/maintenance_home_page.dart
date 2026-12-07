@@ -115,6 +115,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     vsync: this,
     initialIndex: widget.initialTab.clamp(0, 5),
   );
+  int _orderHistoryRevision = 0;
   late final LockerOpsService _service = widget.service ?? LockerOpsService();
 
   List<Map<String, dynamic>> _drones = [];
@@ -277,6 +278,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         break;
       case 4:
         unawaited(_loadSchedules());
+        break;
+      case 5:
+        setState(() => _orderHistoryRevision += 1);
         break;
     }
   }
@@ -1861,7 +1865,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 TourAnchor('drone-tab-incidents', child: Tab(text: context.l10n.dtTabIncidents(_activeDroneReportCount))),
                 TourAnchor('drone-tab-my-work', child: Tab(text: context.l10n.dtTabMyWork(_activeMyWorkCount))),
                 Tab(text: context.l10n.dtTabRoutine(_schedules.length)),
-                TourAnchor('drone-tab-flight-tools', child: Tab(text: context.l10n.dtTabFlightTools)),
+                TourAnchor('drone-tab-order-history', child: Tab(text: context.l10n.dtOrderHistory)),
               ],
             ),
           )),
@@ -1884,53 +1888,16 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       _buildDroneIncidentQueue(),
                       _buildMyDroneWork(),
                       _buildMaintenanceSchedules(),
-                      _buildFlightTools(),
+                      DroneOrderHistoryTab(
+                        load: (page) => _service.droneOrderHistory(page: page),
+                        onOpenOrder: _showDeliveryDetail,
+                        activeOrders: _deliveries,
+                        myUserId: _myUserId,
+                        refreshRevision: _orderHistoryRevision,
+                      ),
                     ],
                   ),
           ),
-        ],
-      ),
-    );
-  }
-
-  // Entry card for a drone tool (Mission Planner / Flight Data).
-  Widget _droneToolCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return OpsCard(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E5A8A).withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: const Color(0xFF1E5A8A)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: Color(0xFF94A3B8)),
         ],
       ),
     );
@@ -2353,7 +2320,10 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             avatar: const Icon(Icons.history, size: 16, color: opsPrimary),
             label: Text(context.l10n.dtOrderHistory),
             labelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: opsPrimary),
-            onPressed: _showOrderHistory,
+            onPressed: () {
+              setState(() => _orderHistoryRevision += 1);
+              _tabs.animateTo(5);
+            },
           )),
         ],
       ),
@@ -3625,31 +3595,6 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     );
   }
 
-  // ---- Tab công cụ bay ----
-  Widget _buildFlightTools() {
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          TourAnchor('drone-tools-mission', child: _droneToolCard(
-            icon: Icons.map_outlined,
-            title: context.l10n.dtToolMissionTitle,
-            subtitle: context.l10n.dtToolMissionSubtitle,
-            onTap: () => context.push(AppRouter.droneMissionPlanner),
-          )),
-          const SizedBox(height: 10),
-          TourAnchor('drone-tools-flight', child: _droneToolCard(
-            icon: LucideIcons.drone,
-            title: context.l10n.dtToolFlightTitle,
-            subtitle: context.l10n.dtToolFlightSubtitle,
-            onTap: () => context.push(AppRouter.droneFlightData),
-          )),
-        ],
-      ),
-    );
-  }
-
   (String, bool) _droneScheduleRemainingInfo(dynamic nextDueAtValue) {
     final nextDue = parseServerDateTime(nextDueAtValue);
     if (nextDue == null) return ('', false);
@@ -4565,27 +4510,6 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           service: _service,
           scrollController: controller,
           onChanged: _load,
-        ),
-      ),
-    );
-  }
-
-  /// Đơn đã xong mà KTV từng phụ trách (F3-G19); bấm một đơn mở chi tiết như hàng đợi.
-  Future<void> _showOrderHistory() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: const Color(0xFFF6F8FB),
-      builder: (ctx) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .88,
-        maxChildSize: .96,
-        builder: (ctx, controller) => DroneOrderHistorySheet(
-          load: (page) => _service.droneOrderHistory(page: page),
-          onOpenOrder: _showDeliveryDetail,
-          scrollController: controller,
         ),
       ),
     );
