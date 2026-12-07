@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -2371,12 +2372,20 @@ class _RefundRequestsPageState extends State<RefundRequestsPage> {
                         children: [
                           ClipRRect(
                             borderRadius: BorderRadius.circular(10),
-                            child: Image.file(
-                              _pickedImageFile!,
-                              width: double.infinity,
-                              height: 180,
-                              fit: BoxFit.cover,
-                            ),
+                            // Web không đọc được File: đường dẫn của image_picker là blob URL ⇒ Image.network.
+                            child: kIsWeb
+                                ? Image.network(
+                                    _pickedImageFile!.path,
+                                    width: double.infinity,
+                                    height: 180,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Image.file(
+                                    _pickedImageFile!,
+                                    width: double.infinity,
+                                    height: 180,
+                                    fit: BoxFit.cover,
+                                  ),
                           ),
                           Positioned(
                             top: 8,
