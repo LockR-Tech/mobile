@@ -1724,8 +1724,9 @@ class _ReportRatingSectionState extends State<_ReportRatingSection> {
               children: [
                 ...List.generate(5, (i) {
                   final starVal = _rating!['rating'] as num? ?? 5;
+                  // Sao Lucide chỉ có viền ⇒ dùng sao Material đặc / viền như đánh giá đơn hàng.
                   return Icon(
-                    LucideIcons.star,
+                    i < starVal ? Icons.star_rounded : Icons.star_outline_rounded,
                     size: 20,
                     color: i < starVal ? const Color(0xFFF59E0B) : Colors.grey.shade300,
                   );
@@ -1762,7 +1763,7 @@ class _ReportRatingSectionState extends State<_ReportRatingSection> {
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                   icon: Icon(
-                    LucideIcons.star,
+                    isSelected ? Icons.star_rounded : Icons.star_outline_rounded,
                     size: 26,
                     color: isSelected ? const Color(0xFFF59E0B) : Colors.grey.shade300,
                   ),

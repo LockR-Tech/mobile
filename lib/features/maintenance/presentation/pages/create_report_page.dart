@@ -14,6 +14,7 @@ import 'package:smart_laundry_locker/features/maintenance/infrastructure/data_so
 import 'package:smart_laundry_locker/features/maintenance/presentation/providers/maintenance_injection.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/providers/maintenance_provider.dart';
 import 'package:smart_laundry_locker/shared/widgets/app_bar.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -2147,12 +2148,20 @@ class _CreateReportPageState extends State<CreateReportPage> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.file(
-                        _capturedPhotos[index],
-                        width: 110,
-                        height: 110,
-                        fit: BoxFit.cover,
-                      ),
+                      // Web không đọc được File: đường dẫn của image_picker là blob URL ⇒ Image.network.
+                      child: kIsWeb
+                          ? Image.network(
+                              _capturedPhotos[index].path,
+                              width: 110,
+                              height: 110,
+                              fit: BoxFit.cover,
+                            )
+                          : Image.file(
+                              _capturedPhotos[index],
+                              width: 110,
+                              height: 110,
+                              fit: BoxFit.cover,
+                            ),
                     ),
                     // Photo count badge
                     Positioned(
