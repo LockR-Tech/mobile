@@ -172,6 +172,7 @@ Future<List<TourGroup>> showGuidePicker(
   required TourText text,
   String platform = 'mobile',
   void Function(TourGroup? group)? onOpenManual,
+  VoidCallback? onOpenProcesses,
 }) async {
   final result = await showModalBottomSheet<List<TourGroup>>(
     context: context,
@@ -185,6 +186,7 @@ Future<List<TourGroup>> showGuidePicker(
       text: text,
       platform: platform,
       onOpenManual: onOpenManual,
+      onOpenProcesses: onOpenProcesses,
     ),
   );
   return result ?? const [];
@@ -199,6 +201,7 @@ class _GuidePicker extends StatefulWidget {
     required this.text,
     required this.platform,
     this.onOpenManual,
+    this.onOpenProcesses,
   });
 
   final List<TourGroup> groups;
@@ -210,6 +213,9 @@ class _GuidePicker extends StatefulWidget {
 
   /// Mở trang HDSD (cả trang, hoặc cuộn tới một nhóm — nhóm chỉ có trên web xem qua ảnh).
   final void Function(TourGroup? group)? onOpenManual;
+
+  /// Mở "Quy trình xử lý" (F3-G24).
+  final VoidCallback? onOpenProcesses;
 
   @override
   State<_GuidePicker> createState() => _GuidePickerState();
@@ -328,17 +334,31 @@ class _GuidePickerState extends State<_GuidePicker> {
                       widget.onAutoShowChange(v);
                     },
                   ),
-                  if (widget.onOpenManual != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        key: const ValueKey('tour-manual-open'),
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                        onPressed: () => _manual(null),
-                        icon: const Icon(Icons.menu_book_rounded, size: 18),
-                        label: Text(l10n.tourOpenManual),
-                      ),
-                    ),
+                  Wrap(
+                    spacing: 16,
+                    children: [
+                      if (widget.onOpenManual != null)
+                        TextButton.icon(
+                          key: const ValueKey('tour-manual-open'),
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                          onPressed: () => _manual(null),
+                          icon: const Icon(Icons.menu_book_rounded, size: 18),
+                          label: Text(l10n.tourOpenManual),
+                        ),
+                      // Sơ đồ xử lý từng tình huống theo vai trò (F3-G24)
+                      if (widget.onOpenProcesses != null)
+                        TextButton.icon(
+                          key: const ValueKey('tour-processes-open'),
+                          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                          onPressed: () {
+                            Navigator.of(context).pop(const <TourGroup>[]);
+                            widget.onOpenProcesses!();
+                          },
+                          icon: const Icon(Icons.account_tree_outlined, size: 18),
+                          label: Text(l10n.processTitle),
+                        ),
+                    ],
+                  ),
                   Row(
                     children: [
                       if (pending.isNotEmpty)

@@ -27072,6 +27072,162 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã gửi báo cáo sự cố drone'**
   String get dtReportIncidentCreatedGeneric;
+
+  /// No description provided for @processTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quy trình xử lý'**
+  String get processTitle;
+
+  /// No description provided for @processSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sơ đồ xử lý từng tình huống: mỗi bước ai làm, ở màn hình nào, rẽ nhánh khi nào.'**
+  String get processSubtitle;
+
+  /// No description provided for @processMenuSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sơ đồ xử lý từng tình huống theo vai trò của bạn'**
+  String get processMenuSubtitle;
+
+  /// No description provided for @processSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm tình huống…'**
+  String get processSearch;
+
+  /// No description provided for @processEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có tình huống nào khớp.'**
+  String get processEmpty;
+
+  /// No description provided for @processLoadError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được sơ đồ quy trình. Kiểm tra kết nối rồi thử lại.'**
+  String get processLoadError;
+
+  /// No description provided for @processCounts.
+  ///
+  /// In vi, this message translates to:
+  /// **'{steps} bước · {decisions} điểm rẽ nhánh'**
+  String processCounts(Object steps, Object decisions);
+
+  /// No description provided for @processVersion.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên bản {version} · {date}'**
+  String processVersion(Object version, Object date);
+
+  /// No description provided for @processRoleOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quy trình xử lý · {role}'**
+  String processRoleOf(Object role);
+
+  /// No description provided for @processActorYou.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn'**
+  String get processActorYou;
+
+  /// No description provided for @processActorSystem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ thống'**
+  String get processActorSystem;
+
+  /// No description provided for @processActorCustomer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khách'**
+  String get processActorCustomer;
+
+  /// No description provided for @processActorAdmin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Admin'**
+  String get processActorAdmin;
+
+  /// No description provided for @processActorLockerTech.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV tủ'**
+  String get processActorLockerTech;
+
+  /// No description provided for @processActorDroneTech.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV drone'**
+  String get processActorDroneTech;
+
+  /// No description provided for @processDecision.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quyết định'**
+  String get processDecision;
+
+  /// No description provided for @processTapHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm vào một bước để mở màn hình hoặc xem hướng dẫn từng bước.'**
+  String get processTapHint;
+
+  /// No description provided for @processRecommended.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khuyến nghị'**
+  String get processRecommended;
+
+  /// No description provided for @processEndsHere.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết thúc'**
+  String get processEndsHere;
+
+  /// No description provided for @processEndsDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xong việc'**
+  String get processEndsDone;
+
+  /// No description provided for @processOpenScreen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở màn hình này'**
+  String get processOpenScreen;
+
+  /// No description provided for @processRunGuide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem hướng dẫn từng bước'**
+  String get processRunGuide;
+
+  /// No description provided for @processOpenManual.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem HDSD'**
+  String get processOpenManual;
+
+  /// No description provided for @processOnWeb.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bước này làm trên web quản trị.'**
+  String get processOnWeb;
+
+  /// No description provided for @processSources.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn: tài liệu kho tri thức {files}.'**
+  String processSources(Object files);
+
+  /// No description provided for @processView.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem quy trình xử lý'**
+  String get processView;
 }
 
 class _AppLocalizationsDelegate

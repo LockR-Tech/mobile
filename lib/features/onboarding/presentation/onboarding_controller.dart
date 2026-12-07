@@ -8,10 +8,12 @@ import 'package:smart_laundry_locker/core/routing/role_routes.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 
 import '../data/onboarding_repository.dart';
+import '../domain/process_models.dart';
 import '../domain/tour_engine.dart';
 import '../domain/tour_models.dart';
 import 'guide_manual_page.dart';
 import 'onboarding_dialogs.dart';
+import 'process_pages.dart';
 import 'tour_overlay.dart';
 
 /// Hướng dẫn lần đầu trên màn hình cho app (F3-G13). Trạng thái "đã xem" / "bỏ qua vĩnh viễn" ở user-service,
@@ -174,6 +176,7 @@ class OnboardingController {
         manual = true;
         manualFocus = g;
       },
+      onOpenProcesses: () => unawaited(openProcesses()),
     );
     if (manual) {
       openManual(visible, focus: manualFocus?.id);
@@ -198,8 +201,65 @@ class OnboardingController {
     )));
   }
 
+  /// "Quy trình xử lý" (F3-G24): sơ đồ xử lý từng tình huống của vai trò đang dùng (admin: mọi vai trò).
+  /// [focus] = mở thẳng một sơ đồ (nút "Xem quy trình xử lý" ở màn hình có tình huống).
+  Future<void> openProcesses({String? focus}) async {
+    _listenAuth();
+    final ProcessContent processes;
+    try {
+      processes = await repository.loadProcesses();
+    } catch (e) {
+      debugPrint('Onboarding: không có sơ đồ quy trình ($e)');
+      final ctx = AppRouter.navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text(ctx.l10n.processLoadError)));
+      }
+      return;
+    }
+    await _ensureContent();
+    final primary = await _primaryRoles();
+    final viewer = visibleProcessRoles(primary);
+    final nav = AppRouter.navigatorKey.currentState;
+    if (nav == null) return;
+    unawaited(nav.push(MaterialPageRoute<void>(
+      settings: const RouteSettings(name: processRouteName),
+      builder: (_) => ProcessListPage(
+        processes: processes.forRoles(viewer),
+        viewerRoles: primary,
+        focus: focus,
+        actions: processActions,
+      ),
+    )));
+  }
+
+  /// Việc làm được từ một bước của sơ đồ: đóng trang quy trình rồi mở màn hình / chạy hướng dẫn, hoặc mở HDSD.
+  ProcessActions get processActions => ProcessActions(
+        openScreen: (route) {
+          _closeProcessPages();
+          _navigate(route);
+        },
+        canRunTour: (id) => _content?.groups.any((g) => g.id == id && runnable(g, 'mobile')) ?? false,
+        runTour: (id) => start(_content?.groups.where((g) => g.id == id).toList() ?? const <TourGroup>[]),
+        openManual: (id) {
+          final content = _content;
+          if (content == null) return;
+          unawaited(() async {
+            final visible = browseGroups(content, normalizeRoles(await TokenService.getCurrentRoles()));
+            final focus = content.groups.where((g) => g.id == id).firstOrNull;
+            // Nhóm của vai trò khác (admin xem quy trình KTV) vẫn hiện, để xem đúng bước được nhắc tới.
+            openManual([...visible, if (focus != null && !visible.contains(focus)) focus], focus: id);
+          }());
+        },
+      );
+
+  void _closeProcessPages() {
+    AppRouter.navigatorKey.currentState?.popUntil((r) => r.settings.name != processRouteName);
+  }
+
   void start(List<TourGroup> groups) {
     groups = groups.where((g) => runnable(g, 'mobile')).toList();
+    // Mở từ sơ đồ quy trình (kể cả qua trang HDSD): đóng trang quy trình để tour khoanh đúng màn hình bên dưới.
+    if (groups.isNotEmpty) _closeProcessPages();
     final overlay = AppRouter.navigatorKey.currentState?.overlay;
     if (overlay == null || groups.isEmpty) return;
     _entry?.remove();

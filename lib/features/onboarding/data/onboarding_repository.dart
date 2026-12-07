@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:smart_laundry_locker/core/network/api_client.dart';
 
+import '../domain/process_models.dart';
 import '../domain/tour_models.dart';
 
 /// Nội dung tour (file tĩnh của web admin, dùng chung web + mobile) và trạng thái "đã xem" ở user-service (F3-G13).
@@ -38,6 +39,9 @@ class OnboardingRepository {
   }
 
   Future<TourContent> loadContent() async => TourContent.fromJson(await _json('tours.json'));
+
+  /// Sơ đồ quy trình xử lý theo vai trò (F3-G24) — cùng chỗ với tour, chữ song ngữ nằm ngay trong file.
+  Future<ProcessContent> loadProcesses() async => ProcessContent.fromJson(await _json('processes.json'));
 
   /// Ảnh HDSD của một nhóm (chụp bằng `npm run hdsd:capture` ở repo frontend) — chỉ có trên web admin, không kèm app.
   static String manualImageUrl(String group) => '$remoteBase/hdsd/$group.png';
