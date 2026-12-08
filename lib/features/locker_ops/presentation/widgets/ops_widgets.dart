@@ -122,6 +122,11 @@ IconData typeIcon(String? type) => switch (type) {
   _ => LucideIcons.package,
 };
 
+/// Chỉ đơn giao bằng drone (`DRONE_DELIVERY`) mới dùng hình drone; đơn "Gửi hàng"
+/// (`SEND`) đặt ở tủ thường và đơn thuê tủ dùng hình thùng hàng.
+bool isDroneOrderType(String? type) =>
+    (type ?? '').toUpperCase() == 'DRONE_DELIVERY';
+
 // ---- Formatting helpers (locale-safe, no async init) ----
 
 /// `15000` / `"15000.00"` -> `15.000đ`.
