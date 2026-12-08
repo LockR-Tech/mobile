@@ -2739,7 +2739,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String ordStorageExpiredTapPay(Object hours) {
-    return 'Đồ đã chuyển vào kho $hours — Nhận lại tại quầy';
+    return 'Quá hạn $hours — đồ chuyển về quầy, xem Nhận đồ tại quầy';
   }
 
   @override
@@ -2981,12 +2981,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String ordStorageExpiredPay(Object hours) {
-    return 'Đơn đã quá hạn lưu tủ $hours. Ô tủ đã được giải phóng và đồ đã chuyển về kho tại quầy. Quý khách vui lòng thanh toán phí còn lại trong app rồi tới quầy nhận đồ, mang theo điện thoại đã đăng ký để nhân viên đối chiếu.';
+    return 'Đơn đã quá hạn lưu tủ $hours nên không lấy tại tủ được nữa. Đồ được kỹ thuật viên mang về quầy; mở Nhận đồ tại quầy để xem tình trạng, bản đồ và thanh toán số tiền còn thiếu.';
   }
 
   @override
   String ordStorageExpiredCheck(Object hours) {
-    return 'Đơn đã quá hạn lưu tủ $hours. Ô tủ đã được giải phóng và đồ đã chuyển về kho tại quầy. Quý khách vui lòng tới quầy nhận đồ, mang theo điện thoại đã đăng ký để nhân viên đối chiếu.';
+    return 'Đơn đã quá hạn lưu tủ $hours nên không lấy tại tủ được nữa. Đồ được kỹ thuật viên mang về quầy; mở Nhận đồ tại quầy để xem tình trạng và bản đồ, chờ thông báo đồ đã tới quầy rồi tới nhận.';
   }
 
   @override
@@ -16321,4 +16321,136 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get schedAdminPhotos => 'Ảnh quản trị viên nghiệm thu';
+
+  @override
+  String get counterPickupAwaitingTitle => 'Đồ sắp được mang về quầy';
+
+  @override
+  String get counterPickupAwaitingBody =>
+      'Đơn đã quá hạn lấy hàng nên không lấy tại tủ được nữa. Kỹ thuật viên phụ trách tủ đã được giao lấy đồ ra và mang về quầy bên dưới. Bạn sẽ nhận thông báo (app và email) khi đồ tới quầy — chưa cần tới ngay.';
+
+  @override
+  String get counterPickupInTransitTitle => 'Đồ đang được mang về quầy';
+
+  @override
+  String get counterPickupInTransitBody =>
+      'Kỹ thuật viên đã lấy đồ ra khỏi tủ và đang mang về quầy. Bạn sẽ nhận thông báo khi quầy đã nhận đồ.';
+
+  @override
+  String get counterPickupReadyTitle => 'Đồ đã ở quầy, mời bạn tới nhận';
+
+  @override
+  String get counterPickupReadyBody =>
+      'Tới quầy bên dưới, đọc 4 số cuối điện thoại đã đăng ký để nhân viên đối chiếu. Nhân viên chụp ảnh lúc trao đồ rồi hoàn tất đơn.';
+
+  @override
+  String counterPickupOrderLine(Object code) {
+    return 'Đơn $code';
+  }
+
+  @override
+  String get counterPickupPlaceLabel => 'Quầy nhận đồ';
+
+  @override
+  String get counterPickupPlaceUnknown => 'Quầy cửa hàng của tủ';
+
+  @override
+  String get counterPickupDirections => 'Chỉ đường';
+
+  @override
+  String counterPickupCall(Object phone) {
+    return 'Gọi $phone';
+  }
+
+  @override
+  String get counterPickupBring =>
+      'Mang theo điện thoại đã đăng ký. Số tiền còn thiếu (nếu có) thanh toán trong app hoặc tại quầy.';
+
+  @override
+  String counterPickupPay(Object amount) {
+    return 'Thanh toán $amount';
+  }
+
+  @override
+  String get storageRetrievalAddPhoto => 'Chụp đồ đã lấy ra';
+
+  @override
+  String get storageRetrievalPhotoHint =>
+      'Bắt buộc ít nhất 1 ảnh đồ vừa lấy ra khỏi ô.';
+
+  @override
+  String get storageRetrievalPhotoRequired =>
+      'Chụp ít nhất 1 ảnh đồ đã lấy ra trước khi xác nhận.';
+
+  @override
+  String get storageRetrievalNote => 'Ghi chú (tuỳ chọn)';
+
+  @override
+  String get storageRetrievalDone => 'Đã lấy hàng';
+
+  @override
+  String get storageRetrievalDoneSnack =>
+      'Đã cho vào kho. Admin sẽ xác nhận lưu kho rồi báo khách.';
+
+  @override
+  String get storageRetrievalMissingHint =>
+      'Mở ô mà không thấy đồ: đừng bấm \"Đã lấy hàng\" — báo hỏng ô và báo quản trị viên.';
+
+  @override
+  String get storageStepRetrieve => 'Lấy hàng ra khỏi ô';
+
+  @override
+  String get storageStepDeliver => 'Mang về kho tại quầy';
+
+  @override
+  String get storageCodeLabel => 'Mã OTP mở ô (nhập trên màn hình tủ)';
+
+  @override
+  String get storageCodeCopy => 'Sao chép mã';
+
+  @override
+  String get storageCodeExpired => 'Mã đã hết hạn hoặc chưa có';
+
+  @override
+  String storageCodeExpiresAt(Object time) {
+    return 'Hết hạn lúc $time';
+  }
+
+  @override
+  String get storageCodeHint =>
+      'Trên màn hình tủ chọn \"Mở tủ / Nhận đồ\", nhập mã để mở đúng ô của đơn.';
+
+  @override
+  String get storageCodeRenew => 'Cấp mã mới';
+
+  @override
+  String get storageDeliveryAddPhoto => 'Chụp đồ đã cho vào kho';
+
+  @override
+  String get storageDeliveryPhotoHint =>
+      'Bắt buộc ít nhất 1 ảnh đồ đã nằm trong kho.';
+
+  @override
+  String get storageDeliveryPhotoRequired =>
+      'Chụp ít nhất 1 ảnh đồ đã cho vào kho trước khi xác nhận.';
+
+  @override
+  String get storageDeliveryDone => 'Đã cho vào kho';
+
+  @override
+  String get storageTransferButton => 'Xin chuyển giao';
+
+  @override
+  String get storageTransferTitle => 'Xin chuyển giao việc';
+
+  @override
+  String get storageTransferReason => 'Lý do (nghỉ, bận…)';
+
+  @override
+  String get storageTransferSend => 'Gửi yêu cầu';
+
+  @override
+  String storageTransferPending(Object reason) {
+    return 'Đã xin chuyển giao ($reason). Chờ admin giao KTV khác — trong lúc chờ, việc vẫn tính hạn cho bạn.';
+  }
 }

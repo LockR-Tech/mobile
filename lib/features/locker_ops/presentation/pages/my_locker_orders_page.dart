@@ -14,6 +14,7 @@ import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service
 import 'package:smart_laundry_locker/features/locker_ops/data/order_milestone.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/receiver_order.dart';
 import 'package:smart_laundry_locker/features/locker_ops/domain/pickup_code_share.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/counter_pickup_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/receiver_order_detail_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/locker_maps.dart';
@@ -1141,9 +1142,19 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
     // trao đồ và chốt đơn tại quầy (server từ chối khách tự hoàn tất: ORDER_IN_STORAGE_PICKUP_AT_COUNTER).
     final inStorage =
         (order['status'] as String? ?? '').toUpperCase() == 'EXPIRED';
-    if (inStorage && !needsPayment) {
-      await _showCounterPickupInfo(context.l10n.ordPickupAtCounterBody);
-      return;
+    // Trang "Nhận đồ tại quầy": tình trạng mang đồ về quầy, bản đồ, chỉ đường; trả `true` khi khách bấm
+    // thanh toán số tiền còn thiếu.
+    if (inStorage) {
+      final pay = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => CounterPickupPage(
+            order: order,
+            amountDueLabel: fmtPrice(due),
+            needsPayment: needsPayment,
+          ),
+        ),
+      );
+      if (!mounted || pay != true || !needsPayment) return;
     }
 
     if (needsPayment) {

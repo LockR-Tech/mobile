@@ -863,6 +863,55 @@ class LockerOpsService {
     );
   }
 
+  /// Phiếu "mang đồ quá hạn về kho" — bước 1: đã lấy hàng ra khỏi ô (bắt buộc ảnh, stage PROGRESS). Server
+  /// nhả ô, mã OTP hết hiệu lực, đơn sang "Đang mang về kho"; phiếu còn mở tới bước 2.
+  Future<Map<String, dynamic>> storageRetrieved(
+    int reportId, {
+    String? note,
+    required List<Map<String, dynamic>> attachments,
+  }) {
+    final trimmedNote = note?.trim();
+    return _map(
+      'POST',
+      '/api/locker-technician/reports/$reportId/storage-retrieved',
+      body: {
+        if (trimmedNote != null && trimmedNote.isNotEmpty) 'note': trimmedNote,
+        'attachments': attachments,
+      },
+    );
+  }
+
+  /// Phiếu "mang đồ quá hạn về kho" — bước 2: đã cho đồ vào kho tại quầy (bắt buộc ảnh, stage RESOLUTION).
+  /// Server đóng phiếu, đơn chờ admin xác nhận đã lưu kho.
+  Future<Map<String, dynamic>> storageDelivered(
+    int reportId, {
+    String? note,
+    required List<Map<String, dynamic>> attachments,
+  }) {
+    final trimmedNote = note?.trim();
+    return _map(
+      'POST',
+      '/api/locker-technician/reports/$reportId/storage-delivered',
+      body: {
+        if (trimmedNote != null && trimmedNote.isNotEmpty) 'note': trimmedNote,
+        'attachments': attachments,
+      },
+    );
+  }
+
+  /// Xin chuyển giao việc mang đồ về kho (nghỉ, bận) — admin duyệt và giao KTV khác.
+  Future<Map<String, dynamic>> requestStorageTransfer(int reportId, String reason) => _map(
+    'POST',
+    '/api/locker-technician/reports/$reportId/transfer-request',
+    body: {'reason': reason.trim()},
+  );
+
+  /// Mã OTP mở ô mới khi mã cũ hết hạn (chưa lấy hàng).
+  Future<Map<String, dynamic>> renewRetrievalCode(int reportId) => _map(
+    'POST',
+    '/api/locker-technician/reports/$reportId/retrieval-code',
+  );
+
   /// Tra cứu đơn hàng đang giữ ô; `null` khi ô không có đơn (kể cả 404).
   /// Lỗi khác (mạng, 5xx, 403) được ném ra: nơi gọi phải báo "không tra được"
   /// thay vì coi như ô trống.

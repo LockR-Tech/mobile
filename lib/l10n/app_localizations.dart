@@ -4913,7 +4913,7 @@ abstract class AppLocalizations {
   /// No description provided for @ordStorageExpiredTapPay.
   ///
   /// In vi, this message translates to:
-  /// **'Đồ đã chuyển vào kho {hours} — Nhận lại tại quầy'**
+  /// **'Quá hạn {hours} — đồ chuyển về quầy, xem Nhận đồ tại quầy'**
   String ordStorageExpiredTapPay(Object hours);
 
   /// No description provided for @ordOverdueMayCharge.
@@ -5303,13 +5303,13 @@ abstract class AppLocalizations {
   /// No description provided for @ordStorageExpiredPay.
   ///
   /// In vi, this message translates to:
-  /// **'Đơn đã quá hạn lưu tủ {hours}. Ô tủ đã được giải phóng và đồ đã chuyển về kho tại quầy. Quý khách vui lòng thanh toán phí còn lại trong app rồi tới quầy nhận đồ, mang theo điện thoại đã đăng ký để nhân viên đối chiếu.'**
+  /// **'Đơn đã quá hạn lưu tủ {hours} nên không lấy tại tủ được nữa. Đồ được kỹ thuật viên mang về quầy; mở Nhận đồ tại quầy để xem tình trạng, bản đồ và thanh toán số tiền còn thiếu.'**
   String ordStorageExpiredPay(Object hours);
 
   /// No description provided for @ordStorageExpiredCheck.
   ///
   /// In vi, this message translates to:
-  /// **'Đơn đã quá hạn lưu tủ {hours}. Ô tủ đã được giải phóng và đồ đã chuyển về kho tại quầy. Quý khách vui lòng tới quầy nhận đồ, mang theo điện thoại đã đăng ký để nhân viên đối chiếu.'**
+  /// **'Đơn đã quá hạn lưu tủ {hours} nên không lấy tại tủ được nữa. Đồ được kỹ thuật viên mang về quầy; mở Nhận đồ tại quầy để xem tình trạng và bản đồ, chờ thông báo đồ đã tới quầy rồi tới nhận.'**
   String ordStorageExpiredCheck(Object hours);
 
   /// No description provided for @ordOverduePaidOpen.
@@ -27654,6 +27654,228 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Ảnh quản trị viên nghiệm thu'**
   String get schedAdminPhotos;
+
+  /// No description provided for @counterPickupAwaitingTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồ sắp được mang về quầy'**
+  String get counterPickupAwaitingTitle;
+
+  /// No description provided for @counterPickupAwaitingBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã quá hạn lấy hàng nên không lấy tại tủ được nữa. Kỹ thuật viên phụ trách tủ đã được giao lấy đồ ra và mang về quầy bên dưới. Bạn sẽ nhận thông báo (app và email) khi đồ tới quầy — chưa cần tới ngay.'**
+  String get counterPickupAwaitingBody;
+
+  /// No description provided for @counterPickupInTransitTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồ đang được mang về quầy'**
+  String get counterPickupInTransitTitle;
+
+  /// No description provided for @counterPickupInTransitBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên đã lấy đồ ra khỏi tủ và đang mang về quầy. Bạn sẽ nhận thông báo khi quầy đã nhận đồ.'**
+  String get counterPickupInTransitBody;
+
+  /// No description provided for @counterPickupReadyTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồ đã ở quầy, mời bạn tới nhận'**
+  String get counterPickupReadyTitle;
+
+  /// No description provided for @counterPickupReadyBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới quầy bên dưới, đọc 4 số cuối điện thoại đã đăng ký để nhân viên đối chiếu. Nhân viên chụp ảnh lúc trao đồ rồi hoàn tất đơn.'**
+  String get counterPickupReadyBody;
+
+  /// No description provided for @counterPickupOrderLine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn {code}'**
+  String counterPickupOrderLine(Object code);
+
+  /// No description provided for @counterPickupPlaceLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quầy nhận đồ'**
+  String get counterPickupPlaceLabel;
+
+  /// No description provided for @counterPickupPlaceUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quầy cửa hàng của tủ'**
+  String get counterPickupPlaceUnknown;
+
+  /// No description provided for @counterPickupDirections.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường'**
+  String get counterPickupDirections;
+
+  /// No description provided for @counterPickupCall.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gọi {phone}'**
+  String counterPickupCall(Object phone);
+
+  /// No description provided for @counterPickupBring.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mang theo điện thoại đã đăng ký. Số tiền còn thiếu (nếu có) thanh toán trong app hoặc tại quầy.'**
+  String get counterPickupBring;
+
+  /// No description provided for @counterPickupPay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thanh toán {amount}'**
+  String counterPickupPay(Object amount);
+
+  /// No description provided for @storageRetrievalAddPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp đồ đã lấy ra'**
+  String get storageRetrievalAddPhoto;
+
+  /// No description provided for @storageRetrievalPhotoHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt buộc ít nhất 1 ảnh đồ vừa lấy ra khỏi ô.'**
+  String get storageRetrievalPhotoHint;
+
+  /// No description provided for @storageRetrievalPhotoRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ít nhất 1 ảnh đồ đã lấy ra trước khi xác nhận.'**
+  String get storageRetrievalPhotoRequired;
+
+  /// No description provided for @storageRetrievalNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú (tuỳ chọn)'**
+  String get storageRetrievalNote;
+
+  /// No description provided for @storageRetrievalDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã lấy hàng'**
+  String get storageRetrievalDone;
+
+  /// No description provided for @storageRetrievalDoneSnack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cho vào kho. Admin sẽ xác nhận lưu kho rồi báo khách.'**
+  String get storageRetrievalDoneSnack;
+
+  /// No description provided for @storageRetrievalMissingHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô mà không thấy đồ: đừng bấm \"Đã lấy hàng\" — báo hỏng ô và báo quản trị viên.'**
+  String get storageRetrievalMissingHint;
+
+  /// No description provided for @storageStepRetrieve.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy hàng ra khỏi ô'**
+  String get storageStepRetrieve;
+
+  /// No description provided for @storageStepDeliver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mang về kho tại quầy'**
+  String get storageStepDeliver;
+
+  /// No description provided for @storageCodeLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã OTP mở ô (nhập trên màn hình tủ)'**
+  String get storageCodeLabel;
+
+  /// No description provided for @storageCodeCopy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép mã'**
+  String get storageCodeCopy;
+
+  /// No description provided for @storageCodeExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã đã hết hạn hoặc chưa có'**
+  String get storageCodeExpired;
+
+  /// No description provided for @storageCodeExpiresAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết hạn lúc {time}'**
+  String storageCodeExpiresAt(Object time);
+
+  /// No description provided for @storageCodeHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trên màn hình tủ chọn \"Mở tủ / Nhận đồ\", nhập mã để mở đúng ô của đơn.'**
+  String get storageCodeHint;
+
+  /// No description provided for @storageCodeRenew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cấp mã mới'**
+  String get storageCodeRenew;
+
+  /// No description provided for @storageDeliveryAddPhoto.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp đồ đã cho vào kho'**
+  String get storageDeliveryAddPhoto;
+
+  /// No description provided for @storageDeliveryPhotoHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt buộc ít nhất 1 ảnh đồ đã nằm trong kho.'**
+  String get storageDeliveryPhotoHint;
+
+  /// No description provided for @storageDeliveryPhotoRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụp ít nhất 1 ảnh đồ đã cho vào kho trước khi xác nhận.'**
+  String get storageDeliveryPhotoRequired;
+
+  /// No description provided for @storageDeliveryDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã cho vào kho'**
+  String get storageDeliveryDone;
+
+  /// No description provided for @storageTransferButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xin chuyển giao'**
+  String get storageTransferButton;
+
+  /// No description provided for @storageTransferTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xin chuyển giao việc'**
+  String get storageTransferTitle;
+
+  /// No description provided for @storageTransferReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do (nghỉ, bận…)'**
+  String get storageTransferReason;
+
+  /// No description provided for @storageTransferSend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi yêu cầu'**
+  String get storageTransferSend;
+
+  /// No description provided for @storageTransferPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xin chuyển giao ({reason}). Chờ admin giao KTV khác — trong lúc chờ, việc vẫn tính hạn cho bạn.'**
+  String storageTransferPending(Object reason);
 }
 
 class _AppLocalizationsDelegate
