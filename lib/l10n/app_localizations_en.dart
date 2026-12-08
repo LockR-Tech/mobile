@@ -10196,7 +10196,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String techHomeFromRoutineInspection(Object id) {
-    return 'From routine inspection #$id';
+    return 'From routine inspection · SCH-$id';
   }
 
   @override

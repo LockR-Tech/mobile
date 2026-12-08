@@ -171,40 +171,6 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
     return '${two(dt.day)}/${two(dt.month)}/${dt.year}';
   }
 
-  String _withItemEmoji(String label) {
-    final trimmed = label.trim();
-    if (trimmed.isEmpty) return '';
-    final firstRune = trimmed.runes.first;
-    if (firstRune > 0x2000) return trimmed;
-    final lower = trimmed.toLowerCase();
-    if (lower.contains('khóa') || lower.contains('khoa')) return '🔒 $trimmed';
-    if (lower.contains('cảm biến') || lower.contains('cam bien')) {
-      return '⚡ $trimmed';
-    }
-    if (lower.contains('nguồn') ||
-        lower.contains('pin') ||
-        lower.contains('ups')) {
-      return '🔋 $trimmed';
-    }
-    if (lower.contains('màn hình') ||
-        lower.contains('camera') ||
-        lower.contains('qr')) {
-      return '📱 $trimmed';
-    }
-    if (lower.contains('kết nối') ||
-        lower.contains('iot') ||
-        lower.contains('wifi') ||
-        lower.contains('4g')) {
-      return '📶 $trimmed';
-    }
-    if (lower.contains('vệ sinh') ||
-        lower.contains('ngoại quan') ||
-        lower.contains('sạch sẽ')) {
-      return '🧹 $trimmed';
-    }
-    return '📋 $trimmed';
-  }
-
   (String, bool) _remainingInfo(dynamic nextDueAtValue) {
     final nextDue = parseServerDateTime(nextDueAtValue);
     if (nextDue == null) return ('', false);
@@ -370,6 +336,29 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     children: [
                       Row(
                         children: [
+                          if (id != null) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F172A)
+                                    .withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'SCH-$id',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: opsDark,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
                           Flexible(
                             child: Text(
                               s['title'] ?? context.l10n.techUiRoutineSchedule,
@@ -862,7 +851,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      _withItemEmoji(checklistItems[i]),
+                                      checklistItems[i].trim(),
                                       style: const TextStyle(
                                         fontSize: 12.5,
                                         color: opsDark,
@@ -1491,7 +1480,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              _withItemEmoji(itemLabel),
+                              itemLabel.trim(),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,

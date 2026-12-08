@@ -9976,7 +9976,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String techHomeFromRoutineInspection(Object id) {
-    return 'Từ kiểm tra định kỳ #$id';
+    return 'Từ kiểm tra định kỳ · SCH-$id';
   }
 
   @override

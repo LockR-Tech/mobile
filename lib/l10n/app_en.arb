@@ -3341,7 +3341,7 @@
   "techHomeLandingPadPill": "Landing pad",
   "techHomeLockerLevelPill": "Locker-level",
   "techHomeBlocksLockerPill": "Whole locker blocked",
-  "techHomeFromRoutineInspection": "From routine inspection #{id}",
+  "techHomeFromRoutineInspection": "From routine inspection · SCH-{id}",
   "@techHomeFromRoutineInspection": {
     "placeholders": {
       "id": {}

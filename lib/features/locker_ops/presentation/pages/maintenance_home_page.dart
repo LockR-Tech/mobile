@@ -3181,6 +3181,15 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       : 'Drone #${report['droneUnitId'] ?? '—'}',
                   color: const Color(0xFF0284C7),
                 ),
+                if (_asInt(report['scheduleId']) != null)
+                  _MiniPill(
+                    icon: Icons.event_repeat,
+                    text: context.l10n.techHomeFromRoutineInspection(
+                      _asInt(report['scheduleId'])!,
+                    ),
+                    color: const Color(0xFF0284C7),
+                    onTap: () => _openScheduleById(_asInt(report['scheduleId'])!),
+                  ),
                 if (created != null)
                   _MiniPill(icon: Icons.schedule_outlined, text: created),
                 if (isOverdue)
@@ -3299,6 +3308,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       service: _service,
       currentUserId: _myUserId,
       onChanged: _load,
+      onOpenSchedule: _openScheduleById,
     );
   }
 
@@ -3728,6 +3738,28 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (id != null) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      'SCH-$id',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: opsDark,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                ],
                 Expanded(
                   child: Text(
                     '${s['title'] ?? ''}',
@@ -7215,20 +7247,24 @@ class _MiniPill extends StatelessWidget {
     required this.icon,
     required this.text,
     this.color = opsPrimary,
+    this.onTap,
   });
 
   final IconData icon;
   final String text;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        border: Border.all(
+          color: color.withValues(alpha: onTap != null ? 0.35 : 0.18),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -7250,7 +7286,20 @@ class _MiniPill extends StatelessWidget {
               ),
             ),
           ),
+          if (onTap != null) ...[
+            const SizedBox(width: 4),
+            Icon(Icons.open_in_new, size: 11, color: color),
+          ],
         ],
+      ),
+    );
+    if (onTap == null) return pill;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: pill,
       ),
     );
   }

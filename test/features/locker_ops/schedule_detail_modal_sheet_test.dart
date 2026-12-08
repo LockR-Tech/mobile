@@ -86,10 +86,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Verify Schedule Header (không hiện số phiếu #...)
-    expect(find.text('#12'), findsNothing);
+    // Verify Schedule Header (hiển thị mã phiếu SCH-12, không hiện emoji trong tiêu chí)
+    expect(find.text('SCH-12'), findsOneWidget);
     expect(find.text('Kiểm tra định kỳ ổ khóa, cảm biến & nguồn UPS'),
         findsOneWidget);
+    expect(find.textContaining('🔒'), findsNothing);
+    expect(find.textContaining('⚡'), findsNothing);
+    expect(find.textContaining('🔋'), findsNothing);
+    expect(find.textContaining('🧹'), findsNothing);
+    expect(find.textContaining('📋'), findsNothing);
 
     // Verify Admin fields (đã bỏ khung giờ kiểm tra theo yêu cầu mới)
     expect(find.textContaining('CAB-LM81-01'), findsWidgets);
@@ -162,7 +167,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('#15'), findsNothing);
+    expect(find.text('SCH-15'), findsOneWidget);
     expect(find.text('Bảo dưỡng trạm'), findsOneWidget);
     expect(find.textContaining('Chưa có dữ liệu kiểm tra lần trước'),
         findsOneWidget);

@@ -237,6 +237,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
   @override
   Widget build(BuildContext context) {
     final s = widget.schedule;
+    final id = _asInt(s['id']);
     final isDrone = s['droneUnitId'] != null;
     final title =
         s['title'] ??
@@ -303,7 +304,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
                           ),
                         ),
                         Text(
-                          '$title · $targetLabel',
+                          '${id != null ? 'SCH-$id · ' : ''}$title · $targetLabel',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

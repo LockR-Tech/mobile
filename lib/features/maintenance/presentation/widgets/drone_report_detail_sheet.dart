@@ -25,12 +25,14 @@ class DroneReportDetailSheet extends StatefulWidget {
     required this.service,
     required this.currentUserId,
     required this.onChanged,
+    this.onOpenSchedule,
   });
 
   final Map<String, dynamic> initialReport;
   final LockerOpsService service;
   final String? currentUserId;
   final Future<void> Function() onChanged;
+  final void Function(int scheduleId)? onOpenSchedule;
 
   static Future<void> show(
     BuildContext context, {
@@ -38,6 +40,7 @@ class DroneReportDetailSheet extends StatefulWidget {
     required LockerOpsService service,
     required String? currentUserId,
     required Future<void> Function() onChanged,
+    void Function(int scheduleId)? onOpenSchedule,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -51,6 +54,7 @@ class DroneReportDetailSheet extends StatefulWidget {
         service: service,
         currentUserId: currentUserId,
         onChanged: onChanged,
+        onOpenSchedule: onOpenSchedule,
       ),
     );
   }
@@ -412,6 +416,21 @@ class _DroneReportDetailSheetState extends State<DroneReportDetailSheet> {
                               : 'Drone #${_report['droneUnitId'] ?? '—'}',
                           color: _accent,
                         ),
+                        if (_asInt(_report['scheduleId']) != null)
+                          _Badge(
+                            icon: Icons.event_repeat,
+                            label: context.l10n.techHomeFromRoutineInspection(
+                              _asInt(_report['scheduleId'])!,
+                            ),
+                            color: const Color(0xFF0284C7),
+                            onTap: widget.onOpenSchedule == null
+                                ? null
+                                : () {
+                                    final sid = _asInt(_report['scheduleId'])!;
+                                    Navigator.pop(context);
+                                    widget.onOpenSchedule!(sid);
+                                  },
+                          ),
                         if (createdAt.isNotEmpty)
                           _Badge(
                             icon: Icons.schedule_outlined,
@@ -1394,20 +1413,29 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge({required this.icon, required this.label, this.color});
+  const _Badge({
+    required this.icon,
+    required this.label,
+    this.color,
+    this.onTap,
+  });
 
   final IconData icon;
   final String label;
   final Color? color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final effectiveColor = color ?? const Color(0xFF64748B);
-    return Container(
+    final badge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: effectiveColor.withValues(alpha: .1),
         borderRadius: BorderRadius.circular(999),
+        border: onTap != null
+            ? Border.all(color: effectiveColor.withValues(alpha: .3))
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1422,7 +1450,20 @@ class _Badge extends StatelessWidget {
               color: effectiveColor,
             ),
           ),
+          if (onTap != null) ...[
+            const SizedBox(width: 4),
+            Icon(Icons.open_in_new, size: 11, color: effectiveColor),
+          ],
         ],
+      ),
+    );
+    if (onTap == null) return badge;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: badge,
       ),
     );
   }

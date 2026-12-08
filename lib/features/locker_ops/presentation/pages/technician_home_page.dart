@@ -262,22 +262,21 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
       return;
     }
     if (scheduleId != null) {
-      Map<String, dynamic>? schedule;
-      for (final s in _schedules) {
-        if (_asInt(s['id']) == scheduleId) {
-          schedule = s;
-          break;
-        }
-      }
-      if (schedule != null) {
-        _showScheduleDetailModal(schedule);
-      } else {
-        _showErrorText(
-          _errors[_Section.schedules] ??
-              L10n.current.techHomeScheduleNotFound(scheduleId),
-        );
+      _openScheduleById(scheduleId);
+    }
+  }
+
+  void _openScheduleById(int scheduleId) {
+    for (final s in _schedules) {
+      if (_asInt(s['id']) == scheduleId) {
+        _showScheduleDetailModal(s);
+        return;
       }
     }
+    _showErrorText(
+      _errors[_Section.schedules] ??
+          L10n.current.techHomeScheduleNotFound(scheduleId),
+    );
   }
 
   /// Chạy một lần tải; lỗi ghi vào [errors] theo [section] và trả `null`.
@@ -5009,10 +5008,32 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Hàng 1: Tiêu đề + Badge trạng thái
+                // Hàng 1: Mã phiếu + Tiêu đề + Badge trạng thái
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
+                    if (id != null) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A).withValues(alpha: 0.07),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          'SCH-$id',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: opsDark,
+                            fontFamily: 'monospace',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                    ],
                     Expanded(
                       child: Text(
                         '${s['title'] ?? context.l10n.techHomeRoutineScheduleDefault}',
@@ -5997,7 +6018,8 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         _MiniPill(
           icon: Icons.event_repeat,
           text: context.l10n.techHomeFromRoutineInspection(scheduleId),
-          color: const Color(0xFF7C3AED),
+          color: const Color(0xFF0284C7),
+          onTap: () => _openScheduleById(scheduleId),
         ),
       if (routedToMe)
         _MiniPill(
@@ -6580,6 +6602,19 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                           spacing: 8,
                           runSpacing: 6,
                           children: [
+                            if (_asInt(r['scheduleId']) != null)
+                              _MiniPill(
+                                icon: Icons.event_repeat,
+                                text: context.l10n.techHomeFromRoutineInspection(
+                                  _asInt(r['scheduleId'])!,
+                                ),
+                                color: const Color(0xFF0284C7),
+                                onTap: () {
+                                  final sid = _asInt(r['scheduleId'])!;
+                                  Navigator.pop(ctx);
+                                  _openScheduleById(sid);
+                                },
+                              ),
                             _SlaCountdownBadge(
                               dueAt: effectiveDue,
                               createdAt: createdAt,
@@ -11500,20 +11535,24 @@ class _MiniPill extends StatelessWidget {
     required this.icon,
     required this.text,
     this.color = opsPrimary,
+    this.onTap,
   });
 
   final IconData icon;
   final String text;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final pill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        border: Border.all(
+          color: color.withValues(alpha: onTap != null ? 0.35 : 0.18),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -11528,7 +11567,20 @@ class _MiniPill extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
+          if (onTap != null) ...[
+            const SizedBox(width: 4),
+            Icon(Icons.open_in_new, size: 11, color: color),
+          ],
         ],
+      ),
+    );
+    if (onTap == null) return pill;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: pill,
       ),
     );
   }

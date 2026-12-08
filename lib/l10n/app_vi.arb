@@ -5313,7 +5313,7 @@
   "techHomeLandingPadPill": "Bãi đáp",
   "techHomeLockerLevelPill": "Cấp tủ",
   "techHomeBlocksLockerPill": "Ngưng cả tủ",
-  "techHomeFromRoutineInspection": "Từ kiểm tra định kỳ #{id}",
+  "techHomeFromRoutineInspection": "Từ kiểm tra định kỳ · SCH-{id}",
   "@techHomeFromRoutineInspection": {
     "placeholders": {
       "id": {}
