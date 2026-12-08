@@ -2614,10 +2614,10 @@ class _OrderCard extends StatelessWidget {
                   right: -2,
                   child: IgnorePointer(
                     child: SizedBox(
-                      width: _isDeliveryOrder(type) ? 122 : 112,
-                      height: _isDeliveryOrder(type) ? 112 : 104,
+                      width: isDroneOrderType(type) ? 122 : 112,
+                      height: isDroneOrderType(type) ? 112 : 104,
                       child: AppLottie(
-                        _isDeliveryOrder(type)
+                        isDroneOrderType(type)
                             ? AppLottieAssets.airplaneBox
                             : AppLottieAssets.box,
                         alignment: Alignment.bottomRight,
@@ -4924,7 +4924,7 @@ class _DetailSheet extends StatelessWidget {
               ),
               padding: const EdgeInsets.all(4),
               child: AppLottie(
-                _isDeliveryOrder(order['type'] as String?)
+                isDroneOrderType(order['type'] as String?)
                     ? AppLottieAssets.airplaneBox
                     : AppLottieAssets.box,
                 fallback: (context) => Icon(

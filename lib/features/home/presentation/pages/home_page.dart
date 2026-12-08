@@ -26,7 +26,7 @@ import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/receiver_order_detail_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart'
-    show OpsNewBadge, statusLabel, typeLabel, statusColor, fmtDateTime;
+    show OpsNewBadge, statusLabel, typeLabel, statusColor, fmtDateTime, isDroneOrderType;
 import 'package:smart_laundry_locker/features/home/presentation/utils/home_active_order.dart';
 import 'package:smart_laundry_locker/shared/widgets/app_lottie.dart';
 import 'package:smart_laundry_locker/shared/widgets/home_motion.dart';
@@ -811,19 +811,11 @@ class _HomePageState extends ConsumerState<HomePage>
                         ),
                         padding: const EdgeInsets.all(5),
                         child: AppLottie(
-                          (rawType.toUpperCase().contains('SEND') ||
-                                  rawType.toUpperCase().contains('DRONE') ||
-                                  rawType.toUpperCase().contains('DELIVERY') ||
-                                  rawType.toUpperCase().contains('PARCEL'))
+                          isDroneOrderType(rawType)
                               ? AppLottieAssets.airplaneBox
                               : AppLottieAssets.box,
                           fallback: (context) => Icon(
-                            (rawType.toUpperCase().contains('SEND') ||
-                                    rawType.toUpperCase().contains('DRONE') ||
-                                    rawType.toUpperCase().contains(
-                                      'DELIVERY',
-                                    ) ||
-                                    rawType.toUpperCase().contains('PARCEL'))
+                            isDroneOrderType(rawType)
                                 ? LucideIcons.drone
                                 : LucideIcons.box,
                             size: 26,
