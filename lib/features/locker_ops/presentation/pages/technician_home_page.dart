@@ -1,3 +1,4 @@
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/storage_retrieval_sheet.dart';
 import 'package:smart_laundry_locker/core/utils/server_note_keys.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'dart:async';
@@ -7125,6 +7126,10 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   Future<void> _inspectionFlow(Map<String, dynamic> report) async {
     final reportId = _asInt(report['id']);
     if (reportId == null) return;
+    if (isStorageRetrievalTicket(report)) {
+      await _storageRetrievalFlow(report);
+      return;
+    }
     final done = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -7149,7 +7154,48 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     }
   }
 
+  /// Phiếu "mang đồ quá hạn về kho": mở ô, chụp ảnh, "Đã lấy đồ ra" — không qua kiểm tra / nghiệm thu sửa ô.
+  Future<void> _storageRetrievalFlow(Map<String, dynamic> report) async {
+    final done = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.85,
+          minChildSize: 0.45,
+          maxChildSize: 0.96,
+          builder: (_, scrollController) => StorageRetrievalSheet(
+            report: report,
+            service: _service,
+            scrollController: scrollController,
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (done == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.storageRetrievalDoneSnack)),
+      );
+    }
+    // Bước "Đã lấy hàng", xin chuyển giao, cấp mã mới đều đổi phiếu dù sheet đóng không kèm kết quả.
+    AppEventBus.instance.emit(ReportUpdatedEvent(reportId: '${report['id']}'));
+    await _load();
+  }
+
   Future<void> _confirmResolveReport(Map<String, dynamic> report) async {
+    if (isStorageRetrievalTicket(report)) {
+      await _storageRetrievalFlow(report);
+      return;
+    }
     Map<String, dynamic> latestReport = report;
     final repId = _asInt(report['id']);
     if (repId != null) {

@@ -2783,7 +2783,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ordStorageExpiredTapPay(Object hours) {
-    return 'Items moved to storage $hours — collect at the counter';
+    return 'Overdue $hours — items go to the counter, see Collect at the counter';
   }
 
   @override
@@ -3027,12 +3027,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ordStorageExpiredPay(Object hours) {
-    return 'The storage period has expired $hours. The compartment was released and your items were moved to storage at the counter. Please pay the remaining fee in the app, then collect your items at the counter with your registered phone so staff can verify you.';
+    return 'The storage period expired $hours, so the items can no longer be collected at the locker. A technician brings them to the counter; open Collect at the counter to see the status and map and pay what is still owed.';
   }
 
   @override
   String ordStorageExpiredCheck(Object hours) {
-    return 'The storage period has expired $hours. The compartment was released and your items were moved to storage at the counter. Please collect them at the counter with your registered phone so staff can verify you.';
+    return 'The storage period expired $hours, so the items can no longer be collected at the locker. A technician brings them to the counter; open Collect at the counter to see the status and map, and wait for the ready notice before going.';
   }
 
   @override
@@ -16689,4 +16689,139 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get schedAdminPhotos => 'Admin review photos';
+
+  @override
+  String get counterPickupAwaitingTitle =>
+      'Your items will be brought to the counter';
+
+  @override
+  String get counterPickupAwaitingBody =>
+      'The pickup deadline passed long ago, so the items can no longer be collected at the locker. The locker technician in charge has been asked to take them out and bring them to the counter below. You will be notified (app and email) when they arrive — no need to go yet.';
+
+  @override
+  String get counterPickupInTransitTitle =>
+      'Your items are on the way to the counter';
+
+  @override
+  String get counterPickupInTransitBody =>
+      'The technician has taken the items out of the locker and is bringing them to the counter. You will be notified when the counter has received them.';
+
+  @override
+  String get counterPickupReadyTitle => 'Your items are at the counter';
+
+  @override
+  String get counterPickupReadyBody =>
+      'Go to the counter below and read out the last 4 digits of your registered phone so staff can verify you. Staff take a photo at hand-over and complete the order.';
+
+  @override
+  String counterPickupOrderLine(Object code) {
+    return 'Order $code';
+  }
+
+  @override
+  String get counterPickupPlaceLabel => 'Pickup counter';
+
+  @override
+  String get counterPickupPlaceUnknown => 'The store counter of the locker';
+
+  @override
+  String get counterPickupDirections => 'Directions';
+
+  @override
+  String counterPickupCall(Object phone) {
+    return 'Call $phone';
+  }
+
+  @override
+  String get counterPickupBring =>
+      'Bring your registered phone. Any amount still owed can be paid in the app or at the counter.';
+
+  @override
+  String counterPickupPay(Object amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String get storageRetrievalAddPhoto => 'Photo of the items taken out';
+
+  @override
+  String get storageRetrievalPhotoHint =>
+      'At least 1 photo of the items taken out of the cell is required.';
+
+  @override
+  String get storageRetrievalPhotoRequired =>
+      'Take at least 1 photo of the items before confirming.';
+
+  @override
+  String get storageRetrievalNote => 'Note (optional)';
+
+  @override
+  String get storageRetrievalDone => 'Taken out';
+
+  @override
+  String get storageRetrievalDoneSnack =>
+      'Put into storage. The admin will confirm and notify the customer.';
+
+  @override
+  String get storageRetrievalMissingHint =>
+      'Cell empty when opened: do not tap \"Taken out\" — report the cell and tell the admin.';
+
+  @override
+  String get storageStepRetrieve => 'Take the items out of the cell';
+
+  @override
+  String get storageStepDeliver => 'Bring them to the counter storage';
+
+  @override
+  String get storageCodeLabel =>
+      'OTP to open the cell (enter it at the locker)';
+
+  @override
+  String get storageCodeCopy => 'Copy code';
+
+  @override
+  String get storageCodeExpired => 'The code has expired or is missing';
+
+  @override
+  String storageCodeExpiresAt(Object time) {
+    return 'Expires at $time';
+  }
+
+  @override
+  String get storageCodeHint =>
+      'On the locker screen choose \"Open / Pick up\" and enter the code to open the order\'s cell.';
+
+  @override
+  String get storageCodeRenew => 'New code';
+
+  @override
+  String get storageDeliveryAddPhoto => 'Photo of the items in storage';
+
+  @override
+  String get storageDeliveryPhotoHint =>
+      'At least 1 photo of the items in storage is required.';
+
+  @override
+  String get storageDeliveryPhotoRequired =>
+      'Take at least 1 photo of the items in storage before confirming.';
+
+  @override
+  String get storageDeliveryDone => 'Put into storage';
+
+  @override
+  String get storageTransferButton => 'Request transfer';
+
+  @override
+  String get storageTransferTitle => 'Request a transfer';
+
+  @override
+  String get storageTransferReason => 'Reason (off, busy…)';
+
+  @override
+  String get storageTransferSend => 'Send request';
+
+  @override
+  String storageTransferPending(Object reason) {
+    return 'Transfer requested ($reason). Waiting for the admin to reassign — the deadline still counts for you meanwhile.';
+  }
 }
