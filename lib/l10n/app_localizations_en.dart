@@ -6493,7 +6493,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plNoAddressForPoint =>
-      'Couldn\'t find the address for this point. Please enter it below.';
+      'Couldn\'t find the address for this point. Tap Try again or enter it below.';
+
+  @override
+  String get plRetryAddress => 'Try again';
 
   @override
   String get plMin3Chars =>
@@ -13372,6 +13375,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dtDroneStatusInFlight => 'In flight';
+
+  @override
+  String get dtDroneStatusReturning => 'Returning to station';
+
+  @override
+  String get dtReturnHomeStation => 'home station';
+
+  @override
+  String dtReturnInProgress(Object station) {
+    return 'Drone returning to $station';
+  }
+
+  @override
+  String dtReturnInProgressBy(Object station, Object time) {
+    return 'Drone returning to $station · due $time';
+  }
+
+  @override
+  String dtReturnOverdue(Object station) {
+    return 'Drone not back at $station — overdue, incident reported';
+  }
+
+  @override
+  String dtReturnDone(Object station) {
+    return 'Drone back at $station';
+  }
+
+  @override
+  String dtReturnBattery(Object battery) {
+    return 'battery $battery%';
+  }
+
+  @override
+  String get dtReturnConfirmAction => 'Drone is back';
+
+  @override
+  String get dtReturnConfirmTitle => 'Confirm drone is back at station';
+
+  @override
+  String dtReturnConfirmHint(int min) {
+    return 'Enter the battery level shown on the drone. At $min% or less the drone goes to charging, otherwise it is ready for new orders.';
+  }
+
+  @override
+  String get dtReturnConfirmHintOverdue =>
+      'The drone came back late, so it is marked Fault with an incident ticket. Confirm to record its return; resolve the ticket to put it back in service.';
+
+  @override
+  String get dtReturnBatteryLabel => 'Current battery';
+
+  @override
+  String get dtReturnBatteryInvalid => 'Enter a number from 0 to 100';
+
+  @override
+  String get dtReturnConfirmed => 'Drone return recorded';
 
   @override
   String get dtDroneStatusMaintenance => 'Under maintenance';

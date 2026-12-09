@@ -6391,7 +6391,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get plNoAddressForPoint =>
-      'Chưa tra được địa chỉ của điểm này. Hãy tự nhập địa chỉ bên dưới.';
+      'Chưa tra được địa chỉ của điểm này. Bấm Thử lại hoặc tự nhập địa chỉ bên dưới.';
+
+  @override
+  String get plRetryAddress => 'Thử lại';
 
   @override
   String get plMin3Chars => 'Nhập ít nhất 3 ký tự để tìm địa chỉ.';
@@ -13052,6 +13055,61 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dtDroneStatusInFlight => 'Đang bay';
+
+  @override
+  String get dtDroneStatusReturning => 'Đang bay về trạm';
+
+  @override
+  String get dtReturnHomeStation => 'trạm nhà';
+
+  @override
+  String dtReturnInProgress(Object station) {
+    return 'Drone đang bay về $station';
+  }
+
+  @override
+  String dtReturnInProgressBy(Object station, Object time) {
+    return 'Drone đang bay về $station · hạn $time';
+  }
+
+  @override
+  String dtReturnOverdue(Object station) {
+    return 'Drone chưa về $station — quá hạn, đã báo sự cố';
+  }
+
+  @override
+  String dtReturnDone(Object station) {
+    return 'Drone đã về $station';
+  }
+
+  @override
+  String dtReturnBattery(Object battery) {
+    return 'pin $battery%';
+  }
+
+  @override
+  String get dtReturnConfirmAction => 'Drone đã về trạm';
+
+  @override
+  String get dtReturnConfirmTitle => 'Xác nhận drone đã về trạm';
+
+  @override
+  String dtReturnConfirmHint(int min) {
+    return 'Nhập mức pin đọc trên drone. Pin từ $min% trở xuống thì drone chuyển sang sạc, còn lại sẵn sàng nhận đơn mới.';
+  }
+
+  @override
+  String get dtReturnConfirmHintOverdue =>
+      'Drone về trễ nên đang ở trạng thái Lỗi kèm phiếu sự cố. Xác nhận để ghi nhận drone đã về; hoàn tất phiếu để drone hoạt động lại.';
+
+  @override
+  String get dtReturnBatteryLabel => 'Mức pin hiện tại';
+
+  @override
+  String get dtReturnBatteryInvalid => 'Nhập số từ 0 đến 100';
+
+  @override
+  String get dtReturnConfirmed => 'Đã ghi nhận drone về trạm';
 
   @override
   String get dtDroneStatusMaintenance => 'Đang bảo trì';

@@ -105,7 +105,9 @@ class _FlightDataPageState extends State<FlightDataPage> {
           busy.add(
             L10n.current.dtFdBusyDrone(code, '${activeOrder['orderCode'] ?? '#${activeOrder['orderId']}'}'),
           );
-        } else if (status == 'RESERVED' || status == 'IN_FLIGHT') {
+        } else if (status == 'RESERVED' ||
+            status == 'IN_FLIGHT' ||
+            status == 'RETURNING') {
           busy.add(code);
         }
       }

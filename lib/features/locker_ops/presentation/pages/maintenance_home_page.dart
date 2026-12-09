@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/config/business_config_service.dart';
@@ -4477,6 +4478,45 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   ),
                 )),
               ],
+              if (_returnFlight(order) case final ret?) ...[
+                const SizedBox(height: 8),
+                _MiniPill(
+                  key: ValueKey('drone-return-$orderId'),
+                  icon: ret['status'] == 'RETURNED'
+                      ? Icons.home_outlined
+                      : Icons.flight_land,
+                  text: _returnFlightLine(ret),
+                  color: _returnFlightColor(ret),
+                ),
+                if (ret['confirmable'] == true &&
+                    _ownsMission(order) &&
+                    orderId != null) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      key: ValueKey('drone-return-confirm-$orderId'),
+                      onPressed: _orderBusy(orderId)
+                          ? null
+                          : () => _confirmReturnFlow(order, ret),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF0369A1),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: const Icon(Icons.flight_land, size: 16),
+                      label: Text(
+                        context.l10n.dtReturnConfirmAction,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
               if (action == _DeliveryAction.accept && !_isPaid(order)) ...[
                 const SizedBox(height: 8),
                 _MiniPill(
@@ -4667,6 +4707,153 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   static Map<String, dynamic>? _loadingCheck(Map<String, dynamic> order) {
     final check = order['loadingCheck'];
     return check is Map ? Map<String, dynamic>.from(check) : null;
+  }
+
+  /// Chặng drone bay về trạm sau khi thả hàng (F1-G19); null khi chưa thả hàng
+  /// hoặc chặng đã đóng vì drone bị đổi trạng thái ở nơi khác.
+  static Map<String, dynamic>? _returnFlight(Map<String, dynamic> order) {
+    final ret = order['returnFlight'];
+    if (ret is! Map || ret['status'] == null || ret['status'] == 'CLOSED') {
+      return null;
+    }
+    return Map<String, dynamic>.from(ret);
+  }
+
+  String _returnFlightLine(Map<String, dynamic> ret) {
+    final station = '${ret['stationName'] ?? ''}'.trim().isEmpty
+        ? context.l10n.dtReturnHomeStation
+        : '${ret['stationName']}';
+    switch ('${ret['status']}') {
+      case 'OVERDUE':
+        return context.l10n.dtReturnOverdue(station);
+      case 'RETURNED':
+        final at = parseServerDateTime(ret['returnedAt']);
+        final battery = ret['batteryPercent'];
+        return [
+          context.l10n.dtReturnDone(station),
+          if (at != null) formatDateTimeVn(at),
+          if (battery != null) context.l10n.dtReturnBattery('$battery'),
+        ].join(' · ');
+      default:
+        final deadline = parseServerDateTime(ret['deadlineAt']);
+        return deadline == null
+            ? context.l10n.dtReturnInProgress(station)
+            : context.l10n.dtReturnInProgressBy(
+                station,
+                formatDateTimeVn(deadline),
+              );
+    }
+  }
+
+  static Color _returnFlightColor(Map<String, dynamic> ret) =>
+      switch ('${ret['status']}') {
+        'OVERDUE' => const Color(0xFFDC2626),
+        'RETURNED' => const Color(0xFF15803D),
+        _ => const Color(0xFF0369A1),
+      };
+
+  /// KTV xác nhận drone đã đáp ở trạm: nhập mức pin đọc trên drone/bộ điều khiển.
+  Future<void> _confirmReturnFlow(
+    Map<String, dynamic> order,
+    Map<String, dynamic> ret,
+  ) async {
+    final orderId = _asInt(order['orderId']);
+    if (orderId == null) return;
+    final droneId = _asInt(order['droneUnitId']);
+    final known = _drones
+        .where((d) => droneId != null && _asInt(d['id']) == droneId)
+        .map((d) => _asInt(d['batteryPercent']))
+        .firstWhere((b) => b != null, orElse: () => null);
+    final batteryCtrl = TextEditingController(
+      text: known == null ? '' : '$known',
+    );
+    final noteCtrl = TextEditingController();
+    String? error;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(context.l10n.dtReturnConfirmTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                ret['status'] == 'OVERDUE'
+                    ? context.l10n.dtReturnConfirmHintOverdue
+                    : context.l10n.dtReturnConfirmHint(
+                        _minPreflightBatteryPercent,
+                      ),
+                style: const TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const ValueKey('drone-return-battery'),
+                controller: batteryCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: context.l10n.dtReturnBatteryLabel,
+                  suffixText: '%',
+                  errorText: error,
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: noteCtrl,
+                minLines: 1,
+                maxLines: 3,
+                maxLength: 500,
+                decoration: InputDecoration(
+                  label: OptionalText(context.l10n.dtNoteOptional),
+                  isDense: true,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(context.l10n.commonNotYet),
+            ),
+            FilledButton(
+              key: const ValueKey('drone-return-submit'),
+              onPressed: () {
+                final value = int.tryParse(batteryCtrl.text.trim());
+                if (value == null || value < 0 || value > 100) {
+                  setLocal(() => error = context.l10n.dtReturnBatteryInvalid);
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+              child: Text(context.l10n.dtReturnConfirmAction),
+            ),
+          ],
+        ),
+      ),
+    );
+    final battery = int.tryParse(batteryCtrl.text.trim());
+    final note = noteCtrl.text;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      batteryCtrl.dispose();
+      noteCtrl.dispose();
+    });
+    if (ok != true || battery == null) return;
+    await _runOrderAction(
+      orderId,
+      'drone-return',
+      () => _service.confirmDroneReturn(
+        orderId,
+        batteryPercent: battery,
+        note: note,
+      ),
+      success: L10n.current.dtReturnConfirmed,
+      reloadOnError: true,
+    );
   }
 
   static bool _mismatchPending(Map<String, dynamic> order) =>
@@ -7165,6 +7352,8 @@ List<String> _manualDroneStatuses(String current) {
   // chuyến bay thất bại (xem _inFlightStatusGuide).
   if (current == 'RESERVED') return [current, 'FAULT'];
   if (current == 'IN_FLIGHT') return [current];
+  // Drone đang bay về trạm (F1-G19): chỉ báo lỗi được; về tới trạm thì xác nhận ở đơn.
+  if (current == 'RETURNING') return [current, 'FAULT'];
   return _droneStatuses;
 }
 
@@ -7173,6 +7362,7 @@ String _droneStatusLabel(String? status) => switch (status) {
   'RESERVED' => L10n.current.dtDroneStatusReserved,
   'CHARGING' => L10n.current.dtDroneStatusCharging,
   'IN_FLIGHT' => L10n.current.dtDroneStatusInFlight,
+  'RETURNING' => L10n.current.dtDroneStatusReturning,
   'MAINTENANCE' => L10n.current.dtDroneStatusMaintenance,
   'FAULT' => L10n.current.dtDroneStatusFault,
   _ => status ?? '',
@@ -7183,6 +7373,7 @@ Color _droneStatusColor(String? status) => switch (status) {
   'RESERVED' => const Color(0xFF0F766E),
   'CHARGING' => const Color(0xFF2563EB),
   'IN_FLIGHT' => const Color(0xFF7C3AED),
+  'RETURNING' => const Color(0xFF0369A1),
   'MAINTENANCE' => const Color(0xFFD97706),
   'FAULT' => const Color(0xFFDC2626),
   _ => opsMutedText,
