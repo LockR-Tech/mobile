@@ -201,6 +201,13 @@ void main() {
       );
     });
 
+    test('cửa ô quên đóng (F3-G26) mở tab Sự cố', () {
+      expect(
+        link('locker.door.left-open', role, referenceId: '10', referenceType: 'LOCKER'),
+        '/technician-home?tab=incidents',
+      );
+    });
+
     test('noti của KTV drone không mở trang nào của KTV tủ', () {
       expect(link('drone.report.assigned', role, referenceId: '1'), isNull);
     });
@@ -262,6 +269,13 @@ void main() {
         '/drone-delivery?orderId=24',
       );
       expect(link('DRONE_DELIVERY_STATUS_CHANGED', role), isNull);
+    });
+
+    test('cửa ô đang thuê chưa đóng (F3-G26) mở đúng đơn', () {
+      expect(
+        link('locker.door.left-open', role, referenceId: '900', referenceType: 'ORDER'),
+        '/locker/my-orders?orderId=900',
+      );
     });
 
     test('phiếu sự cố mở Báo cáo của tôi', () {

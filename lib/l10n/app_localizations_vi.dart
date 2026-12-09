@@ -9321,7 +9321,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String techHomeDoorOpenNotOccupied(int count) {
-    return '$count ô có cửa đang MỞ nhưng không ở trạng thái \"có đồ\" — nên kiểm tra (cửa kẹt/quên đóng).';
+    return '$count ô cần kiểm tra cửa: cửa MỞ khi ô không có đồ, hoặc mở quá thời gian cho phép (cửa kẹt/quên đóng).';
   }
 
   @override
@@ -9541,7 +9541,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String techHomeDoorOpenEmpty(int count) {
-    return '$count ô có cửa đang MỞ nhưng không có đồ — nên kiểm tra (cửa kẹt/quên đóng).';
+    return '$count ô có cửa MỞ bất thường — không có đồ, hoặc mở quá thời gian cho phép (cửa kẹt/quên đóng).';
   }
 
   @override
@@ -9556,6 +9556,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get techHomeDoorOpenShort => 'Cửa MỞ';
+
+  @override
+  String techHomeDoorLeftOpenSince(Object time) {
+    return 'Cửa MỞ quá lâu · mở từ $time';
+  }
 
   @override
   String techHomeAllWithCount(Object count) {

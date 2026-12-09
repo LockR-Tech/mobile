@@ -16193,7 +16193,7 @@ abstract class AppLocalizations {
   /// No description provided for @techHomeDoorOpenNotOccupied.
   ///
   /// In vi, this message translates to:
-  /// **'{count} ô có cửa đang MỞ nhưng không ở trạng thái \"có đồ\" — nên kiểm tra (cửa kẹt/quên đóng).'**
+  /// **'{count} ô cần kiểm tra cửa: cửa MỞ khi ô không có đồ, hoặc mở quá thời gian cho phép (cửa kẹt/quên đóng).'**
   String techHomeDoorOpenNotOccupied(int count);
 
   /// No description provided for @techHomeNoDoorSignal.
@@ -16535,7 +16535,7 @@ abstract class AppLocalizations {
   /// No description provided for @techHomeDoorOpenEmpty.
   ///
   /// In vi, this message translates to:
-  /// **'{count} ô có cửa đang MỞ nhưng không có đồ — nên kiểm tra (cửa kẹt/quên đóng).'**
+  /// **'{count} ô có cửa MỞ bất thường — không có đồ, hoặc mở quá thời gian cho phép (cửa kẹt/quên đóng).'**
   String techHomeDoorOpenEmpty(int count);
 
   /// No description provided for @techHomeAnomalyBoxTitle.
@@ -16555,6 +16555,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Cửa MỞ'**
   String get techHomeDoorOpenShort;
+
+  /// No description provided for @techHomeDoorLeftOpenSince.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cửa MỞ quá lâu · mở từ {time}'**
+  String techHomeDoorLeftOpenSince(Object time);
 
   /// No description provided for @techHomeAllWithCount.
   ///
