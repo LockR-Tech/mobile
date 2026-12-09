@@ -55,6 +55,13 @@ void main() {
       );
     });
 
+    test('F1-G22 — thông báo chặng bay về mở Điều phối kèm id đơn', () {
+      expect(
+        link('DRONE_RETURN_FLIGHT', role, referenceId: '21', referenceType: 'ORDER'),
+        '/maintenance-home?tab=dispatch&orderId=21',
+      );
+    });
+
     test('type cũ của KTV tủ vẫn ở trang KTV drone', () {
       expect(
         link('locker.report.routed', role, referenceId: '5'),

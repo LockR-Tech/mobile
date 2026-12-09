@@ -71,6 +71,20 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
   /// Giờ dự kiến tới tủ nhận, tính lại mỗi snapshot; đồng hồ đếm ngược chạy theo giây.
   DateTime? _arrivalAt;
 
+  /// F1-G22 — điểm đã đưa camera tới khi drone hiện theo toạ độ API / đậu ở trạm (chưa có bản tin trực
+  /// tiếp). Read model có thể tải xong sau khi bản đồ đã dựng ở tâm mặc định ⇒ phải đưa camera tới drone.
+  LatLng? _seededAt;
+
+  void _seedCamera(LatLng? point) {
+    if (point == null || !_followDrone || point == _seededAt) return;
+    final first = _seededAt == null;
+    _seededAt = point;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _mapController.move(point, first ? 16.0 : _mapController.camera.zoom);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -233,6 +247,34 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
 
     final pos = _currentLatLng();
 
+    // F1-G22 — chặng bay về trạm (F1-G21): nét cam tủ nhận → trạm; đã về thì drone đậu ở trạm,
+    // không còn "mất tín hiệu" vì drone đã hạ cánh.
+    final ret = route?.returnFlight;
+    final hasReturnLeg = ret != null && (ret.isReturning || ret.isReturned);
+    final returned = ret?.isReturned ?? false;
+    LatLng? station;
+    if (ret != null && hasReturnLeg) {
+      station = ret.hasStationCoordinates
+          ? LatLng(ret.stationLatitude!, ret.stationLongitude!)
+          : sourcePoint;
+    }
+    final separateStation =
+        station != null &&
+        sourcePoint != null &&
+        ((station.latitude - sourcePoint.latitude).abs() > 1e-6 ||
+            (station.longitude - sourcePoint.longitude).abs() > 1e-6);
+    // Chưa có bản tin trực tiếp: đặt drone ở toạ độ API chi tiết (cùng nguồn với bản tin) để mở
+    // bản đồ là thấy drone ngay, không đứng chờ ở màn "Đang kết nối".
+    final apiLat = route?.currentLatitude;
+    final apiLng = route?.currentLongitude;
+    final apiPoint = apiLat != null && apiLng != null ? LatLng(apiLat, apiLng) : null;
+    final parkedAt = returned ? (station ?? apiPoint) : null;
+    final showLive = _firstFix && !returned;
+    final dronePoint = parkedAt ?? (showLive ? pos : apiPoint);
+    final droneReturning =
+        !returned && ((_latest?.returning ?? false) || (route?.droneReturning ?? false));
+    if (!showLive) _seedCamera(dronePoint);
+
     return Scaffold(
       body: Stack(
         children: [
@@ -241,7 +283,7 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
             child: FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: _to ?? _defaultCenter,
+              initialCenter: _to ?? dronePoint ?? _destination ?? _defaultCenter,
               initialZoom: 16,
               // Người dùng kéo bản đồ ra xa drone ⇒ thôi bám drone, nếu không mỗi bản tin vị trí lại
               // kéo camera về. Chụm hai ngón để phóng to quanh drone vẫn bám. Bấm nút định vị để bám lại.
@@ -265,6 +307,17 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
                       color: const Color(0xFF94A3B8),
                       strokeWidth: 3,
                       pattern: StrokePattern.dashed(segments: const [10, 6]),
+                    ),
+                  ],
+                ),
+              if (hasReturnLeg && _destination != null && station != null)
+                PolylineLayer(
+                  polylines: [
+                    Polyline(
+                      points: [_destination!, station],
+                      color: const Color(0xFFF59E0B),
+                      strokeWidth: 3,
+                      pattern: StrokePattern.dashed(segments: const [8, 6]),
                     ),
                   ],
                 ),
@@ -297,19 +350,29 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
                         color: AISLShadcnTheme.navyPrimary,
                       ),
                     ),
+                  if (separateStation)
+                    Marker(
+                      point: station,
+                      width: 32,
+                      height: 32,
+                      child: const _LockerPin(label: 'T', color: Color(0xFFB45309)),
+                    ),
                 ],
               ),
-              if (_firstFix)
+              if (dronePoint != null)
                 MarkerLayer(
                   markers: [
                     Marker(
-                      point: pos,
+                      point: dronePoint,
                       width: 44,
                       height: 44,
+                      // Drone đậu lệch lên góc trên-phải để không che chữ của điểm trạm.
+                      alignment: returned ? const Alignment(0.6, -0.6) : Alignment.center,
                       child: DroneMarker(
-                        headingDeg: _currentHeading(),
-                        signalLost: _signalLost,
-                        returning: _latest?.returning ?? false,
+                        headingDeg: showLive ? _currentHeading() : 0,
+                        signalLost: showLive && _signalLost,
+                        returning: droneReturning,
+                        parked: returned,
                       ),
                     ),
                   ],
@@ -320,11 +383,11 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
 
           _TopBar(orderId: widget.orderId, simulated: simulated),
 
-          if (_signalLost && _lastSnapshotAt != null)
+          if (_signalLost && _lastSnapshotAt != null && !returned)
             _SignalLostBanner(at: _lastSnapshotAt!),
 
-          // Trạng thái kết nối trước fix đầu tiên / lỗi.
-          if (!_firstFix)
+          // Trạng thái kết nối trước fix đầu tiên / lỗi (khi API cũng chưa có toạ độ drone).
+          if (!_firstFix && dronePoint == null)
             _ConnectingOverlay(
               error: async.hasError ? async.error.toString() : null,
             ),
@@ -338,15 +401,22 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
               icon: _followDrone ? LucideIcons.locateFixed : LucideIcons.locate,
               onTap: () {
                 setState(() => _followDrone = !_followDrone);
-                if (_followDrone && _latest != null) {
-                  _moveCamera(LatLng(_latest!.lat, _latest!.lng));
-                }
+                final target = showLive && _latest != null
+                    ? LatLng(_latest!.lat, _latest!.lng)
+                    : dronePoint;
+                if (_followDrone && target != null) _moveCamera(target);
               },
               ),
             ),
           ),
 
-          if (_latest != null)
+          if (returned && parkedAt != null)
+            _ReturnedCard(
+              point: parkedAt,
+              stationName: ret?.stationName,
+              simulated: simulated,
+            )
+          else if (_latest != null)
             _BottomStatusCard(
               snapshot: _latest!,
               remainingKm: _remainingKm(pos),
@@ -652,6 +722,95 @@ class _BottomStatusCard extends StatelessWidget {
             ),
           ],
         ),
+        ),
+      ),
+    );
+  }
+}
+
+/// F1-G22 — drone đã về trạm: thẻ đáy ghi "Drone đã về trạm" + toạ độ trạm, thay cho số đo chặng bay.
+class _ReturnedCard extends StatelessWidget {
+  final LatLng point;
+  final String? stationName;
+  final bool simulated;
+
+  const _ReturnedCard({
+    required this.point,
+    this.stationName,
+    this.simulated = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const color = DroneMarker.parkedColor;
+    return Positioned(
+      left: 12,
+      right: 12,
+      bottom: MediaQuery.of(context).padding.bottom + 16,
+      child: TourAnchor(
+        'drone-map-status',
+        child: Container(
+          key: const ValueKey('drone-map-returned'),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(LucideIcons.drone, color: color, size: 22),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.rmReturned,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AISLShadcnTheme.navyPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          context.l10n.rmParkedAt(stationName ?? ''),
+                          style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              DroneCoordinatesLine(
+                latitude: point.latitude,
+                longitude: point.longitude,
+                note: simulated
+                    ? context.l10n.lmLiveSimulated
+                    : context.l10n.lmLiveUpdates,
+              ),
+            ],
+          ),
         ),
       ),
     );

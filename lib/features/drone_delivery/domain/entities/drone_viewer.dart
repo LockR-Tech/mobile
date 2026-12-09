@@ -31,8 +31,12 @@ bool droneBookerReceivesSelf(DroneDeliveryStatus status) {
   final receiver = status.receiverUserId;
   if (receiver != null) return receiver == status.userId;
   final phone = (status.receiverPhone ?? '').trim();
-  return phone.isEmpty ||
-      _normalizePhone(phone) == _normalizePhone(status.customerPhone ?? '');
+  if (phone.isEmpty) return true;
+  final receiverDigits = _normalizePhone(phone);
+  // So với cả SĐT tài khoản người đặt lẫn SĐT người gửi ghi trên đơn (F1-G22).
+  return [status.customerPhone, status.senderPhone].any(
+    (p) => (p ?? '').trim().isNotEmpty && _normalizePhone(p!) == receiverDigits,
+  );
 }
 
 /// F1-G21 — người đang xem có phải người sẽ ra tủ lấy hàng không: người nhận,

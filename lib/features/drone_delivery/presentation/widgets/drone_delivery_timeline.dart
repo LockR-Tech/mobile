@@ -42,6 +42,10 @@ class DroneDeliveryTimeline extends StatelessWidget {
   /// chặng lấy hàng tận nhà — xem [DroneDeliveryStage.timelineFor].
   final List<DroneDeliveryStage> steps;
 
+  /// Người xem có ra tủ lấy hàng không. False (người gửi cho người khác) ⇒ hai mốc
+  /// "Drone sắp đến" / "Sẵn sàng nhận hàng" ghi trung tính, không nhắc mã PIN (F1-G22).
+  final bool viewerPicksUp;
+
   const DroneDeliveryTimeline({
     super.key,
     required this.stage,
@@ -50,6 +54,7 @@ class DroneDeliveryTimeline extends StatelessWidget {
     this.now,
     this.steps = DroneDeliveryStage.timeline,
     this.stageLocations = const {},
+    this.viewerPicksUp = true,
   });
 
   int _order(DroneDeliveryStage step) => steps.indexOf(step);
@@ -130,6 +135,7 @@ class DroneDeliveryTimeline extends StatelessWidget {
               : null,
           details: stepDetails[step] ?? const [],
           location: reachedAt == null ? null : stageLocations[step],
+          viewerPicksUp: viewerPicksUp,
           // Màu cảnh báo chỉ áp cho mốc active khi delayed/failed.
           overrideColor:
               (i == active &&
@@ -165,6 +171,7 @@ class _TimelineRow extends StatelessWidget {
   final List<DroneTimelineDetail> details;
   final DroneJourneyEvent? location;
   final Color? overrideColor;
+  final bool viewerPicksUp;
 
   const _TimelineRow({
     required this.step,
@@ -177,6 +184,7 @@ class _TimelineRow extends StatelessWidget {
     this.details = const [],
     this.location,
     this.overrideColor,
+    this.viewerPicksUp = true,
   });
 
   static const Color _navySecondary = Color(0xFF12355B);
@@ -280,7 +288,7 @@ class _TimelineRow extends StatelessWidget {
                       ),
                     ),
                   Text(
-                    step.title,
+                    step.titleFor(forPicker: viewerPicksUp),
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: _isActive ? FontWeight.w800 : FontWeight.w600,
@@ -311,7 +319,7 @@ class _TimelineRow extends StatelessWidget {
                     ),
                   const SizedBox(height: 2),
                   Text(
-                    step.body(null),
+                    step.body(null, forPicker: viewerPicksUp),
                     style: TextStyle(
                       fontSize: 13,
                       color: Colors.grey[600],

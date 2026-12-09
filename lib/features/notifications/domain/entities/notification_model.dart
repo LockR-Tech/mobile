@@ -24,6 +24,8 @@ bool notificationMatchesRole({
     if (isReporterCustomerOverride()) return false;
     if (kind.startsWith('drone.report.') ||
         kind.startsWith('drone.schedule.') ||
+        // F1-G22 — `DRONE_RETURN_FLIGHT`: drone đang bay về / quá hạn / đã về trạm, gửi KTV đã phóng chuyến.
+        kind.startsWith('drone.return.') ||
         kind == 'drone.order.created' ||
         refType == 'DRONE_REPORT') {
       return true;
@@ -37,6 +39,8 @@ bool notificationMatchesRole({
     if (isReporterCustomerOverride()) return false;
     if (kind.startsWith('drone.report.') ||
         kind.startsWith('drone.schedule.') ||
+        // F1-G22 — `DRONE_RETURN_FLIGHT`: drone đang bay về / quá hạn / đã về trạm, gửi KTV đã phóng chuyến.
+        kind.startsWith('drone.return.') ||
         kind == 'drone.order.created' ||
         refType == 'DRONE_REPORT') {
       return false;

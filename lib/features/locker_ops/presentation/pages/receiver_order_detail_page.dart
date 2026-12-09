@@ -71,7 +71,8 @@ class ReceiverOrderDetailPage extends StatefulWidget {
       _ReceiverOrderDetailPageState();
 }
 
-class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
+class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
+    with WidgetsBindingObserver {
   late final LockerOpsService _service = widget.service ?? LockerOpsService();
   late ReceiverOrderDetail _detail = ReceiverOrderDetail.fromOrder(
     widget.order,
@@ -86,6 +87,10 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
   Timer? _poll;
   bool _silentBusy = false;
 
+  /// F1-G22 — có thông báo đơn tới đúng lúc đang tải: tải thêm một lượt sau khi xong, để bản vừa
+  /// tải (có thể lấy trước khi đơn đổi) không che mất thay đổi mới nhất.
+  bool _reloadAgain = false;
+
   /// Drone đang bay tới: tải lại nhanh để chặng/ETA theo kịp.
   static const Duration inFlightPollInterval = Duration(seconds: 5);
 
@@ -95,6 +100,7 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
     _events = AppEventBus.instance.events.listen((event) {
       if (!mounted || event is! OrderChangedEvent) return;
@@ -106,9 +112,16 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _events?.cancel();
     _poll?.cancel();
     super.dispose();
+  }
+
+  /// F1-G22 — app quay lại từ nền: kết nối realtime có thể đã rớt trong lúc ẩn ⇒ tải lại ngay.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) _reloadSilently();
   }
 
   /// Chu kỳ tải lại theo tình trạng đơn hiện tại; đơn đã kết thúc thì thôi.
@@ -147,11 +160,21 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
       if (mounted) setState(() => _loading = false);
     }
     if (mounted) _schedulePoll();
+    _drainPendingReload();
+  }
+
+  void _drainPendingReload() {
+    if (!_reloadAgain || !mounted) return;
+    _reloadAgain = false;
+    _reloadSilently();
   }
 
   /// Tải lại không hiện thanh tải và không đè thông báo lỗi: lỗi mạng thoáng qua giữ nguyên màn cũ.
   Future<void> _reloadSilently() async {
-    if (_loading || _silentBusy) return;
+    if (_loading || _silentBusy) {
+      _reloadAgain = true;
+      return;
+    }
     _silentBusy = true;
     try {
       final raw = await _service.receiverOrderDetail(widget.order.id);
@@ -165,6 +188,7 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
       // Giữ dữ liệu đang hiện; kéo xuống hoặc nút tải lại vẫn báo lỗi đầy đủ.
     } finally {
       _silentBusy = false;
+      _drainPendingReload();
     }
   }
 

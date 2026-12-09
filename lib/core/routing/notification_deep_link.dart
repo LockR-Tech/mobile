@@ -34,8 +34,9 @@ const customerDroneDeliveryTypes = <String>{
   'DRONE_INCIDENT_RESOLUTION_PROPOSED',
 };
 
-/// Type báo đội bay có đơn drone mới cần tiếp nhận.
-const droneDispatchTypes = <String>{'DRONE_ORDER_CREATED'};
+/// Type báo đội bay có đơn drone mới cần tiếp nhận, và (F1-G22) drone đang bay về /
+/// quá hạn chưa về trạm — mở tab Điều phối, nơi có nút "Drone đã về trạm".
+const droneDispatchTypes = <String>{'DRONE_ORDER_CREATED', 'DRONE_RETURN_FLIGHT'};
 
 /// Đường dẫn đích của một thông báo; `null` ⇒ không có màn riêng (nơi gọi tự
 /// hiện nội dung thông báo hoặc mở danh sách Thông báo).

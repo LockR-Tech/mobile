@@ -120,12 +120,24 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
       } else if (event is OrderChangedEvent ||
           event is PaymentCompletedEvent ||
           event is PaymentFailedEvent) {
-        _load();
+        _scheduleEventReload();
       } else if (event is NavigationTabSelectedEvent && event.branchIndex == 2) {
         _loadIncoming();
       }
     });
     _incomingPoll = Timer.periodic(incomingPollInterval, (_) => _pollIncoming());
+  }
+
+  /// F1-G22 — drone đổi chặng liên tục (và người nhận giờ cũng nhận thông báo đơn) ⇒ gộp các thông
+  /// báo tới sát nhau thành một lượt tải, không bắn nhiều lượt tải chồng nhau.
+  static const Duration eventReloadDebounce = Duration(milliseconds: 400);
+  Timer? _eventReload;
+
+  void _scheduleEventReload() {
+    _eventReload?.cancel();
+    _eventReload = Timer(eventReloadDebounce, () {
+      if (mounted) _load();
+    });
   }
 
   /// Chu kỳ làm mới ngầm "Hàng chờ nhận" khi còn đơn đang chạy.
@@ -152,6 +164,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   void dispose() {
     _eventSub?.cancel();
     _incomingPoll?.cancel();
+    _eventReload?.cancel();
     super.dispose();
   }
 
@@ -5009,6 +5022,17 @@ class _DetailSheet extends StatelessWidget {
               text: (canPay || orderAmountDue(order) > 0)
                   ? context.l10n.ordStorageExpiredPay(config.overdueReleaseHoursLabel)
                   : context.l10n.ordStorageExpiredCheck(config.overdueReleaseHoursLabel),
+            ),
+          )
+        // F1-G22 — mã đã bàn giao cho người nhận: người gửi không mở ô, không trả phí để lấy ⇒
+        // chỉ báo người nhận chưa lấy, không ghi "thanh toán để mở tủ".
+        else if (overdue && isHandedOverSend && rawStatus == 'STORING')
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: OpsBanner(
+              tone: OpsBannerTone.danger,
+              icon: LucideIcons.triangleAlert,
+              text: context.l10n.ordOverdueHandedOver,
             ),
           )
         else if (overdue)

@@ -657,7 +657,7 @@ class _MapButton extends StatelessWidget {
   LatLng destination,
 ) {
   final simulated = droneIsSimulated(status);
-  if (live != null) {
+  if (live != null && droneLiveSnapshotFits(status.stage, live)) {
     final t = live.timestamp.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
     return (
@@ -694,6 +694,17 @@ class _MapButton extends StatelessWidget {
     note: simulated ? '${guess.note}${L10n.current.rmSimSuffix}' : guess.note,
     estimated: true,
   );
+}
+
+/// F1-G22 — bản tin vị trí còn khớp chặng đi của đơn không. Bỏ bản tin chặng về (`returning`) và bản tin
+/// của chặng TRƯỚC chặng hiện tại (vd. KTV vừa xác nhận "sắp tới" mà bản tin cuối vẫn là "đang bay"):
+/// khi đó dùng toạ độ API chi tiết, drone không đứng ì ở chỗ cũ.
+@visibleForTesting
+bool droneLiveSnapshotFits(DroneDeliveryStage stage, DronePositionSnapshot live) {
+  if (live.returning) return false;
+  final reported = droneStageProgress(live.stage);
+  final current = droneStageProgress(stage);
+  return reported == null || current == null || reported >= current;
 }
 
 /// Vị trí drone hiển thị dưới dạng toạ độ: ước theo chặng khi đang bay, tủ gửi khi chưa cất cánh,

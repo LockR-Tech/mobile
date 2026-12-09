@@ -144,6 +144,7 @@ class _DroneDeliveryTrackingPageState
               orderId: widget.orderId,
               reconnecting: asyncStatus.hasError,
               viewerIsBooker: role == DroneViewerRole.booker,
+              viewerPicksUp: droneViewerPicksUp(status, _currentUserId),
               pickup: actions.pickup,
               // Nút thanh toán / huỷ nằm ở thanh cố định dưới đáy, không lặp lại trong thẻ.
               onPay: actions.canPay && !bar.pay ? () => _pay(status) : null,
@@ -411,6 +412,7 @@ class _TrackingBody extends StatelessWidget {
   final String orderId;
   final bool reconnecting;
   final bool viewerIsBooker;
+  final bool viewerPicksUp;
   final DronePickupAction pickup;
   final VoidCallback? onPay;
   final VoidCallback? onCancel;
@@ -423,6 +425,7 @@ class _TrackingBody extends StatelessWidget {
     required this.orderId,
     required this.reconnecting,
     required this.viewerIsBooker,
+    required this.viewerPicksUp,
     required this.pickup,
     required this.onPay,
     required this.onCancel,
@@ -471,6 +474,7 @@ class _TrackingBody extends StatelessWidget {
           onConfirmDrop: onConfirmDrop,
           onDeclineSurcharge: onDeclineSurcharge,
           isSender: viewerIsBooker,
+          viewerPicksUp: viewerPicksUp,
           beforeRoute: [
             // F1-G16: camera drone trong lúc bay (link ký có hạn, xem được ở mọi mạng).
             if (status.stage.isInFlight && int.tryParse(orderId) != null) ...[

@@ -174,6 +174,17 @@ void main() {
     );
   });
 
+  test('F1-G22 — thông báo chặng bay về chỉ thuộc KTV drone', () {
+    bool sees(AppRole role) => notificationMatchesRole(
+      type: 'DRONE_RETURN_FLIGHT',
+      referenceType: 'ORDER',
+      role: role,
+    );
+    expect(sees(AppRole.droneTechnician), isTrue);
+    expect(sees(AppRole.customer), isFalse);
+    expect(sees(AppRole.lockerTechnician), isFalse);
+  });
+
   test('NotificationProvider tách danh sách, unreadCount và readAll theo UI vai trò', () async {
     final repo = _FakeNotificationRepository();
     final provider = NotificationProvider(repo);

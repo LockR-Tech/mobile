@@ -54,6 +54,7 @@ void main() {
     DroneDeliveryStatus status, {
     bool isSender = true,
     bool forOperator = false,
+    bool viewerPicksUp = true,
   }) async {
     tester.view.physicalSize = const Size(1000, 6000);
     tester.view.devicePixelRatio = 1;
@@ -66,6 +67,7 @@ void main() {
               status: status,
               isSender: isSender,
               forOperator: forOperator,
+              viewerPicksUp: viewerPicksUp,
               onPay: () {},
               onCancel: () {},
               onConfirmDrop: () {},
@@ -331,6 +333,42 @@ void main() {
     );
 
     expect(find.text('Sẵn sàng phóng'), findsWidgets);
+  });
+
+  group('F1-G22 — người gửi cho người khác không bị nhắc ra tủ lấy hàng', () {
+    DroneDeliveryStatus ready() {
+      final deadline = DateTime.now().add(const Duration(hours: 20)).toUtc();
+      return _status({
+        'status': 'STORING',
+        'deliveryStage': 'READY_FOR_PICKUP',
+        'pickupDeadline': deadline.toIso8601String(),
+      });
+    }
+
+    testWidgets('hàng đã vào tủ: người gửi thấy câu trung tính, không có lời mời dùng mã', (tester) async {
+      await pump(tester, ready(), viewerPicksUp: false);
+
+      expect(find.text('Kiện đã vào tủ nhận'), findsWidgets);
+      expect(find.textContaining('Mã lấy hàng đã gửi cho người nhận'), findsWidgets);
+      expect(find.text('Sẵn sàng nhận hàng'), findsNothing);
+      expect(find.textContaining('dùng mã PIN/QR'), findsNothing);
+    });
+
+    testWidgets('hàng đã vào tủ: người nhận vẫn thấy lời mời lấy hàng như cũ', (tester) async {
+      await pump(tester, ready());
+
+      expect(find.text('Sẵn sàng nhận hàng'), findsWidgets);
+      expect(find.textContaining('dùng mã PIN/QR'), findsWidgets);
+      expect(find.text('Kiện đã vào tủ nhận'), findsNothing);
+    });
+
+    testWidgets('drone sắp tới: người gửi không thấy "tủ nhận của bạn"', (tester) async {
+      final approaching = _status({'deliveryStage': 'APPROACHING'});
+      await pump(tester, approaching, viewerPicksUp: false);
+
+      expect(find.text('Drone đang tiếp cận tủ nhận'), findsWidgets);
+      expect(find.textContaining('tủ nhận của bạn'), findsNothing);
+    });
   });
 
   testWidgets('khách không có nút chỉ đường tới tủ bay; KTV thì có', (
