@@ -4480,14 +4480,14 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               ],
               if (_returnFlight(order) case final ret?) ...[
                 const SizedBox(height: 8),
-                _MiniPill(
+                _tourIf(tour, (c) => TourAnchor('drone-dispatch-order-return-flight', child: c), _MiniPill(
                   key: ValueKey('drone-return-$orderId'),
                   icon: ret['status'] == 'RETURNED'
                       ? Icons.home_outlined
-                      : Icons.flight_land,
+                      : LucideIcons.drone,
                   text: _returnFlightLine(ret),
                   color: _returnFlightColor(ret),
-                ),
+                )),
                 if (ret['confirmable'] == true &&
                     _ownsMission(order) &&
                     orderId != null) ...[
@@ -4505,7 +4505,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      icon: const Icon(Icons.flight_land, size: 16),
+                      icon: const Icon(LucideIcons.drone, size: 16),
                       label: Text(
                         context.l10n.dtReturnConfirmAction,
                         style: const TextStyle(
