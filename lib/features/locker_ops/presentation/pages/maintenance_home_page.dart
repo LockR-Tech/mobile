@@ -4759,14 +4759,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   ) async {
     final orderId = _asInt(order['orderId']);
     if (orderId == null) return;
-    final droneId = _asInt(order['droneUnitId']);
-    final known = _drones
-        .where((d) => droneId != null && _asInt(d['id']) == droneId)
-        .map((d) => _asInt(d['batteryPercent']))
-        .firstWhere((b) => b != null, orElse: () => null);
-    final batteryCtrl = TextEditingController(
-      text: known == null ? '' : '$known',
-    );
+    // Để trống, không điền sẵn pin đang lưu: số đó thường là pin lúc phóng, KTV bấm luôn
+    // thì drone pin yếu vẫn về "Sẵn sàng" thay vì "Đang sạc". KTV phải đọc pin thật trên drone.
+    final batteryCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
     String? error;
     final ok = await showDialog<bool>(
