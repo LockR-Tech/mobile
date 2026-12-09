@@ -3768,7 +3768,10 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          a['lastReportedAt'] != null
+                          // F3-G26: cửa mở quá thời gian cho phép (kể cả ô có đồ) ⇒ ghi rõ mở từ lúc nào.
+                          a['leftOpen'] == true && a['openSince'] != null
+                              ? context.l10n.techHomeDoorLeftOpenSince(fmtDateTime(a['openSince']))
+                              : a['lastReportedAt'] != null
                               ? context.l10n.techHomeDoorOpenReportedAt(fmtDateTime(a['lastReportedAt']))
                               : context.l10n.techHomeDoorOpenShort,
                           style: const TextStyle(

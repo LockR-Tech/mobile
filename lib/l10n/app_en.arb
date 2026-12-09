@@ -2817,7 +2817,7 @@
     }
   },
   "techHomeNoDoorSensorData": "No door sensor data for this locker yet (the cabinet hasn't reported or the IoT service is off).",
-  "techHomeDoorOpenNotOccupied": "{count, plural, =1{1 compartment has its door OPEN but isn't \"occupied\" — please check (stuck or left open).} other{{count} compartments have their doors OPEN but aren't \"occupied\" — please check (stuck or left open).}}",
+  "techHomeDoorOpenNotOccupied": "{count, plural, =1{1 compartment needs a door check: OPEN while empty, or open longer than allowed (stuck or left open).} other{{count} compartments need a door check: OPEN while empty, or open longer than allowed (stuck or left open).}}",
   "@techHomeDoorOpenNotOccupied": {
     "placeholders": {
       "count": {
@@ -2988,7 +2988,7 @@
   "techHomeReasonOptionalLabel": "Reason (optional)",
   "techHomeBoxOutOfServiceDone": "Compartment taken out of service",
   "techHomeHardwareAlertsTitle": "Hardware alerts (doors open unexpectedly)",
-  "techHomeDoorOpenEmpty": "{count, plural, =1{1 compartment has its door OPEN but is empty — please check (stuck or left open).} other{{count} compartments have their doors OPEN but are empty — please check (stuck or left open).}}",
+  "techHomeDoorOpenEmpty": "{count, plural, =1{1 compartment has its door OPEN abnormally — empty, or open longer than allowed (stuck or left open).} other{{count} compartments have their doors OPEN abnormally — empty, or open longer than allowed (stuck or left open).}}",
   "@techHomeDoorOpenEmpty": {
     "placeholders": {
       "count": {
@@ -3011,6 +3011,12 @@
     }
   },
   "techHomeDoorOpenShort": "Door OPEN",
+  "techHomeDoorLeftOpenSince": "Door OPEN too long · open since {time}",
+  "@techHomeDoorLeftOpenSince": {
+    "placeholders": {
+      "time": {}
+    }
+  },
   "techHomeAllWithCount": "All ({count})",
   "@techHomeAllWithCount": {
     "placeholders": {

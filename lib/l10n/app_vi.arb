@@ -4789,7 +4789,7 @@
     }
   },
   "techHomeNoDoorSensorData": "Chưa có dữ liệu cảm biến cửa cho tủ này (cabinet chưa báo hoặc dịch vụ IoT chưa bật).",
-  "techHomeDoorOpenNotOccupied": "{count} ô có cửa đang MỞ nhưng không ở trạng thái \"có đồ\" — nên kiểm tra (cửa kẹt/quên đóng).",
+  "techHomeDoorOpenNotOccupied": "{count} ô cần kiểm tra cửa: cửa MỞ khi ô không có đồ, hoặc mở quá thời gian cho phép (cửa kẹt/quên đóng).",
   "@techHomeDoorOpenNotOccupied": {
     "placeholders": {
       "count": {
@@ -4960,7 +4960,7 @@
   "techHomeReasonOptionalLabel": "Lý do (tùy chọn)",
   "techHomeBoxOutOfServiceDone": "Đã ngưng dùng ô",
   "techHomeHardwareAlertsTitle": "Cảnh báo phần cứng (cửa mở bất thường)",
-  "techHomeDoorOpenEmpty": "{count} ô có cửa đang MỞ nhưng không có đồ — nên kiểm tra (cửa kẹt/quên đóng).",
+  "techHomeDoorOpenEmpty": "{count} ô có cửa MỞ bất thường — không có đồ, hoặc mở quá thời gian cho phép (cửa kẹt/quên đóng).",
   "@techHomeDoorOpenEmpty": {
     "placeholders": {
       "count": {
@@ -4983,6 +4983,12 @@
     }
   },
   "techHomeDoorOpenShort": "Cửa MỞ",
+  "techHomeDoorLeftOpenSince": "Cửa MỞ quá lâu · mở từ {time}",
+  "@techHomeDoorLeftOpenSince": {
+    "placeholders": {
+      "time": {}
+    }
+  },
   "techHomeAllWithCount": "Tất cả ({count})",
   "@techHomeAllWithCount": {
     "placeholders": {

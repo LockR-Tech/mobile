@@ -9489,9 +9489,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count compartments have their doors OPEN but aren\'t \"occupied\" — please check (stuck or left open).',
+          '$count compartments need a door check: OPEN while empty, or open longer than allowed (stuck or left open).',
       one:
-          '1 compartment has its door OPEN but isn\'t \"occupied\" — please check (stuck or left open).',
+          '1 compartment needs a door check: OPEN while empty, or open longer than allowed (stuck or left open).',
     );
     return '$_temp0';
   }
@@ -9725,9 +9725,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count compartments have their doors OPEN but are empty — please check (stuck or left open).',
+          '$count compartments have their doors OPEN abnormally — empty, or open longer than allowed (stuck or left open).',
       one:
-          '1 compartment has its door OPEN but is empty — please check (stuck or left open).',
+          '1 compartment has its door OPEN abnormally — empty, or open longer than allowed (stuck or left open).',
     );
     return '$_temp0';
   }
@@ -9744,6 +9744,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get techHomeDoorOpenShort => 'Door OPEN';
+
+  @override
+  String techHomeDoorLeftOpenSince(Object time) {
+    return 'Door OPEN too long · open since $time';
+  }
 
   @override
   String techHomeAllWithCount(Object count) {

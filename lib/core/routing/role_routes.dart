@@ -350,6 +350,11 @@ String? technicianRouteForNotification(
     return technicianHomeLocation(tab: 'incidents', reportId: id);
   }
 
+  // Cửa ô mở quá thời gian cho phép (F3-G26) ⇒ tab Sự cố, mục Cảnh báo phần cứng
+  if (normalized == 'locker.door.left-open') {
+    return technicianHomeLocation(tab: 'incidents');
+  }
+
   // Báo hỏng ô tủ
   if (normalized == 'locker.box.fault') {
     return technicianHomeLocation(tab: 'incidents', reportId: id);
