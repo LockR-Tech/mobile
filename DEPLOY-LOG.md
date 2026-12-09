@@ -5,6 +5,7 @@ Do workflow `deploy-web.yml` tự ghi sau mỗi lần chạy, kể cả khi th�
 
 | Thời điểm (UTC) | Kết quả | Commit | Người đẩy | Ghi chú |
 |---|---|---|---|---|
+| 2026-12-09 17:08 | success | [`ef3041f`](https://github.com/LockR-Tech/mobile/commit/ef3041fcc7f9626de21c29d980e636edd99ac16e) | @LeThiYenVi | build 58M |
 | 2026-12-09 14:00 | success | [`f23a774`](https://github.com/LockR-Tech/mobile/commit/f23a774764f34333e927574523b5a08e253fa505) | @TruongNguyenThaiBinh77 | build 58M |
 | 2026-12-09 08:51 | success | [`e260434`](https://github.com/LockR-Tech/mobile/commit/e260434e56f444692c28219257c94b442332cdb3) | @BaoHuy-Dev | build 58M |
 | 2026-12-09 08:40 | success | [`0f69a8a`](https://github.com/LockR-Tech/mobile/commit/0f69a8a24651c26ebf1a6f96407642d221fcdce6) | @BaoHuy-Dev | build 58M |
