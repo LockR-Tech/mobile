@@ -130,7 +130,9 @@ class ReceiverOrderDetail {
     final journey = <DroneJourneyStep>[
       if (rawJourney is List)
         for (final e in rawJourney.whereType<Map>())
-          if (_text(e['toStage']) != null)
+          // F1-G21 — mốc drone bay về trạm không phải chặng của kiện.
+          if (_text(e['toStage']) != null &&
+              _text(e['toStage'])!.toUpperCase() != 'DRONE_RETURN')
             DroneJourneyStep(
               fromStage: _text(e['fromStage'])?.toUpperCase(),
               toStage: _text(e['toStage'])!.toUpperCase(),

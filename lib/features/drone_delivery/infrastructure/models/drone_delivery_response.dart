@@ -154,10 +154,28 @@ class DroneDeliveryResponse {
     block: _incident(raw['block']),
     failure: _incident(raw['failure']),
     journeyEvents: _events(raw['journeyEvents']),
+    returnFlight: _returnFlight(raw['returnFlight']),
   );
 
   static dynamic _field(dynamic map, String key) =>
       map is Map ? map[key] : null;
+
+  static DroneReturnInfo? _returnFlight(dynamic value) {
+    if (value is! Map) return null;
+    final status = _text(value['status']);
+    if (status == null) return null;
+    return DroneReturnInfo(
+      status: status,
+      confirmable: value['confirmable'] == true,
+      stationLockerId: _asInt(value['stationLockerId']),
+      stationName: _text(value['stationName']),
+      stationLatitude: _asDouble(value['stationLatitude']),
+      stationLongitude: _asDouble(value['stationLongitude']),
+      startedAt: parseServerDateTime(value['startedAt']),
+      deadlineAt: parseServerDateTime(value['deadlineAt']),
+      returnedAt: parseServerDateTime(value['returnedAt']),
+    );
+  }
 
   static DronePickupInfo? _pickup(dynamic value) {
     if (value is! Map) return null;

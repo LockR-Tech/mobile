@@ -125,7 +125,12 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
         _loadIncoming();
       }
     });
+    _incomingPoll = Timer.periodic(incomingPollInterval, (_) => _pollIncoming());
   }
+
+  /// Chu kỳ làm mới ngầm "Hàng chờ nhận" khi còn đơn đang chạy.
+  static const Duration incomingPollInterval = Duration(seconds: 10);
+  Timer? _incomingPoll;
 
   @override
   void didUpdateWidget(covariant MyLockerOrdersPage oldWidget) {
@@ -146,6 +151,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   @override
   void dispose() {
     _eventSub?.cancel();
+    _incomingPoll?.cancel();
     super.dispose();
   }
 
@@ -241,8 +247,10 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   }
 
   /// "Hàng chờ nhận": lỗi chỉ hiện trong mục này, không ảnh hưởng đơn của mình.
-  Future<void> _loadIncoming() async {
-    if (mounted) setState(() => _incomingLoading = true);
+  /// [silent]: làm mới ngầm (F1-G21) — không hiện vòng tải, lỗi thoáng qua giữ danh sách cũ.
+  Future<void> _loadIncoming({bool silent = false}) async {
+    if (silent && _incomingLoading) return;
+    if (mounted && !silent) setState(() => _incomingLoading = true);
     try {
       final raw = await _service.incomingOrders();
       if (!mounted) return;
@@ -251,15 +259,24 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
         _incomingError = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(
         () => _incomingError = LockerOpsService.isEndpointUnavailable(e)
             ? context.l10n.ordIncomingNotSupported
             : LockerOpsService.errorMessage(e),
       );
     } finally {
-      if (mounted) setState(() => _incomingLoading = false);
+      if (mounted && !silent) setState(() => _incomingLoading = false);
     }
+  }
+
+  /// F1-G21 — "Hàng chờ nhận" tự cập nhật khi đang mở mục và còn đơn chưa xong (drone đang bay,
+  /// hàng chờ lấy…): thông báo realtime làm mới ngay, vòng này phòng các chặng không có thông báo.
+  void _pollIncoming() {
+    if (!mounted || !_showIncoming) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!_incoming.any((o) => !o.isExpiredOrClosed)) return;
+    _loadIncoming(silent: true);
   }
 
   Future<void> _openInitialOrderOnce({bool canRetry = true}) async {

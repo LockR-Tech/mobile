@@ -6373,6 +6373,36 @@ class AppLocalizationsVi extends AppLocalizations {
   String get rmAtSourceNotLaunched => 'Tại tủ gửi, chưa cất cánh';
 
   @override
+  String get rmReturning => 'Drone đang bay về trạm';
+
+  @override
+  String get rmReturned => 'Drone đã về trạm';
+
+  @override
+  String get rmReturnEstimated =>
+      'Ước theo thời gian bay về (chưa có tín hiệu vị trí)';
+
+  @override
+  String get rmReturnNote =>
+      'Đã thả hàng xong, drone đang bay về trạm. Vị trí ước theo thời gian bay nếu drone chưa gửi toạ độ.';
+
+  @override
+  String rmParkedAt(Object name) {
+    return 'Drone đang đậu ở trạm $name';
+  }
+
+  @override
+  String rmRemainingToStation(Object distance) {
+    return 'Còn khoảng $distance về trạm';
+  }
+
+  @override
+  String get lmReturningSubtitle => 'Đã giao hàng — drone đang bay về trạm';
+
+  @override
+  String get djDroneReturn => 'Drone bay về trạm';
+
+  @override
   String get plServiceOff => 'Dịch vụ vị trí đang tắt. Vui lòng bật GPS.';
 
   @override

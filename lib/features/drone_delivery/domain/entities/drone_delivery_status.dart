@@ -143,6 +143,10 @@ class DroneDeliveryStatus {
   /// Mốc hành trình, mới nhất trước.
   final List<DroneJourneyEvent> journeyEvents;
 
+  /// F1-G19/F1-G21 — chặng drone bay về trạm sau khi thả hàng; null khi chưa thả
+  /// hàng, đơn cũ, hoặc (với khách) chặng về đã đóng.
+  final DroneReturnInfo? returnFlight;
+
   const DroneDeliveryStatus({
     required this.status,
     this.deliveryId,
@@ -226,7 +230,14 @@ class DroneDeliveryStatus {
     this.block,
     this.failure,
     this.journeyEvents = const [],
+    this.returnFlight,
   });
+
+  /// Drone đã thả hàng và đang bay về trạm (kể cả quá hạn chưa ai xác nhận).
+  bool get droneReturning => returnFlight?.isReturning ?? false;
+
+  /// Drone đã về và đậu ở trạm.
+  bool get droneReturned => returnFlight?.isReturned ?? false;
 
   /// Mốc timeline suy ra từ `status` (không phân biệt hoa thường).
   DroneDeliveryStage get stage => DroneDeliveryStage.fromRaw(status);
@@ -383,6 +394,44 @@ class DroneJourneyEvent {
   bool get isPickupCodeSent =>
       (fromStage ?? '').toUpperCase() == 'READY_FOR_PICKUP' &&
       toStage.toUpperCase() == 'READY_FOR_PICKUP';
+
+  /// F1-G21 — mốc chặng drone bay về trạm (bắt đầu về / đã về / quá hạn / đóng).
+  bool get isDroneReturn => toStage.toUpperCase() == droneReturnStage;
+
+  static const droneReturnStage = 'DRONE_RETURN';
+}
+
+/// Chặng drone bay về trạm (`DroneReturnView` của order-service). Khách chỉ nhận
+/// trạng thái, trạm và giờ — hạn về, người xác nhận… chỉ đội bay/admin thấy.
+class DroneReturnInfo {
+  const DroneReturnInfo({
+    required this.status,
+    this.confirmable = false,
+    this.stationLockerId,
+    this.stationName,
+    this.stationLatitude,
+    this.stationLongitude,
+    this.startedAt,
+    this.deadlineAt,
+    this.returnedAt,
+  });
+
+  /// RETURNING | OVERDUE | RETURNED | CLOSED.
+  final String status;
+  final bool confirmable;
+  final int? stationLockerId;
+  final String? stationName;
+  final double? stationLatitude;
+  final double? stationLongitude;
+  final DateTime? startedAt;
+  final DateTime? deadlineAt;
+  final DateTime? returnedAt;
+
+  String get _status => status.toUpperCase();
+  bool get isReturning => _status == 'RETURNING' || _status == 'OVERDUE';
+  bool get isReturned => _status == 'RETURNED';
+  bool get hasStationCoordinates =>
+      stationLatitude != null && stationLongitude != null;
 }
 
 /// Việc lấy hàng tận nhà của một đơn drone (`DronePickupView` của order-service).

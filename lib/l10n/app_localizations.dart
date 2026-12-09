@@ -11060,6 +11060,54 @@ abstract class AppLocalizations {
   /// **'Tại tủ gửi, chưa cất cánh'**
   String get rmAtSourceNotLaunched;
 
+  /// No description provided for @rmReturning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đang bay về trạm'**
+  String get rmReturning;
+
+  /// No description provided for @rmReturned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đã về trạm'**
+  String get rmReturned;
+
+  /// No description provided for @rmReturnEstimated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước theo thời gian bay về (chưa có tín hiệu vị trí)'**
+  String get rmReturnEstimated;
+
+  /// No description provided for @rmReturnNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thả hàng xong, drone đang bay về trạm. Vị trí ước theo thời gian bay nếu drone chưa gửi toạ độ.'**
+  String get rmReturnNote;
+
+  /// No description provided for @rmParkedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đang đậu ở trạm {name}'**
+  String rmParkedAt(Object name);
+
+  /// No description provided for @rmRemainingToStation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn khoảng {distance} về trạm'**
+  String rmRemainingToStation(Object distance);
+
+  /// No description provided for @lmReturningSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã giao hàng — drone đang bay về trạm'**
+  String get lmReturningSubtitle;
+
+  /// No description provided for @djDroneReturn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone bay về trạm'**
+  String get djDroneReturn;
+
   /// No description provided for @plServiceOff.
   ///
   /// In vi, this message translates to:

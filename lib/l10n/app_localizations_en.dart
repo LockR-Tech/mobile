@@ -6475,6 +6475,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rmAtSourceNotLaunched => 'At the sending locker, not launched yet';
 
   @override
+  String get rmReturning => 'Drone flying back to station';
+
+  @override
+  String get rmReturned => 'Drone back at station';
+
+  @override
+  String get rmReturnEstimated =>
+      'Estimated from return flight time (no position signal yet)';
+
+  @override
+  String get rmReturnNote =>
+      'The parcel has been dropped off and the drone is flying back to the station. Its position is estimated from flight time until the drone reports coordinates.';
+
+  @override
+  String rmParkedAt(Object name) {
+    return 'Drone parked at station $name';
+  }
+
+  @override
+  String rmRemainingToStation(Object distance) {
+    return 'About $distance to the station';
+  }
+
+  @override
+  String get lmReturningSubtitle =>
+      'Delivered — the drone is flying back to the station';
+
+  @override
+  String get djDroneReturn => 'Drone return to station';
+
+  @override
   String get plServiceOff => 'Location services are off. Please turn on GPS.';
 
   @override

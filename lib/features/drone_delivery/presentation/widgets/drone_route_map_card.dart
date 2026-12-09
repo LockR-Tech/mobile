@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,7 @@ import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 /// ước theo chặng hiện tại. Trong thẻ chỉ phóng to/thu nhỏ bằng hai ngón, chạm đúp
 /// hoặc nút +/− (kéo một ngón vẫn để cuộn trang); nút ⤢ mở bản đồ toàn màn hình
 /// kéo/zoom tự do. Theo dõi vị trí thật từng giây ở màn live map.
-class DroneRouteMapCard extends ConsumerWidget {
+class DroneRouteMapCard extends ConsumerStatefulWidget {
   const DroneRouteMapCard({
     super.key,
     required this.status,
@@ -32,99 +33,6 @@ class DroneRouteMapCard extends ConsumerWidget {
 
   /// Màn KTV drone (chi tiết nhiệm vụ) không có nút mở bản đồ trực tiếp.
   final bool forOperator;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final view = _routeView(ref, status);
-    if (view == null) {
-      return _Frame(
-        child: Text(
-          context.l10n.rmNoCoordinates,
-          style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-        ),
-      );
-    }
-    final a = view.a;
-    final b = view.b;
-    final stage = status.stage;
-    final position = view.position;
-    final drone = view.drone;
-    final totalKm = droneDistanceKm(a.latitude, a.longitude, b.latitude, b.longitude);
-    final remainingKm = drone == null
-        ? null
-        : droneDistanceKm(drone.latitude, drone.longitude, b.latitude, b.longitude);
-    final reportedLive = position != null && !position.estimated;
-
-    return _Frame(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: SizedBox(
-              height: 220,
-              child: DroneRouteMap(
-                view: view,
-                fullScreen: false,
-                onExpand: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => DroneRouteMapPage(status: status),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            context.l10n.rmZoomHint,
-            style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _Stat(
-                icon: LucideIcons.route,
-                text: context.l10n.rmTotal(droneKmLabel(totalKm)),
-              ),
-              if (remainingKm != null)
-                _Stat(
-                  icon: LucideIcons.navigation,
-                  text: context.l10n.rmRemaining(droneKmLabel(remainingKm)),
-                ),
-              _Stat(icon: stage.icon, text: stage.title, color: stage.color),
-            ],
-          ),
-          if (position != null) ...[
-            const SizedBox(height: 8),
-            DroneCoordinatesLine(
-              key: const ValueKey('drone-route-coordinates'),
-              latitude: position.point.latitude,
-              longitude: position.point.longitude,
-              note: position.note,
-            ),
-          ],
-          if (drone != null) ...[
-            const SizedBox(height: 6),
-            // KTV: số đo bay thật xem ở khung camera; khách: chỉ nhắc mở bản đồ trực tiếp khi màn có nút đó.
-            Text(
-              reportedLive
-                  ? context.l10n.rmLiveCoords
-                  : forOperator
-                  ? context.l10n.rmEstimatedCamera
-                  : (droneLiveMapAvailable(status)
-                      ? context.l10n.rmEstimatedOpenMap(
-                droneIsSimulated(status) ? context.l10n.rmSimulated : context.l10n.rmLive,
-              )
-                      : context.l10n.rmEstimated),
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 
   /// Hàng đã tới tủ nhận thì cả đoạn A → B là đoạn đã bay.
   static bool _arrived(DroneDeliveryStage stage) =>
@@ -147,6 +55,158 @@ class DroneRouteMapCard extends ConsumerWidget {
         math.sin(lat1) * math.cos(lat2) * math.cos(dLng);
     return (math.atan2(y, x) * 180 / math.pi + 360) % 360;
   }
+
+  @override
+  ConsumerState<DroneRouteMapCard> createState() => _DroneRouteMapCardState();
+}
+
+class _DroneRouteMapCardState extends ConsumerState<DroneRouteMapCard> {
+  /// Trạng thái mới nhất của thẻ — bản đồ toàn màn hình nghe để drone vẫn di chuyển khi đang mở.
+  late final ValueNotifier<DroneDeliveryStatus> _latest = ValueNotifier(
+    widget.status,
+  );
+
+  @override
+  void didUpdateWidget(covariant DroneRouteMapCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.status, widget.status)) {
+      // Trang toàn màn hình nằm ở route khác: báo sau frame để không đánh dấu dựng lại giữa lúc build.
+      final next = widget.status;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _latest.value = next;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _latest.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = widget.status;
+    final forOperator = widget.forOperator;
+    final view = _routeView(ref, status);
+    if (view == null) {
+      return _Frame(
+        child: Text(
+          context.l10n.rmNoCoordinates,
+          style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+        ),
+      );
+    }
+    final a = view.a;
+    final b = view.b;
+    final stage = status.stage;
+    final position = view.position;
+    final drone = view.drone;
+    final totalKm = droneDistanceKm(a.latitude, a.longitude, b.latitude, b.longitude);
+    // Đang bay về: còn bao xa tới trạm; đã về trạm: không còn quãng nào.
+    final target = view.returning ? view.station! : b;
+    final remainingKm = drone == null || view.returned
+        ? null
+        : droneDistanceKm(
+            drone.latitude,
+            drone.longitude,
+            target.latitude,
+            target.longitude,
+          );
+    final reportedLive = position != null && !position.estimated;
+
+    return _Frame(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              height: 220,
+              child: DroneRouteMap(
+                view: view,
+                fullScreen: false,
+                onExpand: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DroneRouteMapPage(
+                      status: status,
+                      updates: _latest,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.l10n.rmZoomHint,
+            style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _Stat(
+                icon: LucideIcons.route,
+                text: context.l10n.rmTotal(droneKmLabel(totalKm)),
+              ),
+              if (remainingKm != null)
+                _Stat(
+                  icon: LucideIcons.navigation,
+                  text: view.returning
+                      ? context.l10n.rmRemainingToStation(droneKmLabel(remainingKm))
+                      : context.l10n.rmRemaining(droneKmLabel(remainingKm)),
+                ),
+              _Stat(icon: stage.icon, text: stage.title, color: stage.color),
+              if (view.hasReturnLeg)
+                _Stat(
+                  key: const ValueKey('drone-route-return-stat'),
+                  icon: LucideIcons.drone,
+                  text: view.returned
+                      ? context.l10n.rmReturned
+                      : context.l10n.rmReturning,
+                  color: view.returned
+                      ? DroneMarker.parkedColor
+                      : DroneMarker.returnColor,
+                ),
+            ],
+          ),
+          if (position != null) ...[
+            const SizedBox(height: 8),
+            DroneCoordinatesLine(
+              key: const ValueKey('drone-route-coordinates'),
+              latitude: position.point.latitude,
+              longitude: position.point.longitude,
+              note: position.note,
+            ),
+          ],
+          if (view.returning) ...[
+            const SizedBox(height: 6),
+            Text(
+              context.l10n.rmReturnNote,
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+            ),
+          ] else if (drone != null && !view.returned) ...[
+            const SizedBox(height: 6),
+            // KTV: số đo bay thật xem ở khung camera; khách: chỉ nhắc mở bản đồ trực tiếp khi màn có nút đó.
+            Text(
+              reportedLive
+                  ? context.l10n.rmLiveCoords
+                  : forOperator
+                  ? context.l10n.rmEstimatedCamera
+                  : (droneLiveMapAvailable(status)
+                      ? context.l10n.rmEstimatedOpenMap(
+                droneIsSimulated(status) ? context.l10n.rmSimulated : context.l10n.rmLive,
+              )
+                      : context.l10n.rmEstimated),
+              style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Những gì vẽ lên bản đồ hành trình — tính một lần, dùng chung cho thẻ và màn toàn màn hình.
@@ -157,13 +217,16 @@ class DroneRouteView {
     required this.drone,
     required this.flown,
     required this.position,
+    this.station,
+    this.returning = false,
+    this.returned = false,
   });
 
   /// Tủ gửi (A) và tủ nhận (B).
   final LatLng a;
   final LatLng b;
 
-  /// Vị trí drone trên bản đồ; null khi chưa cất cánh / đã tới / chặng lỗi.
+  /// Vị trí drone trên bản đồ; null khi chưa cất cánh / đã tới (đơn cũ chưa có chặng về) / chặng lỗi.
   final LatLng? drone;
 
   /// Có vẽ đoạn đã bay (A → drone, hoặc cả A → B khi đã tới) không.
@@ -172,11 +235,36 @@ class DroneRouteView {
   /// Toạ độ đưa lên dòng chữ dưới bản đồ (xem [droneReportedPosition]).
   final ({LatLng point, String note, bool estimated})? position;
 
-  double get headingDeg => DroneRouteMapCard._bearing(a, b);
+  /// F1-G21 — trạm drone bay về sau khi thả hàng (thường chính là tủ gửi A); null khi chưa có chặng về.
+  final LatLng? station;
 
-  /// Khung bao A, B và drone — dùng cho lần mở đầu và nút "về toàn tuyến".
+  /// Drone đang bay về trạm (B → trạm).
+  final bool returning;
+
+  /// Drone đã về và đậu ở trạm.
+  final bool returned;
+
+  /// Có chặng bay về để vẽ (đang về hoặc đã về).
+  bool get hasReturnLeg => station != null && (returning || returned);
+
+  /// Trạm về khác tủ gửi A thì vẽ thêm điểm trạm riêng.
+  bool get separateStation =>
+      station != null &&
+      ((station!.latitude - a.latitude).abs() > 1e-6 ||
+          (station!.longitude - a.longitude).abs() > 1e-6);
+
+  double get headingDeg => returning && station != null
+      ? DroneRouteMapCard._bearing(b, station!)
+      : DroneRouteMapCard._bearing(a, b);
+
+  /// Khung bao A, B, trạm và drone — dùng cho lần mở đầu và nút "về toàn tuyến".
   CameraFit get fit => CameraFit.bounds(
-    bounds: LatLngBounds.fromPoints([a, b, if (drone != null) drone!]),
+    bounds: LatLngBounds.fromPoints([
+      a,
+      b,
+      if (station != null) station!,
+      if (drone != null) drone!,
+    ]),
     padding: const EdgeInsets.all(48),
     maxZoom: 17,
   );
@@ -194,11 +282,40 @@ DroneRouteView? _routeView(WidgetRef ref, DroneDeliveryStatus status) {
   }
   final a = LatLng(source.latitude!, source.longitude!);
   final b = LatLng(destination.latitude!, destination.longitude!);
-  final progress = DroneRouteMapCard._progress(status.stage);
-  // Drone bay tới đâu bắn toạ độ về tới đó (STOMP); thẻ nghe trực tiếp trong lúc bay.
+  // Drone bay tới đâu bắn toạ độ về tới đó (STOMP); thẻ nghe trực tiếp trong lúc bay (đi và về).
   final live = droneListensLivePosition(status)
       ? ref.watch(dronePositionStreamProvider(status.orderId!)).value
       : null;
+  return droneRouteView(status, live, a, b);
+}
+
+/// Tính những gì vẽ lên bản đồ từ trạng thái đơn và bản tin vị trí mới nhất (nếu có).
+@visibleForTesting
+DroneRouteView droneRouteView(
+  DroneDeliveryStatus status,
+  DronePositionSnapshot? live,
+  LatLng a,
+  LatLng b,
+) {
+  final ret = status.returnFlight;
+  if (ret != null && (ret.isReturning || ret.isReturned)) {
+    // F1-G21 — chặng bay về trạm: nét B → trạm, drone đang bay về hoặc đậu ở trạm.
+    final station = ret.hasStationCoordinates
+        ? LatLng(ret.stationLatitude!, ret.stationLongitude!)
+        : a;
+    final position = droneReturnPosition(status, live, b, station);
+    return DroneRouteView(
+      a: a,
+      b: b,
+      drone: position.point,
+      flown: true,
+      position: position,
+      station: station,
+      returning: ret.isReturning,
+      returned: ret.isReturned,
+    );
+  }
+  final progress = DroneRouteMapCard._progress(status.stage);
   final position = droneReportedPosition(status, live, a, b);
   final drone = progress == null
       ? null
@@ -213,6 +330,54 @@ DroneRouteView? _routeView(WidgetRef ref, DroneDeliveryStatus status) {
     drone: drone,
     flown: drone != null || DroneRouteMapCard._arrived(status.stage),
     position: position,
+  );
+}
+
+/// F1-G21 — vị trí drone trên chặng bay về: đã về ⇒ đậu ở trạm; đang về ⇒ bản tin chặng về
+/// (STOMP) → toạ độ API chi tiết (telemetry, hoặc server ước theo thời gian bay) → tủ nhận.
+@visibleForTesting
+({LatLng point, String note, bool estimated}) droneReturnPosition(
+  DroneDeliveryStatus status,
+  DronePositionSnapshot? live,
+  LatLng destination,
+  LatLng station,
+) {
+  final ret = status.returnFlight;
+  final simulated = droneIsSimulated(status);
+  if (ret != null && ret.isReturned) {
+    return (
+      point: station,
+      note: L10n.current.rmParkedAt(ret.stationName ?? ''),
+      estimated: false,
+    );
+  }
+  if (live != null && live.returning) {
+    final t = live.timestamp.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return (
+      point: LatLng(live.lat, live.lng),
+      note: L10n.current.rmDroneSentAt(
+        '${two(t.hour)}:${two(t.minute)}:${two(t.second)}',
+        simulated ? L10n.current.rmSimSuffix : '',
+      ),
+      estimated: false,
+    );
+  }
+  final lat = status.currentLatitude;
+  final lng = status.currentLongitude;
+  if (lat != null && lng != null) {
+    return (
+      point: LatLng(lat, lng),
+      note: simulated
+          ? '${L10n.current.rmReturnEstimated}${L10n.current.rmSimSuffix}'
+          : L10n.current.rmReturnEstimated,
+      estimated: true,
+    );
+  }
+  return (
+    point: destination,
+    note: L10n.current.rmReturnEstimated,
+    estimated: true,
   );
 }
 
@@ -293,10 +458,28 @@ class _DroneRouteMapState extends State<DroneRouteMap> {
                 ),
                 if (view.flown)
                   Polyline(
-                    points: [view.a, drone ?? view.b],
+                    points: [
+                      view.a,
+                      if (view.hasReturnLeg) view.b else drone ?? view.b,
+                    ],
                     color: AISLShadcnTheme.navyAccent,
                     strokeWidth: 4,
                   ),
+                // F1-G21 — chặng bay về: nét đứt cam B → trạm, nét liền đoạn đã bay về.
+                if (view.hasReturnLeg) ...[
+                  Polyline(
+                    points: [view.b, view.station!],
+                    color: const Color(0xFFF59E0B),
+                    strokeWidth: 3,
+                    pattern: StrokePattern.dashed(segments: const [8, 6]),
+                  ),
+                  if (drone != null)
+                    Polyline(
+                      points: [view.b, drone],
+                      color: DroneMarker.returnColor,
+                      strokeWidth: 4,
+                    ),
+                ],
               ],
             ),
             MarkerLayer(
@@ -316,12 +499,30 @@ class _DroneRouteMapState extends State<DroneRouteMap> {
                     color: AISLShadcnTheme.navyPrimary,
                   ),
                 ),
+                if (view.separateStation && view.hasReturnLeg)
+                  Marker(
+                    point: view.station!,
+                    width: 34,
+                    height: 34,
+                    child: const _PointMarker(
+                      label: 'T',
+                      color: Color(0xFFB45309),
+                    ),
+                  ),
                 if (drone != null)
                   Marker(
                     point: drone,
                     width: 40,
                     height: 40,
-                    child: DroneMarker(headingDeg: view.headingDeg),
+                    // Drone đậu nằm lệch lên góc trên-phải để không che chữ của điểm trạm.
+                    alignment: view.returned
+                        ? const Alignment(0.6, -0.6)
+                        : Alignment.center,
+                    child: DroneMarker(
+                      headingDeg: view.headingDeg,
+                      returning: view.returning,
+                      parked: view.returned,
+                    ),
                   ),
               ],
             ),
@@ -370,13 +571,29 @@ class _DroneRouteMapState extends State<DroneRouteMap> {
 }
 
 /// Bản đồ hành trình toàn màn hình: kéo, chụm hai ngón, chạm đúp tự do. Vị trí drone vẫn cập nhật trực tiếp.
+/// F1-G21 — [updates] là trạng thái mới nhất của thẻ mở ra trang này: đơn đổi chặng, drone bay về
+/// hay đậu ở trạm thì bản đồ toàn màn hình đổi theo, không đứng yên ở lúc mở.
 class DroneRouteMapPage extends ConsumerWidget {
-  const DroneRouteMapPage({super.key, required this.status});
+  const DroneRouteMapPage({super.key, required this.status, this.updates});
 
   final DroneDeliveryStatus status;
+  final ValueListenable<DroneDeliveryStatus>? updates;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final source = updates;
+    if (source == null) return _build(context, ref, status);
+    return ValueListenableBuilder<DroneDeliveryStatus>(
+      valueListenable: source,
+      builder: (context, latest, _) => _build(context, ref, latest),
+    );
+  }
+
+  Widget _build(
+    BuildContext context,
+    WidgetRef ref,
+    DroneDeliveryStatus status,
+  ) {
     final view = _routeView(ref, status);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.rmRouteMap)),
@@ -575,6 +792,7 @@ class _PointMarker extends StatelessWidget {
 
 class _Stat extends StatelessWidget {
   const _Stat({
+    super.key,
     required this.icon,
     required this.text,
     this.color = AISLShadcnTheme.navyPrimary,
