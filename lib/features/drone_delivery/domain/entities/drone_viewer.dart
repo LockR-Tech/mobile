@@ -31,7 +31,27 @@ bool droneBookerReceivesSelf(DroneDeliveryStatus status) {
   final receiver = status.receiverUserId;
   if (receiver != null) return receiver == status.userId;
   final phone = (status.receiverPhone ?? '').trim();
-  return phone.isEmpty || phone == (status.customerPhone ?? '').trim();
+  return phone.isEmpty ||
+      _normalizePhone(phone) == _normalizePhone(status.customerPhone ?? '');
+}
+
+/// F1-G21 — người đang xem có phải người sẽ ra tủ lấy hàng không: người nhận,
+/// hoặc người đặt tự nhận. Chỉ người này thấy lời nhắc "Drone sắp đến nơi".
+bool droneViewerPicksUp(DroneDeliveryStatus status, int? currentUserId) {
+  switch (droneViewerRole(status, currentUserId)) {
+    case DroneViewerRole.receiver:
+      return true;
+    case DroneViewerRole.booker:
+      return droneBookerReceivesSelf(status);
+    case DroneViewerRole.other:
+      return false;
+  }
+}
+
+/// So số điện thoại bỏ khoảng trắng / dấu, đầu "84" coi như "0" (khớp server).
+String _normalizePhone(String phone) {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  return digits.startsWith('84') ? '0${digits.substring(2)}' : digits;
 }
 
 /// Nút "Nhận hàng" ở chặng sẵn sàng nhận dẫn tới đâu.

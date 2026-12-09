@@ -129,12 +129,17 @@ class DeliveryNotification {
     required this.status,
     required this.message,
     this.eta,
+    this.forSender = false,
   });
 
   final String orderId;
   final DeliveryStatus status;
   final String message;
   final String? eta;
+
+  /// F1-G21 — thông báo gửi cho người gửi (`audience = SENDER`): người gửi
+  /// không phải ra tủ, nên không dùng câu "vui lòng ra nhận" mặc định.
+  final bool forSender;
 
   /// Bóc tách từ `message.data`. Trả `null` nếu không phải noti giao hàng
   /// (thiếu `orderId` hoặc `status`) để caller bỏ qua, không xử lý nhầm.
@@ -149,6 +154,8 @@ class DeliveryNotification {
       status: DeliveryStatus.fromRaw(statusRaw),
       eta: data['eta']?.toString(),
       message: (data['message'] ?? '').toString(),
+      forSender:
+          (data['audience'] ?? '').toString().toUpperCase() == 'SENDER',
     );
   }
 
@@ -157,6 +164,19 @@ class DeliveryNotification {
   String get displayTitle => status.defaultTitle;
 
   /// Nội dung hiển thị: ưu tiên `message` từ payload, fallback theo status.
-  String get displayBody =>
-      message.isNotEmpty ? message : status.defaultBody(eta);
+  String get displayBody {
+    if (message.isNotEmpty) return message;
+    if (forSender) {
+      // Câu trung tính theo chặng — không mời người gửi ra tủ.
+      switch (status) {
+        case DeliveryStatus.approaching:
+          return L10n.current.stgDescApproaching;
+        case DeliveryStatus.arrived:
+          return L10n.current.stgDescArrived;
+        default:
+          break;
+      }
+    }
+    return status.defaultBody(eta);
+  }
 }
