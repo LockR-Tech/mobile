@@ -2594,7 +2594,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ordChangePinReceiver =>
-      'Mã PIN hiện tại sẽ hết hiệu lực. Người nhận cần mã mới để lấy hàng — hãy gửi lại mã mới cho họ.';
+      'Mã PIN hiện tại sẽ hết hiệu lực. Mã mới chỉ gửi tới email người nhận — bạn không xem được mã này.';
 
   @override
   String get ordChangePinNow =>
@@ -2606,6 +2606,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get ordPinChangedSeeDetail =>
       'Đã đổi mã PIN — xem mã mới trong chi tiết đơn.';
+
+  @override
+  String get ordPinChangedSentToReceiver =>
+      'Đã đổi mã — mã mới đã gửi tới email người nhận.';
 
   @override
   String ordPinChangedNew(Object pin) {
@@ -4061,6 +4065,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get apiErrDroneReceiverEmailInvalid =>
       'Email người nhận không hợp lệ.';
+
+  @override
+  String get apiErrSendToSelf =>
+      'Email / số điện thoại người nhận là tài khoản của chính bạn. Gửi hàng là gửi cho người khác — muốn giữ đồ cho mình, hãy dùng Thuê ô.';
 
   @override
   String get apiErrDroneParcelCategoryRequired => 'Cần chọn loại hàng.';

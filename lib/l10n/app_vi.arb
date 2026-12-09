@@ -1184,10 +1184,11 @@
   "ordNoBoxPinInfo": "Đơn chưa có thông tin ô/PIN để mở tủ.",
   "ordOverdueRentalNotice": "Đơn thuê đã quá hạn. Đã ghi nhận xử lý phí quá giờ — mời bạn mở ô lấy đồ và đóng tủ để hoàn tất.",
   "ordChangePinQuestion": "Đổi mã PIN?",
-  "ordChangePinReceiver": "Mã PIN hiện tại sẽ hết hiệu lực. Người nhận cần mã mới để lấy hàng — hãy gửi lại mã mới cho họ.",
+  "ordChangePinReceiver": "Mã PIN hiện tại sẽ hết hiệu lực. Mã mới chỉ gửi tới email người nhận — bạn không xem được mã này.",
   "ordChangePinNow": "Mã PIN hiện tại sẽ hết hiệu lực ngay và được thay bằng mã mới.",
   "ordChangeCode": "Đổi mã",
   "ordPinChangedSeeDetail": "Đã đổi mã PIN — xem mã mới trong chi tiết đơn.",
+  "ordPinChangedSentToReceiver": "Đã đổi mã — mã mới đã gửi tới email người nhận.",
   "ordPinChangedNew": "Đã đổi mã PIN mới: {pin}",
   "@ordPinChangedNew": {
     "placeholders": {
@@ -2072,6 +2073,7 @@
   "apiErrDroneSenderEmailInvalid": "Email người gửi không hợp lệ.",
   "apiErrDroneReceiverNameRequired": "Cần nhập tên người nhận.",
   "apiErrDroneReceiverEmailInvalid": "Email người nhận không hợp lệ.",
+  "apiErrSendToSelf": "Email / số điện thoại người nhận là tài khoản của chính bạn. Gửi hàng là gửi cho người khác — muốn giữ đồ cho mình, hãy dùng Thuê ô.",
   "apiErrDroneParcelCategoryRequired": "Cần chọn loại hàng.",
   "apiErrDronePickupNotOffered": "Việc lấy hàng này không còn được mời cho bạn.",
   "apiErrDronePickupOfferExpired": "Lời mời lấy hàng đã hết hạn.",

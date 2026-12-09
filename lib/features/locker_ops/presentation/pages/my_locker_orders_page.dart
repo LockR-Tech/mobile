@@ -1579,7 +1579,10 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
       final res = await _service.resetPin(orderId);
       final pin = res['pinCode']?.toString();
       _snack(
-        pin == null || pin.isEmpty
+        // Hàng đã vào tủ: mã mới chỉ gửi tới email người nhận, người gửi không xem được (F2-G14).
+        isSend && status == 'STORING'
+            ? L10n.current.ordPinChangedSentToReceiver
+            : pin == null || pin.isEmpty
             ? L10n.current.ordPinChangedSeeDetail
             : L10n.current.ordPinChangedNew(pin),
       );
@@ -4445,12 +4448,13 @@ class _DetailSheet extends StatelessWidget {
     final isDelegated =
         order['delegatedAt'] != null ||
         (order['delegatePhone'] ?? '').toString().trim().isNotEmpty;
-    // Đơn gửi hàng (SEND / DRONE_DELIVERY) giao cho người khác: khi hàng đã vào tủ
-    // (STORING), mã mở tủ đã bàn giao cho người nhận qua email nên người tạo đơn chỉ
-    // xem chi tiết, gia hạn hoặc gửi lại email — không mở ô lấy hàng.
+    // Hàng đã vào tủ (STORING), mã mở tủ đã bàn giao cho người nhận qua email nên người tạo
+    // đơn chỉ xem chi tiết, gia hạn hoặc gửi lại email — không xem mã, không mở ô lấy hàng.
+    // Đơn gửi hàng (SEND) luôn vậy, kể cả đơn tự gửi cũ (F2-G14: server không trả mã cho người
+    // gửi, không cho tự gửi cho mình). Đơn drone giao cho chính mình thì lấy như người nhận.
     final isHandedOverSend =
-        (type == 'SEND' || isDroneDelivery) &&
-        (!isSelfRecipient || isDelegated);
+        type == 'SEND' ||
+        (isDroneDelivery && (!isSelfRecipient || isDelegated));
     final canUsePickupActions =
         !boxIncident && (!isDroneDelivery || paymentStatus == 'PAID');
     final canCreatorOpenToPickup =
