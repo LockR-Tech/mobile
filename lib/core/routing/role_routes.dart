@@ -350,8 +350,12 @@ String? technicianRouteForNotification(
     return technicianHomeLocation(tab: 'incidents', reportId: id);
   }
 
-  // Cửa ô mở quá thời gian cho phép (F3-G26) ⇒ tab Sự cố, mục Cảnh báo phần cứng
+  // Cửa ô mở quá thời gian cho phép: gắn phiếu "Cửa ô quên đóng" (F3-G27) ⇒ mở phiếu;
+  // bản cũ chưa gắn phiếu (F3-G26) ⇒ tab Sự cố, mục Cảnh báo phần cứng
   if (normalized == 'locker.door.left-open') {
+    if (refType == 'LOCKER_REPORT' && id != null) {
+      return technicianHomeLocation(tab: 'mine', reportId: id);
+    }
     return technicianHomeLocation(tab: 'incidents');
   }
 

@@ -8491,11 +8491,15 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
   bool get _hasAfterPhoto =>
       _afterPhotos.isNotEmpty || _existingResolution.isNotEmpty;
 
+  // Phiếu "Cửa ô quên đóng" (F3-G27) chỉ cần đóng cửa và kiểm tra ô — ảnh nghiệm thu không bắt buộc.
+  bool get _requirePhoto =>
+      BusinessConfigService.instance.current.requireResolutionPhoto &&
+      '${widget.report['ticketType'] ?? ''}'.toUpperCase() != 'DOOR_LEFT_OPEN';
+
   Future<void> _submit() async {
     final reportId = _asInt(widget.report['id']);
     if (reportId == null) return;
-    final requirePhoto =
-        BusinessConfigService.instance.current.requireResolutionPhoto;
+    final requirePhoto = _requirePhoto;
     if (requirePhoto && !_hasAfterPhoto) {
       setState(
         () => _error =
@@ -8800,13 +8804,11 @@ class _ResolveVerificationSheetState extends State<_ResolveVerificationSheet> {
               const SizedBox(height: 10),
               TourAnchor('tech-resolve-after', child: _buildPhotoSection(
                 title: context.l10n.techHomeAfterRepair,
-                subtitle: BusinessConfigService
-                        .instance.current.requireResolutionPhoto
+                subtitle: _requirePhoto
                     ? context.l10n.techHomeAcceptancePhotoRequired
                     : context.l10n.techHomeAcceptancePhotoOptional,
                 satisfied: _hasAfterPhoto,
-                required: BusinessConfigService
-                    .instance.current.requireResolutionPhoto,
+                required: _requirePhoto,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
