@@ -89,6 +89,11 @@ class _PickupLocationPickerPageState extends State<PickupLocationPickerPage> {
   LatLng? _point;
   bool _locating = false;
   bool _resolving = false;
+  /// Lượt tra địa chỉ gần nhất không ra kết quả ⇒ hiện nút "Thử lại".
+  bool _addressFailed = false;
+  /// Ô địa chỉ đang chứa địa chỉ app tự điền (chưa bị người gửi sửa) — ghim điểm khác mà
+  /// tra lỗi thì xoá đi, không để địa chỉ của điểm cũ đi kèm toạ độ mới.
+  bool _addressAuto = false;
   bool _searching = false;
   List<PickupLocation> _results = const [];
   String? _message;
@@ -153,6 +158,7 @@ class _PickupLocationPickerPageState extends State<PickupLocationPickerPage> {
       _point = point;
       _results = const [];
       _message = null;
+      _addressFailed = false;
       _resolving = knownAddress == null;
     });
     if (widget.showMap) {
@@ -164,6 +170,7 @@ class _PickupLocationPickerPageState extends State<PickupLocationPickerPage> {
     }
     if (knownAddress != null) {
       _addressController.text = knownAddress;
+      _addressAuto = true;
       _showInSearchBar(knownAddress);
       return;
     }
@@ -173,12 +180,24 @@ class _PickupLocationPickerPageState extends State<PickupLocationPickerPage> {
       _resolving = false;
       if (address != null) {
         _addressController.text = address;
+        _addressAuto = true;
         _showInSearchBar(address);
-      } else if (_addressController.text.trim().isEmpty) {
-        _message =
-            context.l10n.plNoAddressForPoint;
+      } else {
+        _addressFailed = true;
+        if (_addressAuto) {
+          _addressController.clear();
+          _addressAuto = false;
+        }
+        _message = context.l10n.plNoAddressForPoint;
       }
     });
+  }
+
+  /// Tra lại địa chỉ của điểm đang ghim (mạng chập chờn, dịch vụ bản đồ vừa bận).
+  void _retryAddress() {
+    final point = _point;
+    if (point == null || _resolving) return;
+    _moveTo(point);
   }
 
   /// Điểm đã chọn (gợi ý, chạm bản đồ, vị trí hiện tại) hiện luôn trên ô tìm kiếm (F3-G16) để người
@@ -418,6 +437,7 @@ class _PickupLocationPickerPageState extends State<PickupLocationPickerPage> {
                       controller: _addressController,
                       minLines: 1,
                       maxLines: 3,
+                      onChanged: (_) => _addressAuto = false,
                       decoration: InputDecoration(
                         labelText: context.l10n.plAddressField,
                         helperText: point == null
@@ -453,6 +473,16 @@ class _PickupLocationPickerPageState extends State<PickupLocationPickerPage> {
                         ),
                       ),
                     ],
+                    if (_addressFailed && _point != null && !_resolving)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const ValueKey('pickup-address-retry'),
+                          onPressed: _retryAddress,
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: Text(context.l10n.plRetryAddress),
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     TourAnchor(
                       'pickup-confirm-btn',

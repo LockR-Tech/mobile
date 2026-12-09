@@ -1,17 +1,90 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:smart_laundry_locker/core/network/api_client.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_booking.dart';
+
+/// Tra địa chỉ qua máy chủ Lock.R (F1-G20).
+abstract class PickupGeocodeServer {
+  /// Địa chỉ của điểm; null khi máy chủ không tra được. Ném lỗi khi không gọi được máy chủ.
+  Future<String?> reverse(double latitude, double longitude);
+
+  /// Gợi ý địa chỉ (chỉ Việt Nam). Ném lỗi khi không gọi được máy chủ.
+  Future<List<PickupLocation>> search(String query);
+}
+
+/// `GET /api/orders/drone-deliveries/geocode/{reverse,search}` — máy chủ gọi Photon rồi
+/// Nominatim, có nhớ kết quả; không bị nhà mạng chặn như khi điện thoại gọi thẳng.
+class ApiPickupGeocodeServer implements PickupGeocodeServer {
+  ApiPickupGeocodeServer({ApiClient? api}) : _api = api ?? ApiClient();
+
+  final ApiClient _api;
+
+  static const _timeout = Duration(seconds: 12);
+
+  @override
+  Future<String?> reverse(double latitude, double longitude) async {
+    final response = await _api
+        .get<dynamic>(
+          '/api/orders/drone-deliveries/geocode/reverse',
+          queryParameters: {'lat': latitude, 'lng': longitude},
+        )
+        .timeout(_timeout);
+    final place = _data(response.data);
+    if (place is! Map) return null;
+    final address = '${place['address'] ?? ''}'.trim();
+    return address.isEmpty ? null : address;
+  }
+
+  @override
+  Future<List<PickupLocation>> search(String query) async {
+    final response = await _api
+        .get<dynamic>(
+          '/api/orders/drone-deliveries/geocode/search',
+          queryParameters: {'q': query},
+        )
+        .timeout(_timeout);
+    final list = _data(response.data);
+    if (list is! List) return const [];
+    final results = <PickupLocation>[];
+    for (final item in list) {
+      if (item is! Map) continue;
+      final latitude = (item['latitude'] as num?)?.toDouble();
+      final longitude = (item['longitude'] as num?)?.toDouble();
+      final address = '${item['address'] ?? ''}'.trim();
+      if (latitude == null || longitude == null || address.isEmpty) continue;
+      results.add(
+        PickupLocation(
+          latitude: latitude,
+          longitude: longitude,
+          address: address,
+        ),
+      );
+    }
+    return results;
+  }
+
+  static Object? _data(Object? body) => body is Map ? body['data'] : null;
+}
 
 /// Đổi qua lại giữa toạ độ và địa chỉ cho điểm lấy hàng.
 ///
-/// Nguồn chính là Photon (komoot, dữ liệu OpenStreetMap) — trả kết quả theo từng chữ gõ
-/// nên hợp cho gợi ý địa chỉ, và không nằm trên tên miền openstreetmap.org mà nhiều nhà
-/// mạng Việt Nam đang chặn. Nominatim chỉ là dự phòng khi Photon lỗi hoặc rỗng.
+/// Hỏi máy chủ Lock.R trước (F1-G20): trước đây app gọi thẳng Photon rồi Nominatim, mà
+/// Photon miễn phí có lúc lỗi còn Nominatim (openstreetmap.org) bị nhiều nhà mạng Việt Nam
+/// chặn ⇒ màn chọn điểm báo "Chưa tra được địa chỉ". Máy chủ lỗi / không tới được thì vẫn
+/// gọi thẳng như cũ: Photon (komoot) trước, Nominatim dự phòng.
 class PickupGeocoder {
-  PickupGeocoder({http.Client? client}) : _client = client ?? http.Client();
+  PickupGeocoder({http.Client? client, PickupGeocodeServer? server})
+    : _client = client ?? http.Client(),
+      _serverOverride = server,
+      // Test truyền `client` giả để kiểm phần gọi thẳng — không tự dựng máy chủ thật.
+      _useDefaultServer = server == null && client == null;
 
   final http.Client _client;
+  final PickupGeocodeServer? _serverOverride;
+  final bool _useDefaultServer;
+  late final PickupGeocodeServer? _server =
+      _serverOverride ?? (_useDefaultServer ? ApiPickupGeocodeServer() : null);
 
   static const _timeout = Duration(seconds: 8);
 
@@ -28,6 +101,15 @@ class PickupGeocoder {
 
   /// Địa chỉ của một điểm trên bản đồ; null khi không tra được (mất mạng, dịch vụ bận).
   Future<String?> addressOf(double latitude, double longitude) async {
+    final server = _server;
+    if (server != null) {
+      try {
+        final address = await server.reverse(latitude, longitude);
+        if (address != null) return address;
+      } catch (_) {
+        // Máy chủ không tới được: thử gọi thẳng bên dưới.
+      }
+    }
     final photon = await _photon(
       Uri.https('photon.komoot.io', '/reverse', {
         'lat': '$latitude',
@@ -44,6 +126,15 @@ class PickupGeocoder {
   Future<List<PickupLocation>> search(String query) async {
     final text = query.trim();
     if (text.length < 3) return const [];
+    final server = _server;
+    if (server != null) {
+      try {
+        final found = await server.search(text);
+        if (found.isNotEmpty) return found.take(6).toList();
+      } catch (_) {
+        // Máy chủ không tới được: thử gọi thẳng bên dưới.
+      }
+    }
     final photon = await _photon(
       Uri.https('photon.komoot.io', '/api/', {
         'q': text,
