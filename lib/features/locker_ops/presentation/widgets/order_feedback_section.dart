@@ -8,31 +8,7 @@ import 'package:smart_laundry_locker/shared/widgets/controller_disposer.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
-/// Loại khiếu nại gửi lên `POST /api/orders/{id}/complaint` (server lưu viết hoa,
-/// không giới hạn danh sách) kèm nhãn hiển thị.
-Map<String, String> get orderComplaintTypes => <String, String>{
-  'DAMAGED': L10n.current.fbDamaged,
-  'MISSING': L10n.current.fbMissing,
-  'LOCKER': L10n.current.fbLocker,
-  'PAYMENT': L10n.current.fbPayment,
-  'SERVICE': L10n.current.fbService,
-  'OTHER': L10n.current.enumOther,
-};
-
-String orderComplaintTypeLabel(String? type) =>
-    orderComplaintTypes[(type ?? '').toUpperCase()] ?? L10n.current.enumOther;
-
-String orderComplaintStatusLabel(String? status) =>
-    switch ((status ?? '').toUpperCase()) {
-      'OPEN' || 'PENDING' || 'NEW' => L10n.current.fbStPending,
-      'IN_PROGRESS' || 'PROCESSING' => L10n.current.fbStProcessing,
-      'RESOLVED' || 'CLOSED' => L10n.current.fbStResolved,
-      'REJECTED' => L10n.current.fbStRejected,
-      _ => L10n.current.fbStRecorded,
-    };
-
-/// "Đánh giá / Khiếu nại" trong chi tiết đơn: đánh giá chỉ cho đơn hoàn tất,
-/// khiếu nại cho đơn hoàn tất hoặc đã huỷ. Lỗi tải không chặn chi tiết đơn.
+/// "Đánh giá" trong chi tiết đơn (chỉ cho đơn hoàn tất). Lỗi tải không chặn chi tiết đơn.
 class OrderFeedbackSection extends StatefulWidget {
   const OrderFeedbackSection({
     super.key,
@@ -46,8 +22,7 @@ class OrderFeedbackSection extends StatefulWidget {
   final LockerOpsService? service;
 
   static bool appliesTo(String status) {
-    final s = status.toUpperCase();
-    return s == 'COMPLETED' || s == 'CANCELED';
+    return status.toUpperCase() == 'COMPLETED';
   }
 
   @override
@@ -57,7 +32,6 @@ class OrderFeedbackSection extends StatefulWidget {
 class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
   late final LockerOpsService _service = widget.service ?? LockerOpsService();
   Map<String, dynamic>? _rating;
-  List<Map<String, dynamic>> _complaints = const [];
   bool _loading = true;
   bool _unavailable = false;
   String? _error;
@@ -76,7 +50,6 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
       _error = null;
     });
     Map<String, dynamic>? rating;
-    var complaints = const <Map<String, dynamic>>[];
     var unavailable = false;
     String? error;
     if (_canRate) {
@@ -90,22 +63,9 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
         }
       }
     }
-    try {
-      final mine = await _service.myOrderComplaints();
-      complaints = mine
-          .where((c) => '${c['orderId']}' == '${widget.orderId}')
-          .toList(growable: false);
-    } catch (e) {
-      if (LockerOpsService.isEndpointUnavailable(e)) {
-        unavailable = true;
-      } else {
-        error ??= LockerOpsService.errorMessage(e);
-      }
-    }
     if (!mounted) return;
     setState(() {
       _rating = rating;
-      _complaints = complaints;
       _unavailable = unavailable;
       _error = error;
       _loading = false;
@@ -222,105 +182,6 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
     }
   }
 
-  Future<void> _complain() async {
-    var type = 'OTHER';
-    final descCtrl = TextEditingController();
-    var sending = false;
-    String? error;
-    final done = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => ControllerDisposer(
-        controllers: [descCtrl],
-        child: StatefulBuilder(
-          builder: (ctx, setLocal) => AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            title: Text(context.l10n.fbComplain),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: type,
-                    decoration: InputDecoration(labelText: context.l10n.fbIssue),
-                    items: [
-                      for (final e in orderComplaintTypes.entries)
-                        DropdownMenuItem(value: e.key, child: Text(e.value)),
-                    ],
-                    onChanged: sending
-                        ? null
-                        : (v) => setLocal(() => type = v ?? 'OTHER'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: descCtrl,
-                    enabled: !sending,
-                    maxLines: 4,
-                    maxLength: 1000,
-                    decoration: InputDecoration(
-                      hintText: context.l10n.fbIssueHint,
-                    ),
-                  ),
-                  if (error != null)
-                    Text(
-                      error!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFFDC2626),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: sending ? null : () => Navigator.pop(ctx, false),
-                child: Text(context.l10n.commonCancel),
-              ),
-              FilledButton(
-                onPressed: sending
-                    ? null
-                    : () async {
-                        if (descCtrl.text.trim().isEmpty) {
-                          setLocal(() => error = context.l10n.fbDescribe);
-                          return;
-                        }
-                        setLocal(() {
-                          sending = true;
-                          error = null;
-                        });
-                        try {
-                          await _service.complainOrder(
-                            widget.orderId,
-                            description: descCtrl.text,
-                            type: type,
-                          );
-                          if (ctx.mounted) Navigator.pop(ctx, true);
-                        } catch (e) {
-                          setLocal(() {
-                            sending = false;
-                            error = LockerOpsService.isEndpointUnavailable(e)
-                                ? context.l10n.fbComplainNotSupported
-                                : LockerOpsService.errorMessage(e);
-                          });
-                        }
-                      },
-                child: Text(sending ? context.l10n.commonSending : context.l10n.fbComplain),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (done == true) {
-      _snack(L10n.current.fbComplaintSent);
-      await _load();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final rating = _rating;
@@ -333,7 +194,7 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
         const Divider(height: 1, color: opsBorder),
         const SizedBox(height: 12),
         OpsSectionLabel(
-          _canRate ? context.l10n.fbRateAndComplain : context.l10n.fbComplaint,
+          context.l10n.fbRateOrder,
           icon: LucideIcons.messageSquare,
         ),
         if (_loading)
@@ -392,66 +253,6 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
               label: context.l10n.fbRateOrder,
               icon: LucideIcons.star,
               onTap: _rate,
-            ),
-          for (final c in _complaints)
-            Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFDE68A)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          orderComplaintTypeLabel(c['type']?.toString()),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: Color(0xFF92400E),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        orderComplaintStatusLabel(c['status']?.toString()),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFFB45309),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if ('${c['description'] ?? ''}'.trim().isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      '${c['description']}'.trim(),
-                      style: const TextStyle(fontSize: 12.5, color: opsDark),
-                    ),
-                  ],
-                  if (c['createdAt'] != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      context.l10n.fbSentAt(fmtDateTime(c['createdAt'])),
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: opsMutedText,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          if (!_unavailable)
-            OpsSheetAction(
-              label: context.l10n.fbComplain,
-              icon: LucideIcons.messageSquareWarning,
-              onTap: _complain,
             ),
           if (_unavailable)
             Text(
