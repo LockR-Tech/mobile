@@ -167,7 +167,16 @@ enum DroneDeliveryStage {
     }
   }
 
-  String body(String? eta) {
+  /// Tiêu đề theo người xem. [forPicker] false — người gửi cho người khác: không
+  /// ghi "Sẵn sàng nhận hàng" vì họ không ra tủ lấy (F1-G22).
+  String titleFor({bool forPicker = true}) =>
+      !forPicker && this == DroneDeliveryStage.readyForPickup
+          ? L10n.current.stgTitleReadySender
+          : title;
+
+  /// [forPicker] false — người xem không phải người ra tủ lấy hàng (người gửi cho
+  /// người khác): không nhắc "tủ nhận của bạn" hay "dùng mã PIN để mở ô" (F1-G22).
+  String body(String? eta, {bool forPicker = true}) {
     switch (this) {
       case DroneDeliveryStage.awaitingDispatch:
         // Đúng cả khi đơn chưa trả tiền (hệ thống chỉ mời KTV sau khi thanh toán).
@@ -187,11 +196,15 @@ enum DroneDeliveryStage {
             ? L10n.current.stgDescEnRoute
             : L10n.current.stgDescEnRouteEta(eta);
       case DroneDeliveryStage.approaching:
-        return L10n.current.stgDescApproaching;
+        return forPicker
+            ? L10n.current.stgDescApproaching
+            : L10n.current.stgDescApproachingSender;
       case DroneDeliveryStage.arrived:
         return L10n.current.stgDescArrived;
       case DroneDeliveryStage.readyForPickup:
-        return L10n.current.stgDescReady;
+        return forPicker
+            ? L10n.current.stgDescReady
+            : L10n.current.stgDescReadySender;
       case DroneDeliveryStage.delayed:
         return eta == null
             ? L10n.current.stgDescDelayed

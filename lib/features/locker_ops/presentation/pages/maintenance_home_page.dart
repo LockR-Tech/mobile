@@ -1961,8 +1961,12 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           }.contains(d['deliveryStage']),
         )
         .toList(growable: false);
+    // F1-G22 — đơn người nhận đã lấy (COMPLETED / EXPIRED) mà drone chưa về trạm vẫn là việc của KTV:
+    // nút "Drone đã về trạm" nằm ở thẻ này, mất thẻ ⇒ quá 30 phút drone bị báo sự cố oan.
     final delivered = visibleDeliveries
-        .where((d) => d['deliveryStage'] == 'READY_FOR_PICKUP')
+        .where(
+          (d) => d['deliveryStage'] == 'READY_FOR_PICKUP' || _returnPending(d),
+        )
         .toList(growable: false);
     final canceled = visibleDeliveries
         .where(
@@ -2199,6 +2203,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   }
 
   bool _isKnownDispatchGroup(Map<String, dynamic> delivery) {
+    if (_returnPending(delivery)) return true;
     final stage = '${delivery['deliveryStage']}'.toUpperCase();
     final mission = '${delivery['missionStatus']}'.toUpperCase();
     if (stage == 'AWAITING_DISPATCH' && delivery['pickup'] is! Map) {
@@ -2216,6 +2221,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   /// Đơn có hiện trong một nhóm của tab Điều phối (bỏ qua bộ lọc chặng).
   bool _shownInDispatch(Map<String, dynamic> delivery) {
     if (delivery['parcelReturnPending'] == true) return true;
+    // F1-G22 — drone còn đang bay về / quá hạn chưa xác nhận về: vẫn phải hiện để KTV bấm "Drone đã về trạm".
+    if (_returnPending(delivery)) return true;
     if (_hasActivePickup(delivery) || _isCanceledDelivery(delivery)) {
       return true;
     }
@@ -2274,7 +2281,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           'ARRIVED',
         }.contains(delivery['deliveryStage']);
       case 'DONE':
-        return delivery['deliveryStage'] == 'READY_FOR_PICKUP';
+        return delivery['deliveryStage'] == 'READY_FOR_PICKUP' ||
+            _returnPending(delivery);
       case 'CANCELED':
         return _isCanceledDelivery(delivery);
       default:
@@ -4482,9 +4490,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 const SizedBox(height: 8),
                 _tourIf(tour, (c) => TourAnchor('drone-dispatch-order-return-flight', child: c), _MiniPill(
                   key: ValueKey('drone-return-$orderId'),
-                  icon: ret['status'] == 'RETURNED'
-                      ? Icons.home_outlined
-                      : LucideIcons.drone,
+                  // F1-G22 — mọi trạng thái chặng về đều dùng icon drone; màu phân biệt đang về / quá hạn / đã về.
+                  icon: LucideIcons.drone,
                   text: _returnFlightLine(ret),
                   color: _returnFlightColor(ret),
                 )),
@@ -4717,6 +4724,16 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       return null;
     }
     return Map<String, dynamic>.from(ret);
+  }
+
+  /// F1-G22 — drone của đơn chưa về trạm (đang bay về / quá hạn chưa ai xác nhận). Đơn có thể đã COMPLETED vì
+  /// người nhận lấy hàng trong lúc drone còn bay về.
+  static bool _returnPending(Map<String, dynamic> order) {
+    final ret = _returnFlight(order);
+    if (ret == null) return false;
+    return ret['confirmable'] == true ||
+        ret['status'] == 'RETURNING' ||
+        ret['status'] == 'OVERDUE';
   }
 
   String _returnFlightLine(Map<String, dynamic> ret) {

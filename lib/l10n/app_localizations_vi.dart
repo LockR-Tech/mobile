@@ -3003,6 +3003,10 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get ordOverdueHandedOver =>
+      'Đơn đã quá hạn lấy nhưng người nhận chưa lấy hàng. Phí quá giờ đang được tính, người nhận nên lấy càng sớm càng tốt.';
+
+  @override
   String ordUnpaidHold(Object minutes) {
     return 'Đơn hàng chưa thanh toán. Vui lòng thanh toán trong vòng $minutes phút để giữ chỗ tủ, hoặc bấm \"Hủy đơn\" bên dưới để giải phóng ô tủ ngay.';
   }
@@ -5198,6 +5202,16 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get stgDescReady =>
       'Kiện hàng đã nằm trong tủ nhận, dùng mã PIN/QR của đơn để mở ô';
+
+  @override
+  String get stgTitleReadySender => 'Kiện đã vào tủ nhận';
+
+  @override
+  String get stgDescApproachingSender => 'Drone đang tiếp cận tủ nhận';
+
+  @override
+  String get stgDescReadySender =>
+      'Kiện hàng đã nằm trong ô tủ nhận. Mã lấy hàng đã gửi cho người nhận.';
 
   @override
   String get stgDescDelayed => 'Đơn đang bị chậm so với dự kiến';

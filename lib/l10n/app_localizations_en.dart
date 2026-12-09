@@ -3049,6 +3049,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ordOverdueHandedOver =>
+      'The pickup deadline has passed and the recipient has not collected the parcel yet. Overtime fees are accruing; the recipient should collect it as soon as possible.';
+
+  @override
   String ordUnpaidHold(Object minutes) {
     return 'This order is unpaid. Please pay within $minutes minutes to hold the locker, or tap \"Cancel order\" below to release the compartment now.';
   }
@@ -5288,6 +5292,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get stgDescReady =>
       'The parcel is in the receiving locker; use the order\'s PIN/QR to open the compartment';
+
+  @override
+  String get stgTitleReadySender => 'Parcel in the receiving locker';
+
+  @override
+  String get stgDescApproachingSender =>
+      'The drone is approaching the receiving locker';
+
+  @override
+  String get stgDescReadySender =>
+      'The parcel is in the receiving locker. The pickup code has been sent to the recipient.';
 
   @override
   String get stgDescDelayed => 'The order is running behind schedule';

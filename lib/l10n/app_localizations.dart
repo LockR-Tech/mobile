@@ -5330,6 +5330,12 @@ abstract class AppLocalizations {
   /// **'Đơn đã quá hạn lấy — cần thanh toán phí quá giờ để mở tủ. {policy}'**
   String ordOverdueNeedPay(Object policy);
 
+  /// No description provided for @ordOverdueHandedOver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã quá hạn lấy nhưng người nhận chưa lấy hàng. Phí quá giờ đang được tính, người nhận nên lấy càng sớm càng tốt.'**
+  String get ordOverdueHandedOver;
+
   /// No description provided for @ordUnpaidHold.
   ///
   /// In vi, this message translates to:
@@ -9097,6 +9103,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Kiện hàng đã nằm trong tủ nhận, dùng mã PIN/QR của đơn để mở ô'**
   String get stgDescReady;
+
+  /// No description provided for @stgTitleReadySender.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiện đã vào tủ nhận'**
+  String get stgTitleReadySender;
+
+  /// No description provided for @stgDescApproachingSender.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đang tiếp cận tủ nhận'**
+  String get stgDescApproachingSender;
+
+  /// No description provided for @stgDescReadySender.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiện hàng đã nằm trong ô tủ nhận. Mã lấy hàng đã gửi cho người nhận.'**
+  String get stgDescReadySender;
 
   /// No description provided for @stgDescDelayed.
   ///

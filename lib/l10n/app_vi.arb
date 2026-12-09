@@ -1450,6 +1450,7 @@
       "policy": {}
     }
   },
+  "ordOverdueHandedOver": "Đơn đã quá hạn lấy nhưng người nhận chưa lấy hàng. Phí quá giờ đang được tính, người nhận nên lấy càng sớm càng tốt.",
   "ordUnpaidHold": "Đơn hàng chưa thanh toán. Vui lòng thanh toán trong vòng {minutes} phút để giữ chỗ tủ, hoặc bấm \"Hủy đơn\" bên dưới để giải phóng ô tủ ngay.",
   "@ordUnpaidHold": {
     "placeholders": {
@@ -2576,6 +2577,9 @@
   "stgDescApproaching": "Drone đang tiếp cận tủ nhận của bạn",
   "stgDescArrived": "Drone đã đến và đang gửi kiện hàng vào tủ",
   "stgDescReady": "Kiện hàng đã nằm trong tủ nhận, dùng mã PIN/QR của đơn để mở ô",
+  "stgTitleReadySender": "Kiện đã vào tủ nhận",
+  "stgDescApproachingSender": "Drone đang tiếp cận tủ nhận",
+  "stgDescReadySender": "Kiện hàng đã nằm trong ô tủ nhận. Mã lấy hàng đã gửi cho người nhận.",
   "stgDescDelayed": "Đơn đang bị chậm so với dự kiến",
   "stgDescDelayedEta": "Đơn đang bị chậm, dự kiến tới {eta}",
   "@stgDescDelayedEta": {

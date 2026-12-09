@@ -147,4 +147,41 @@ void main() {
     expect(droneStatusPollDelay(3), const Duration(seconds: 12));
     expect(droneStatusPollDelay(10), const Duration(seconds: 30));
   });
+
+  group('F1-G22 — ai là người ra tủ lấy hàng', () {
+    test('người nhận chỉ ghi số điện thoại: khớp số người gửi trên đơn thì người đặt tự nhận', () {
+      const own = DroneDeliveryStatus(
+        status: 'STORING',
+        userId: 10,
+        receiverPhone: '+84 901 000 111',
+        senderPhone: '0901000111',
+      );
+      expect(droneBookerReceivesSelf(own), isTrue);
+      expect(droneViewerPicksUp(own, 10), isTrue);
+    });
+
+    test('gửi cho số khác: người đặt không phải người ra tủ, người nhận thì có', () {
+      const other = DroneDeliveryStatus(
+        status: 'STORING',
+        userId: 10,
+        receiverUserId: 20,
+        receiverPhone: '0902000222',
+        senderPhone: '0901000111',
+        customerPhone: '0901000111',
+      );
+      expect(droneBookerReceivesSelf(other), isFalse);
+      expect(droneViewerPicksUp(other, 10), isFalse);
+      expect(droneViewerPicksUp(other, 20), isTrue);
+      expect(droneViewerPicksUp(other, 99), isFalse);
+    });
+
+    test('không có số người gửi lẫn số tài khoản: không coi là tự nhận', () {
+      const unknown = DroneDeliveryStatus(
+        status: 'STORING',
+        userId: 10,
+        receiverPhone: '0902000222',
+      );
+      expect(droneBookerReceivesSelf(unknown), isFalse);
+    });
+  });
 }

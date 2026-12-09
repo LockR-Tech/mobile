@@ -6,6 +6,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_position_snapshot.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/models/drone_delivery_response.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/providers/drone_live_map_providers.dart';
+import 'package:smart_laundry_locker/features/drone_delivery/presentation/drone_live_map.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_route_map_card.dart';
 
 const _a = LatLng(10.8411, 106.8097);
@@ -121,5 +122,64 @@ void main() {
 
     expect(find.text('10.847700, 106.816300'), findsOneWidget);
     expect(find.text('Vị trí drone · Drone gửi về lúc 09:15:42 · mô phỏng'), findsOneWidget);
+  });
+
+  testWidgets('F1-G22 — bản tin cũ của chặng trước: thẻ dùng toạ độ API, drone không đứng ì chỗ cũ', (tester) async {
+    await pumpCard(
+      tester,
+      {...enRouteDemo(lat: 10.8502, lng: 106.8188), 'deliveryStage': 'APPROACHING'},
+      live: Stream.value(
+        DronePositionSnapshot(
+          orderId: '21',
+          status: 'en_route',
+          lat: 10.8477,
+          lng: 106.8163,
+          headingDeg: 45,
+          timestamp: DateTime(2026, 10, 30, 9, 15, 42),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('10.850200, 106.818800'), findsOneWidget);
+    expect(find.text('10.847700, 106.816300'), findsNothing);
+  });
+
+  test('F1-G22 — bản tin chặng về hoặc chặng trước không dùng cho chặng đi', () {
+    DronePositionSnapshot snap(String status) => DronePositionSnapshot(
+      orderId: '21',
+      status: status,
+      lat: 10.8,
+      lng: 106.8,
+      headingDeg: 0,
+      timestamp: DateTime(2026, 12, 10),
+    );
+    expect(droneLiveSnapshotFits(DroneDeliveryStage.enRoute, snap('en_route')), isTrue);
+    expect(droneLiveSnapshotFits(DroneDeliveryStage.enRoute, snap('approaching')), isTrue);
+    expect(droneLiveSnapshotFits(DroneDeliveryStage.approaching, snap('en_route')), isFalse);
+    expect(droneLiveSnapshotFits(DroneDeliveryStage.enRoute, snap('returning')), isFalse);
+    expect(droneLiveSnapshotFits(DroneDeliveryStage.enRoute, snap('something_new')), isTrue);
+  });
+
+  test('F1-G22 — bản đồ trực tiếp mở được từ lúc khởi phóng tới lúc drone về trạm', () {
+    bool available(Map<String, dynamic> extra) => droneLiveMapAvailable(
+      DroneDeliveryResponse.fromJson({...enRouteDemo(), ...extra}).toEntity(),
+    );
+    for (final stage in ['LAUNCHING', 'DEPARTED', 'EN_ROUTE', 'APPROACHING', 'ARRIVED']) {
+      expect(available({'deliveryStage': stage}), isTrue, reason: stage);
+    }
+    final returning = {
+      'deliveryStage': 'READY_FOR_PICKUP',
+      'returnFlight': {'status': 'RETURNING', 'confirmable': false},
+    };
+    expect(available(returning), isTrue);
+    expect(
+      available({
+        'deliveryStage': 'READY_FOR_PICKUP',
+        'returnFlight': {'status': 'RETURNED', 'confirmable': false},
+      }),
+      isFalse,
+    );
+    expect(available({'deliveryStage': 'ACCEPTED'}), isFalse);
   });
 }

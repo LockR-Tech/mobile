@@ -137,9 +137,15 @@ class DroneDeliveryDetail extends StatelessWidget {
     this.onConfirmDrop,
     this.onDeclineSurcharge,
     this.isSender = true,
+    this.viewerPicksUp = true,
   });
 
   final DroneDeliveryStatus status;
+
+  /// Người đang xem là người ra tủ lấy hàng (người nhận, hoặc người đặt tự nhận).
+  /// False — người gửi cho người khác: không thấy "vui lòng lấy hàng" / "dùng mã
+  /// PIN để mở ô", chỉ thấy kiện đã vào tủ và hạn của người nhận (F1-G22).
+  final bool viewerPicksUp;
 
   /// Người đang xem là người đặt đơn. Người nhận có tài khoản cũng xem được hành trình
   /// nhưng không thanh toán, huỷ hay thấy mã lấy hàng thay người gửi.
@@ -173,7 +179,10 @@ class DroneDeliveryDetail extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TourAnchor('drone-track-header', child: _HeaderCard(status: status)),
+        TourAnchor(
+          'drone-track-header',
+          child: _HeaderCard(status: status, viewerPicksUp: viewerPicksUp),
+        ),
         if (stage.isDelayed || stage.isFailure) ...[
           const SizedBox(height: 16),
           TourAnchor('drone-track-status', child: _StatusBanner(status: status)),
@@ -264,6 +273,7 @@ class DroneDeliveryDetail extends StatelessWidget {
             steps: DroneDeliveryStage.timelineFor(
               homePickup: status.pickup != null,
             ),
+            viewerPicksUp: viewerPicksUp,
           ),
           ),
         ),
@@ -301,7 +311,10 @@ String? _etaText(int? minutes) => minutes == null ? null : L10n.current.minutesS
 /// Tiêu đề + mô tả của thẻ đầu trang. Câu mặc định theo chặng sai ở vài trường hợp (test 2026-10-29):
 /// đơn đóng sau khi drone đã bay (rơi kiện) bị ghi "dừng trước khi drone cất cánh", đơn chưa trả tiền
 /// ghi "đang tìm kỹ thuật viên", đơn đã nạp xong vẫn ghi "đang nạp hàng".
-({String title, String body}) _headerText(DroneDeliveryStatus status) {
+({String title, String body}) _headerText(
+  DroneDeliveryStatus status, {
+  bool viewerPicksUp = true,
+}) {
   final stage = status.stage;
   if (stage == DroneDeliveryStage.canceled && status.launchingAt != null) {
     return (
@@ -330,19 +343,23 @@ String? _etaText(int? minutes) => minutes == null ? null : L10n.current.minutesS
       body: L10n.current.ddReadyBody,
     );
   }
-  return (title: stage.title, body: stage.body(_etaText(status.etaMinutes)));
+  return (
+    title: stage.titleFor(forPicker: viewerPicksUp),
+    body: stage.body(_etaText(status.etaMinutes), forPicker: viewerPicksUp),
+  );
 }
 
 class _HeaderCard extends StatelessWidget {
-  const _HeaderCard({required this.status});
+  const _HeaderCard({required this.status, this.viewerPicksUp = true});
 
   final DroneDeliveryStatus status;
+  final bool viewerPicksUp;
 
   @override
   Widget build(BuildContext context) {
     final stage = status.stage;
     final changedAt = status.stageChangedAt;
-    final text = _headerText(status);
+    final text = _headerText(status, viewerPicksUp: viewerPicksUp);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
