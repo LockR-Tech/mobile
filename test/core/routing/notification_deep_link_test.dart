@@ -208,6 +208,13 @@ void main() {
       );
     });
 
+    test('cửa ô quên đóng gắn phiếu (F3-G27) mở thẳng phiếu', () {
+      expect(
+        link('locker.door.left-open', role, referenceId: '77', referenceType: 'LOCKER_REPORT'),
+        '/technician-home?tab=mine&reportId=77',
+      );
+    });
+
     test('noti của KTV drone không mở trang nào của KTV tủ', () {
       expect(link('drone.report.assigned', role, referenceId: '1'), isNull);
     });
