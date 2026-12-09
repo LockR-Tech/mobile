@@ -476,11 +476,14 @@ class _PickupLocationPickerPageState extends State<PickupLocationPickerPage> {
                     if (_addressFailed && _point != null && !_resolving)
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          key: const ValueKey('pickup-address-retry'),
-                          onPressed: _retryAddress,
-                          icon: const Icon(Icons.refresh, size: 18),
-                          label: Text(context.l10n.plRetryAddress),
+                        child: TourAnchor(
+                          'pickup-address-retry',
+                          child: TextButton.icon(
+                            key: const ValueKey('pickup-address-retry'),
+                            onPressed: _retryAddress,
+                            icon: const Icon(Icons.refresh, size: 18),
+                            label: Text(context.l10n.plRetryAddress),
+                          ),
                         ),
                       ),
                     const SizedBox(height: 10),

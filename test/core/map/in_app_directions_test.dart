@@ -278,6 +278,9 @@ void main() {
       final page = tester.widget<DirectionsMapPage>(find.byType(DirectionsMapPage));
       expect(page.destination, isNull);
       expect(page.address, 'Vinhomes Grand Park');
+      // Trang tra địa chỉ qua máy chủ trước (F1-G20); trong test không có máy chủ nên chờ hết
+      // hạn của lời gọi đó để nó rơi về gọi thẳng, không để hẹn giờ treo sau khi test xong.
+      await tester.pump(const Duration(seconds: 15));
     });
   });
 
