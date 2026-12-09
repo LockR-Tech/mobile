@@ -12,17 +12,47 @@ class DroneMarker extends StatelessWidget {
   final double headingDeg;
   final bool signalLost;
 
+  /// F1-G21 — drone đang bay về trạm sau khi thả hàng: tô cam cho khác chặng đi.
+  final bool returning;
+
+  /// F1-G21 — drone đã về và đậu ở trạm: xám, không có mũi chỉ hướng bay.
+  final bool parked;
+
+  static const Color returnColor = Color(0xFFD97706);
+  static const Color parkedColor = Color(0xFF475569);
+
   const DroneMarker({
     super.key,
     required this.headingDeg,
     this.signalLost = false,
+    this.returning = false,
+    this.parked = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = signalLost
+    final color = parked
+        ? parkedColor
+        : signalLost
         ? const Color(0xFF94A3B8) // xám khi mất tín hiệu
+        : returning
+        ? returnColor
         : AISLShadcnTheme.navyPrimary;
+    if (parked) {
+      return Container(
+        key: const ValueKey('drone-marker-parked'),
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.5),
+          boxShadow: [
+            BoxShadow(color: color.withValues(alpha: 0.4), blurRadius: 6),
+          ],
+        ),
+        padding: const EdgeInsets.all(6),
+        child: const Icon(LucideIcons.drone, color: Colors.white, size: 18),
+      );
+    }
     return Transform.rotate(
       angle: headingDeg * math.pi / 180,
       child: Stack(

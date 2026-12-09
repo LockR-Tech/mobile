@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_delivery_stage.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/order_milestone.dart';
@@ -19,6 +22,19 @@ import 'package:smart_laundry_locker/shared/widgets/app_lottie.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/services/platform_info.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+
+/// Chu kỳ tải lại ngầm của chi tiết đơn nhận: drone đang bay ⇒ 5 giây; đơn còn mở ⇒ 15 giây;
+/// đơn đã kết thúc (lấy xong, huỷ, hết hạn) ⇒ null (không tải lại).
+@visibleForTesting
+Duration? receiverDetailPollInterval(ReceiverOrder order) {
+  if (order.isExpiredOrClosed) return null;
+  final stage = DroneDeliveryStage.fromRaw(order.deliveryStage ?? '');
+  if ((order.type ?? '').toUpperCase() == 'DRONE_DELIVERY' &&
+      (stage.isInFlight || stage == DroneDeliveryStage.arrived)) {
+    return _ReceiverOrderDetailPageState.inFlightPollInterval;
+  }
+  return _ReceiverOrderDetailPageState.activePollInterval;
+}
 
 /// Chi tiết một đơn phía người nhận ("Hàng chờ nhận") hoặc người lấy hộ ("Đơn
 /// ủy quyền"): mã lấy hàng, người gửi, người nhận/ủy quyền, tủ & ô, kiện hàng,
@@ -63,10 +79,49 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
   bool _loading = true;
   String? _error;
 
+  /// F1-G21 — cập nhật tức thì, không cần kéo xuống: nghe thông báo đơn (STOMP/FCM ⇒
+  /// [OrderChangedEvent]) và tải lại ngầm định kỳ khi đơn còn đang chạy (phòng mất kết nối realtime
+  /// và các chặng bay không gửi thông báo cho người nhận).
+  StreamSubscription<AppEvent>? _events;
+  Timer? _poll;
+  bool _silentBusy = false;
+
+  /// Drone đang bay tới: tải lại nhanh để chặng/ETA theo kịp.
+  static const Duration inFlightPollInterval = Duration(seconds: 5);
+
+  /// Đơn còn mở nhưng không bay: tải lại thưa hơn.
+  static const Duration activePollInterval = Duration(seconds: 15);
+
   @override
   void initState() {
     super.initState();
     _load();
+    _events = AppEventBus.instance.events.listen((event) {
+      if (!mounted || event is! OrderChangedEvent) return;
+      final id = event.orderId;
+      if (id == null || id == '${widget.order.id}') _reloadSilently();
+    });
+    _schedulePoll();
+  }
+
+  @override
+  void dispose() {
+    _events?.cancel();
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  /// Chu kỳ tải lại theo tình trạng đơn hiện tại; đơn đã kết thúc thì thôi.
+  void _schedulePoll() {
+    _poll?.cancel();
+    final interval = receiverDetailPollInterval(_detail.order);
+    if (interval == null) return;
+    _poll = Timer(interval, () async {
+      if (!mounted) return;
+      // Có màn khác đè lên (mở ô, theo dõi drone…) thì chưa cần tải, chỉ hẹn lại.
+      if (ModalRoute.of(context)?.isCurrent ?? true) await _reloadSilently();
+      if (mounted) _schedulePoll();
+    });
   }
 
   Future<void> _load() async {
@@ -90,6 +145,26 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage> {
       setState(() => _error = _errorText(e));
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+    if (mounted) _schedulePoll();
+  }
+
+  /// Tải lại không hiện thanh tải và không đè thông báo lỗi: lỗi mạng thoáng qua giữ nguyên màn cũ.
+  Future<void> _reloadSilently() async {
+    if (_loading || _silentBusy) return;
+    _silentBusy = true;
+    try {
+      final raw = await _service.receiverOrderDetail(widget.order.id);
+      final parsed = ReceiverOrderDetail.tryParse(raw);
+      if (!mounted || parsed == null) return;
+      setState(() {
+        _detail = parsed;
+        _error = null;
+      });
+    } catch (_) {
+      // Giữ dữ liệu đang hiện; kéo xuống hoặc nút tải lại vẫn báo lỗi đầy đủ.
+    } finally {
+      _silentBusy = false;
     }
   }
 

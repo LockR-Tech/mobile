@@ -14,6 +14,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_parcel.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_coordinates_line.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_delivery_timeline.dart';
+import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_marker.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_order_cancel.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_route_geometry.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/drone_pickup_checklist_page.dart'
@@ -56,7 +57,11 @@ Map<DroneDeliveryStage, DroneJourneyEvent> droneStageLocations(
 ) {
   final firstEvents = <DroneDeliveryStage, DroneJourneyEvent>{};
   for (final event in status.journeyEvents.reversed) {
-    if (event.occurredAt == null || event.isPickupCodeSent) continue;
+    if (event.occurredAt == null ||
+        event.isPickupCodeSent ||
+        event.isDroneReturn) {
+      continue;
+    }
     firstEvents.putIfAbsent(DroneDeliveryStage.fromRaw(event.toStage), () => event);
   }
   firstEvents.removeWhere((_, event) => !event.hasLocation);
@@ -1604,6 +1609,8 @@ class _JourneyCard extends StatelessWidget {
     if (from == 'ACCEPTED' && to == 'ACCEPTED') return L10n.current.ddEvLoaded;
     if (event.isPickupCodeSent) return L10n.current.ddEvCodeSent;
     if (from.isEmpty && to == 'AWAITING_DISPATCH') return L10n.current.ddEvCreated;
+    // F1-G21 — mốc chặng drone bay về trạm (bắt đầu về / đã về / quá hạn).
+    if (event.isDroneReturn) return L10n.current.djDroneReturn;
     return DroneDeliveryStage.fromRaw(to).title;
   }
 
@@ -1653,7 +1660,13 @@ class _JourneyRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(stage.icon, size: 18, color: stage.color),
+        event.isDroneReturn
+            ? const Icon(
+                LucideIcons.drone,
+                size: 18,
+                color: DroneMarker.returnColor,
+              )
+            : Icon(stage.icon, size: 18, color: stage.color),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

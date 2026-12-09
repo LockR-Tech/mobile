@@ -309,6 +309,7 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
                       child: DroneMarker(
                         headingDeg: _currentHeading(),
                         signalLost: _signalLost,
+                        returning: _latest?.returning ?? false,
                       ),
                     ),
                   ],
@@ -542,6 +543,8 @@ class _BottomStatusCard extends StatelessWidget {
   });
 
   String get _subtitle {
+    // F1-G21 — đã thả hàng, drone đang bay về trạm: không còn "sắp tới" với người xem.
+    if (snapshot.returning) return L10n.current.lmReturningSubtitle;
     final at = arrivalAt;
     if (at == null) return L10n.current.lmOnTheWay;
     final left = at.difference(DateTime.now());
@@ -552,7 +555,12 @@ class _BottomStatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stage = snapshot.stage;
-    final at = arrivalAt;
+    final returning = snapshot.returning;
+    final stageColor = returning ? DroneMarker.returnColor : stage.color;
+    final stageIcon = returning ? LucideIcons.drone : stage.icon;
+    final stageTitle = returning ? context.l10n.rmReturning : stage.title;
+    final at = returning ? null : arrivalAt;
+    final remaining = returning ? null : remainingKm;
     final speed = speedMps;
     return Positioned(
       left: 12,
@@ -583,10 +591,10 @@ class _BottomStatusCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: stage.color.withValues(alpha: 0.12),
+                    color: stageColor.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(stage.icon, color: stage.color, size: 22),
+                  child: Icon(stageIcon, color: stageColor, size: 22),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -594,7 +602,7 @@ class _BottomStatusCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        stage.title,
+                        stageTitle,
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -624,7 +632,7 @@ class _BottomStatusCard extends StatelessWidget {
                 ),
                 _Metric(
                   label: context.l10n.recvTimeLeft,
-                  value: remainingKm == null ? '—' : droneKmLabel(remainingKm!),
+                  value: remaining == null ? '—' : droneKmLabel(remaining),
                 ),
                 _Metric(
                   label: context.l10n.lmSpeed,

@@ -32,4 +32,7 @@ class DronePositionSnapshot {
 
   /// Mốc giao hàng suy ra từ `status` (dùng chung enum với timeline Phase 1).
   DroneDeliveryStage get stage => DroneDeliveryStage.fromRaw(status);
+
+  /// F1-G21 — bản tin của chặng drone bay về trạm sau khi thả hàng (`returning`).
+  bool get returning => status.trim().toLowerCase() == 'returning';
 }

@@ -3262,6 +3262,24 @@
   "rmTelemetry": "Theo telemetry của drone",
   "rmEstimatedByStage": "Ước theo chặng bay",
   "rmAtSourceNotLaunched": "Tại tủ gửi, chưa cất cánh",
+  "rmReturning": "Drone đang bay về trạm",
+  "rmReturned": "Drone đã về trạm",
+  "rmReturnEstimated": "Ước theo thời gian bay về (chưa có tín hiệu vị trí)",
+  "rmReturnNote": "Đã thả hàng xong, drone đang bay về trạm. Vị trí ước theo thời gian bay nếu drone chưa gửi toạ độ.",
+  "rmParkedAt": "Drone đang đậu ở trạm {name}",
+  "@rmParkedAt": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "rmRemainingToStation": "Còn khoảng {distance} về trạm",
+  "@rmRemainingToStation": {
+    "placeholders": {
+      "distance": {}
+    }
+  },
+  "lmReturningSubtitle": "Đã giao hàng — drone đang bay về trạm",
+  "djDroneReturn": "Drone bay về trạm",
   "plServiceOff": "Dịch vụ vị trí đang tắt. Vui lòng bật GPS.",
   "plDenied": "Quyền truy cập vị trí bị từ chối.",
   "plDeniedForever": "Quyền vị trí bị từ chối vĩnh viễn. Hãy bật lại trong cài đặt.",

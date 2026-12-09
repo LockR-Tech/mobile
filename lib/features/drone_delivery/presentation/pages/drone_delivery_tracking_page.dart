@@ -63,13 +63,16 @@ class _DroneDeliveryTrackingPageState
     final asyncStatus = ref.watch(droneDeliveryStatusProvider(widget.orderId));
 
     // Khi drone chuyển sang `approaching` → nhắc người nhận ra nhận (một lần).
+    // F1-G21 — chỉ người nhận (hoặc người đặt tự nhận hàng) thấy lời nhắc; người
+    // gửi cho người khác không phải ra tủ.
     ref.listen<AsyncValue<DroneDeliveryStatus>>(
       droneDeliveryStatusProvider(widget.orderId),
       (previous, next) {
         final status = next.value;
         if (status == null) return;
         if (status.stage == DroneDeliveryStage.approaching &&
-            _lastApproachingShown != DroneDeliveryStage.approaching) {
+            _lastApproachingShown != DroneDeliveryStage.approaching &&
+            droneViewerPicksUp(status, _currentUserId)) {
           _lastApproachingShown = DroneDeliveryStage.approaching;
           DroneApproachingSheet.show(
             context,
