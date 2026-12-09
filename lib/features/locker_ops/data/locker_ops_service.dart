@@ -1655,6 +1655,21 @@ class LockerOpsService {
     body: {if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
   );
 
+  /// KTV đã phóng chuyến xác nhận drone đã đáp ở trạm nhà (F1-G19), kèm mức pin
+  /// đo được; pin ≤ ngưỡng nhận đơn ⇒ drone chuyển sạc, còn lại về sẵn sàng.
+  Future<Map<String, dynamic>> confirmDroneReturn(
+    int orderId, {
+    required int batteryPercent,
+    String? note,
+  }) => _map(
+    'POST',
+    '/api/drone-technician/drone-orders/$orderId/return-confirmation',
+    body: {
+      'batteryPercent': batteryPercent,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    },
+  );
+
   /// Đội bay điều phối yêu cầu; gán [droneUnitId] thì drone đó chuyển IN_FLIGHT.
   Future<Map<String, dynamic>> dispatchDroneDelivery(
     int id, {

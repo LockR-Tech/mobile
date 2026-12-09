@@ -11093,8 +11093,14 @@ abstract class AppLocalizations {
   /// No description provided for @plNoAddressForPoint.
   ///
   /// In vi, this message translates to:
-  /// **'Chưa tra được địa chỉ của điểm này. Hãy tự nhập địa chỉ bên dưới.'**
+  /// **'Chưa tra được địa chỉ của điểm này. Bấm Thử lại hoặc tự nhập địa chỉ bên dưới.'**
   String get plNoAddressForPoint;
+
+  /// No description provided for @plRetryAddress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử lại'**
+  String get plRetryAddress;
 
   /// No description provided for @plMin3Chars.
   ///
@@ -22218,6 +22224,90 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đang bay'**
   String get dtDroneStatusInFlight;
+
+  /// No description provided for @dtDroneStatusReturning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang bay về trạm'**
+  String get dtDroneStatusReturning;
+
+  /// No description provided for @dtReturnHomeStation.
+  ///
+  /// In vi, this message translates to:
+  /// **'trạm nhà'**
+  String get dtReturnHomeStation;
+
+  /// No description provided for @dtReturnInProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đang bay về {station}'**
+  String dtReturnInProgress(Object station);
+
+  /// No description provided for @dtReturnInProgressBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đang bay về {station} · hạn {time}'**
+  String dtReturnInProgressBy(Object station, Object time);
+
+  /// No description provided for @dtReturnOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone chưa về {station} — quá hạn, đã báo sự cố'**
+  String dtReturnOverdue(Object station);
+
+  /// No description provided for @dtReturnDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đã về {station}'**
+  String dtReturnDone(Object station);
+
+  /// No description provided for @dtReturnBattery.
+  ///
+  /// In vi, this message translates to:
+  /// **'pin {battery}%'**
+  String dtReturnBattery(Object battery);
+
+  /// No description provided for @dtReturnConfirmAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đã về trạm'**
+  String get dtReturnConfirmAction;
+
+  /// No description provided for @dtReturnConfirmTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận drone đã về trạm'**
+  String get dtReturnConfirmTitle;
+
+  /// No description provided for @dtReturnConfirmHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mức pin đọc trên drone. Pin từ {min}% trở xuống thì drone chuyển sang sạc, còn lại sẵn sàng nhận đơn mới.'**
+  String dtReturnConfirmHint(int min);
+
+  /// No description provided for @dtReturnConfirmHintOverdue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone về trễ nên đang ở trạng thái Lỗi kèm phiếu sự cố. Xác nhận để ghi nhận drone đã về; hoàn tất phiếu để drone hoạt động lại.'**
+  String get dtReturnConfirmHintOverdue;
+
+  /// No description provided for @dtReturnBatteryLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mức pin hiện tại'**
+  String get dtReturnBatteryLabel;
+
+  /// No description provided for @dtReturnBatteryInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập số từ 0 đến 100'**
+  String get dtReturnBatteryInvalid;
+
+  /// No description provided for @dtReturnConfirmed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã ghi nhận drone về trạm'**
+  String get dtReturnConfirmed;
 
   /// No description provided for @dtDroneStatusMaintenance.
   ///

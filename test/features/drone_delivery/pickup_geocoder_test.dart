@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_booking.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/pickup_geocoder.dart';
 
 http.Response _json(Object body) => http.Response(
@@ -23,6 +24,29 @@ Map<String, Object> _feature(
     'coordinates': [lon, lat],
   },
 };
+
+class _FakeServer implements PickupGeocodeServer {
+  _FakeServer({this.address, this.places = const [], this.fail = false});
+
+  final String? address;
+  final List<PickupLocation> places;
+  final bool fail;
+  final calls = <String>[];
+
+  @override
+  Future<String?> reverse(double latitude, double longitude) async {
+    calls.add('reverse $latitude,$longitude');
+    if (fail) throw Exception('server down');
+    return address;
+  }
+
+  @override
+  Future<List<PickupLocation>> search(String query) async {
+    calls.add('search $query');
+    if (fail) throw Exception('server down');
+    return places;
+  }
+}
 
 void main() {
   test(
@@ -109,6 +133,49 @@ void main() {
     ).addressOf(10.84, 106.80);
 
     expect(address, '123A Lê Văn Việt, Tăng Nhơn Phú, Thành phố Hồ Chí Minh');
+  });
+
+  test('hỏi máy chủ Lock.R trước, không gọi thẳng dịch vụ bản đồ (F1-G20)', () async {
+    var direct = 0;
+    final client = MockClient((_) async {
+      direct++;
+      return http.Response('blocked', 503);
+    });
+    final server = _FakeServer(
+      address: 'Đại học FPT, Thủ Đức',
+      places: const [
+        PickupLocation(latitude: 10.84, longitude: 106.81, address: 'Đại học FPT'),
+      ],
+    );
+    final geocoder = PickupGeocoder(client: client, server: server);
+
+    expect(await geocoder.addressOf(10.84, 106.81), 'Đại học FPT, Thủ Đức');
+    expect((await geocoder.search('dai hoc fpt')).single.address, 'Đại học FPT');
+    expect(server.calls, ['reverse 10.84,106.81', 'search dai hoc fpt']);
+    expect(direct, 0);
+  });
+
+  test('máy chủ lỗi hoặc không tra được thì vẫn gọi thẳng Photon như cũ', () async {
+    final client = MockClient((request) async => _json({
+      'features': [
+        _feature(10.84, 106.80, {
+          'street': 'Lê Văn Việt',
+          'city': 'Thành phố Hồ Chí Minh',
+          'countrycode': 'VN',
+        }),
+      ],
+    }));
+
+    final down = PickupGeocoder(client: client, server: _FakeServer(fail: true));
+    expect(
+      await down.addressOf(10.84, 106.80),
+      'Lê Văn Việt, Thành phố Hồ Chí Minh',
+    );
+    final empty = PickupGeocoder(client: client, server: _FakeServer());
+    expect(
+      await empty.addressOf(10.84, 106.80),
+      'Lê Văn Việt, Thành phố Hồ Chí Minh',
+    );
   });
 
   test('gõ dưới 3 ký tự thì không gọi dịch vụ', () async {

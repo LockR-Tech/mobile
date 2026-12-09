@@ -3267,7 +3267,8 @@
   "plDeniedForever": "Quyền vị trí bị từ chối vĩnh viễn. Hãy bật lại trong cài đặt.",
   "plNoLocation": "Không lấy được vị trí hiện tại.",
   "plNoLocationHint": "Không lấy được vị trí hiện tại. Hãy ra chỗ thoáng hoặc gõ địa chỉ để tìm.",
-  "plNoAddressForPoint": "Chưa tra được địa chỉ của điểm này. Hãy tự nhập địa chỉ bên dưới.",
+  "plNoAddressForPoint": "Chưa tra được địa chỉ của điểm này. Bấm Thử lại hoặc tự nhập địa chỉ bên dưới.",
+  "plRetryAddress": "Thử lại",
   "plMin3Chars": "Nhập ít nhất 3 ký tự để tìm địa chỉ.",
   "plNotFound": "Không tìm thấy địa chỉ này. Thử gõ rõ hơn hoặc chạm lên bản đồ để ghim.",
   "plNoPoint": "Chưa chọn vị trí lấy hàng trên bản đồ.",
@@ -7219,6 +7220,53 @@
   "dtDroneStatusReserved": "Đã giữ cho nhiệm vụ",
   "dtDroneStatusCharging": "Đang sạc",
   "dtDroneStatusInFlight": "Đang bay",
+  "dtDroneStatusReturning": "Đang bay về trạm",
+  "dtReturnHomeStation": "trạm nhà",
+  "dtReturnInProgress": "Drone đang bay về {station}",
+  "@dtReturnInProgress": {
+    "placeholders": {
+      "station": {}
+    }
+  },
+  "dtReturnInProgressBy": "Drone đang bay về {station} · hạn {time}",
+  "@dtReturnInProgressBy": {
+    "placeholders": {
+      "station": {},
+      "time": {}
+    }
+  },
+  "dtReturnOverdue": "Drone chưa về {station} — quá hạn, đã báo sự cố",
+  "@dtReturnOverdue": {
+    "placeholders": {
+      "station": {}
+    }
+  },
+  "dtReturnDone": "Drone đã về {station}",
+  "@dtReturnDone": {
+    "placeholders": {
+      "station": {}
+    }
+  },
+  "dtReturnBattery": "pin {battery}%",
+  "@dtReturnBattery": {
+    "placeholders": {
+      "battery": {}
+    }
+  },
+  "dtReturnConfirmAction": "Drone đã về trạm",
+  "dtReturnConfirmTitle": "Xác nhận drone đã về trạm",
+  "dtReturnConfirmHint": "Nhập mức pin đọc trên drone. Pin từ {min}% trở xuống thì drone chuyển sang sạc, còn lại sẵn sàng nhận đơn mới.",
+  "@dtReturnConfirmHint": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "dtReturnConfirmHintOverdue": "Drone về trễ nên đang ở trạng thái Lỗi kèm phiếu sự cố. Xác nhận để ghi nhận drone đã về; hoàn tất phiếu để drone hoạt động lại.",
+  "dtReturnBatteryLabel": "Mức pin hiện tại",
+  "dtReturnBatteryInvalid": "Nhập số từ 0 đến 100",
+  "dtReturnConfirmed": "Đã ghi nhận drone về trạm",
   "dtDroneStatusMaintenance": "Đang bảo trì",
   "dtDroneStatusFault": "Lỗi",
   "dtErrDroneHasOpenReport": "Drone còn phiếu sự cố chưa hoàn tất. Hoàn tất phiếu trước khi đưa drone về Sẵn sàng hoặc Đang sạc.",
