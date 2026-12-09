@@ -142,7 +142,9 @@ BoxStickerPurpose? _ownPurpose(Map<String, dynamic> o) {
       return drone ? null : BoxStickerPurpose.drop;
     case 'STORING':
       if (rental) return BoxStickerPurpose.rentalAccess;
-      // Hàng đã bàn giao cho người nhận: người gửi không mở lại được, trừ khi tự gửi cho mình.
+      // Đơn gửi hàng đã bỏ hàng: mã lấy hàng chỉ của người nhận — người gửi không mở lại được,
+      // kể cả đơn tự gửi cũ (F2-G14). Đơn drone giao cho chính mình vẫn lấy được.
+      if (type == 'SEND') return null;
       final owner = _int(o['userId']);
       final delegated =
           o['delegatedAt'] != null || _text(o['delegatePhone']) != null;

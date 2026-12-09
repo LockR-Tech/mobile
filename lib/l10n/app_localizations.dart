@@ -4667,7 +4667,7 @@ abstract class AppLocalizations {
   /// No description provided for @ordChangePinReceiver.
   ///
   /// In vi, this message translates to:
-  /// **'Mã PIN hiện tại sẽ hết hiệu lực. Người nhận cần mã mới để lấy hàng — hãy gửi lại mã mới cho họ.'**
+  /// **'Mã PIN hiện tại sẽ hết hiệu lực. Mã mới chỉ gửi tới email người nhận — bạn không xem được mã này.'**
   String get ordChangePinReceiver;
 
   /// No description provided for @ordChangePinNow.
@@ -4687,6 +4687,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã đổi mã PIN — xem mã mới trong chi tiết đơn.'**
   String get ordPinChangedSeeDetail;
+
+  /// No description provided for @ordPinChangedSentToReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi mã — mã mới đã gửi tới email người nhận.'**
+  String get ordPinChangedSentToReceiver;
 
   /// No description provided for @ordPinChangedNew.
   ///
@@ -7111,6 +7117,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Email người nhận không hợp lệ.'**
   String get apiErrDroneReceiverEmailInvalid;
+
+  /// No description provided for @apiErrSendToSelf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Email / số điện thoại người nhận là tài khoản của chính bạn. Gửi hàng là gửi cho người khác — muốn giữ đồ cho mình, hãy dùng Thuê ô.'**
+  String get apiErrSendToSelf;
 
   /// No description provided for @apiErrDroneParcelCategoryRequired.
   ///
@@ -17183,7 +17195,7 @@ abstract class AppLocalizations {
   /// No description provided for @techHomeFromRoutineInspection.
   ///
   /// In vi, this message translates to:
-  /// **'Từ kiểm tra định kỳ #{id}'**
+  /// **'Từ kiểm tra định kỳ · SCH-{id}'**
   String techHomeFromRoutineInspection(Object id);
 
   /// No description provided for @techHomeNewBadge.

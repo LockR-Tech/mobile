@@ -258,7 +258,12 @@ void main() {
     await tester.tap(find.text('Đổi mã'));
     await tester.pumpAndSettle();
     expect(service.resetPinCalls, 1);
-    expect(find.text('Đã đổi mã PIN mới: 111222'), findsOneWidget);
+    // F2-G14: đơn gửi hàng đang trong tủ — mã mới chỉ gửi cho người nhận, không hiện cho người gửi.
+    expect(
+      find.text('Đã đổi mã — mã mới đã gửi tới email người nhận.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('111222'), findsNothing);
     await drainToasts(tester);
   });
 

@@ -136,4 +136,47 @@ void main() {
 
     expect(find.byType(PickupCodeShareActions), findsNothing);
   });
+
+  // F2-G14: bỏ hàng xong, mã lấy hàng chỉ dành cho người nhận — người gửi không xem mã, không mở ô,
+  // không bấm "đã lấy đồ", kể cả đơn tự gửi cũ (server bản cũ vẫn trả mã).
+  for (final receiverId in [55, 99]) {
+    testWidgets(
+      'đơn gửi hàng đã bỏ hàng (người nhận $receiverId): người gửi không thấy mã, không mở ô',
+      (tester) async {
+        await _openDetail(
+          tester,
+          _OneOrderService(
+            _droneOrder({
+              'type': 'SEND',
+              'deliveryStage': null,
+              'receiverId': receiverId,
+              'sendBoxId': 301,
+            }),
+          ),
+        );
+
+        expect(find.byType(AccessCredentials), findsNothing);
+        expect(find.textContaining('để lấy đồ'), findsNothing);
+        expect(find.text('Tôi đã lấy đồ — hoàn tất'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('đơn gửi hàng chưa bỏ hàng: người gửi vẫn thấy mã gửi hàng', (
+    tester,
+  ) async {
+    await _openDetail(
+      tester,
+      _OneOrderService(
+        _droneOrder({
+          'type': 'SEND',
+          'status': 'INITIALIZED',
+          'deliveryStage': null,
+          'sendBoxId': 301,
+        }),
+      ),
+    );
+
+    expect(find.byType(AccessCredentials), findsOneWidget);
+  });
 }

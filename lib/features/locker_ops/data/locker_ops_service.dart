@@ -1820,6 +1820,7 @@ class LockerOpsService {
     'DRONE_SENDER_EMAIL_INVALID': L10n.current.apiErrDroneSenderEmailInvalid,
     'DRONE_RECEIVER_NAME_REQUIRED': L10n.current.apiErrDroneReceiverNameRequired,
     'DRONE_RECEIVER_EMAIL_INVALID': L10n.current.apiErrDroneReceiverEmailInvalid,
+    'SEND_TO_SELF': L10n.current.apiErrSendToSelf,
     'DRONE_PARCEL_CATEGORY_REQUIRED': L10n.current.apiErrDroneParcelCategoryRequired,
     'DRONE_PICKUP_NOT_OFFERED': L10n.current.apiErrDronePickupNotOffered,
     'DRONE_PICKUP_OFFER_EXPIRED': L10n.current.apiErrDronePickupOfferExpired,

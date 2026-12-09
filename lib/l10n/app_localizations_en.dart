@@ -2636,7 +2636,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordChangePinReceiver =>
-      'The current PIN will stop working. The recipient needs the new code to pick up — please send it to them again.';
+      'The current PIN will stop working. The new code is emailed only to the recipient — you won\'t see it.';
 
   @override
   String get ordChangePinNow =>
@@ -2648,6 +2648,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ordPinChangedSeeDetail =>
       'PIN changed — see the new code in the order details.';
+
+  @override
+  String get ordPinChangedSentToReceiver =>
+      'Code changed — the new code was emailed to the recipient.';
 
   @override
   String ordPinChangedNew(Object pin) {
@@ -4122,6 +4126,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get apiErrDroneReceiverEmailInvalid =>
       'The recipient\'s email is invalid.';
+
+  @override
+  String get apiErrSendToSelf =>
+      'The recipient\'s email / phone is your own account. Sending is for someone else — to keep items for yourself, rent a box instead.';
 
   @override
   String get apiErrDroneParcelCategoryRequired =>

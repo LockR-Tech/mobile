@@ -197,11 +197,11 @@ void main() {
       );
     });
 
-    test('người gửi không mở lại sau khi đã bàn giao, tự gửi cho mình thì được', () {
+    test('người gửi không mở lại sau khi đã bỏ hàng, kể cả đơn tự gửi cũ', () {
       expect(_match(my: [_own(type: 'SEND')]).order, isNull);
       expect(
-        _match(my: [_own(type: 'SEND', extra: {'receiverId': 1})]).order?.purpose,
-        BoxStickerPurpose.pickup,
+        _match(my: [_own(type: 'SEND', extra: {'receiverId': 1})]).order,
+        isNull,
       );
     });
 

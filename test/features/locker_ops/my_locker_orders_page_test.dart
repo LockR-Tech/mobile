@@ -1544,7 +1544,9 @@ class _FakeMultiLockerTransferOpsService extends LockerOpsService {
   Future<List<Map<String, dynamic>>> myOrders() async => [
     {
       'id': 71,
-      'type': 'SEND',
+      // F2-G14: người gửi không còn lấy hàng đơn SEND; đơn drone giao cho chính mình vẫn
+      // lấy ở tủ đích — dùng nó để giữ ca kiểm tra ô nhận / tủ đích.
+      'type': 'DRONE_DELIVERY',
       'status': 'STORING',
       'paymentStatus': 'PAID',
       'userId': 99,
