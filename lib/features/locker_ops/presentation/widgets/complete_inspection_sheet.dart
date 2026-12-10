@@ -7,6 +7,7 @@ import 'package:smart_laundry_locker/features/onboarding/presentation/tour_ancho
 import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 
 /// Kết quả 1 mục checklist kiểm tra định kỳ (giá trị `result` gửi server).
+/// KTV chỉ chọn Đạt / Không đạt; `na` giữ lại để đọc biên bản cũ.
 enum InspectionResult {
   pass('PASS', Color(0xFF16A34A)),
   fail('FAIL', Color(0xFFDC2626)),
@@ -587,7 +588,7 @@ class _CompleteInspectionSheetState extends State<CompleteInspectionSheet> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final r in InspectionResult.values)
+              for (final r in const [InspectionResult.pass, InspectionResult.fail])
                 _resultChip(
                   key: ValueKey('inspection-item-$index-${r.code}'),
                   result: r,

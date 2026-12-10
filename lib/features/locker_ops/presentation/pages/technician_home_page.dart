@@ -18,6 +18,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/lock
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_rules.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_session.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/complete_inspection_sheet.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_deleted_notice.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_picker.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_cabinet_tools_sheet.dart';
@@ -5014,7 +5015,10 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         !awaitingAdminReview &&
         !hasOpenPending &&
         (assignedId == null || assignedToMe);
-    final (lifecycleLabel, lifecycleBg, lifecycleFg, lifecycleBorder) = isReassigned
+    final deleted = scheduleIsDeleted(s);
+    final (lifecycleLabel, lifecycleBg, lifecycleFg, lifecycleBorder) = deleted
+        ? (L10n.current.schedDeletedBadge, scheduleDeletedBg, scheduleDeletedFg, scheduleDeletedBorder)
+        : isReassigned
         ? (L10n.current.schedReassignedLabel, const Color(0xFFFFFBEB), const Color(0xFFB45309), const Color(0xFFFCD34D))
         : isSubstitute
             ? (
@@ -5167,7 +5171,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    if (!isReassigned && !substituteDone && nextDue != null)
+                    if (!deleted && !isReassigned && !substituteDone && nextDue != null)
                       _MiniPill(
                         icon: Icons.event_outlined,
                         text: context.l10n.techHomeDueAt(nextDue),
@@ -5208,6 +5212,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       ),
                   ],
                 ),
+
+                // Lịch đã bị Admin xoá: thời điểm + lý do (KTV chỉ xem lại lịch sử)
+                ScheduleDeletedNotice(schedule: s),
 
                 // Hàng 4: Thông báo đã chuyển KTV khác HOẶC cảnh báo phiếu sự cố
                 if (isReassigned) ...[

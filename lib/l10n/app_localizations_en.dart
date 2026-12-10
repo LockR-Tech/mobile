@@ -16648,6 +16648,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get schedLifecycleEnded => 'Ended';
 
   @override
+  String get schedDeletedBadge => 'Deleted';
+
+  @override
+  String schedDeletedNotice(Object time) {
+    return 'The admin deleted this schedule at $time; no more inspection reminders.';
+  }
+
+  @override
+  String get schedDeletedNoticeNoTime =>
+      'The admin deleted this schedule; no more inspection reminders.';
+
+  @override
+  String schedDeletedReason(Object reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
   String get schedLifecycleUpcoming => 'Not started';
 
   @override

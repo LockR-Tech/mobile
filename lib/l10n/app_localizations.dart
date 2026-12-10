@@ -27613,6 +27613,30 @@ abstract class AppLocalizations {
   /// **'Đã kết thúc'**
   String get schedLifecycleEnded;
 
+  /// No description provided for @schedDeletedBadge.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá lịch'**
+  String get schedDeletedBadge;
+
+  /// No description provided for @schedDeletedNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch đã bị QTV xoá lúc {time}, không còn nhắc kiểm tra.'**
+  String schedDeletedNotice(Object time);
+
+  /// No description provided for @schedDeletedNoticeNoTime.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch đã bị QTV xoá, không còn nhắc kiểm tra.'**
+  String get schedDeletedNoticeNoTime;
+
+  /// No description provided for @schedDeletedReason.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lý do: {reason}'**
+  String schedDeletedReason(Object reason);
+
   /// No description provided for @schedLifecycleUpcoming.
   ///
   /// In vi, this message translates to:

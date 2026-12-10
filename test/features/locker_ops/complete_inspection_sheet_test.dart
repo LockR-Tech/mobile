@@ -143,7 +143,9 @@ void main() {
       expect(find.text('3. Kết nối IoT'), findsOneWidget);
       expect(find.textContaining('Mục cũ'), findsNothing);
       expect(find.text('Đạt'), findsNWidgets(3));
-      expect(find.text('Không áp dụng'), findsNWidgets(3));
+      // Đã bỏ lựa chọn "Không áp dụng" — chỉ còn Đạt / Không đạt.
+      expect(find.text('Không áp dụng'), findsNothing);
+      expect(item(0, 'NA'), findsNothing);
       expect(submitEnabled(tester), isFalse);
 
       await tapVisible(tester, item(0, 'PASS'));
@@ -151,7 +153,7 @@ void main() {
       expect(submitEnabled(tester), isFalse);
       expect(find.textContaining('Còn 1/3 hạng mục'), findsOneWidget);
 
-      await tapVisible(tester, item(2, 'NA'));
+      await tapVisible(tester, item(2, 'PASS'));
       expect(submitEnabled(tester), isTrue);
       expect(find.textContaining('Kết quả: ĐẠT'), findsNothing);
       // Không có mục Không đạt ⇒ không hỏi ô hỏng, không tải layout.
@@ -165,7 +167,7 @@ void main() {
         'items': [
           {'label': 'Khóa điện tử', 'result': 'PASS'},
           {'label': 'Nguồn UPS', 'result': 'PASS'},
-          {'label': 'Kết nối IoT', 'result': 'NA'},
+          {'label': 'Kết nối IoT', 'result': 'PASS'},
         ],
       });
       expect(popped?['lastResult'], 'PASSED');

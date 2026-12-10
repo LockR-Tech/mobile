@@ -16278,6 +16278,23 @@ class AppLocalizationsVi extends AppLocalizations {
   String get schedLifecycleEnded => 'Đã kết thúc';
 
   @override
+  String get schedDeletedBadge => 'Đã xoá lịch';
+
+  @override
+  String schedDeletedNotice(Object time) {
+    return 'Lịch đã bị QTV xoá lúc $time, không còn nhắc kiểm tra.';
+  }
+
+  @override
+  String get schedDeletedNoticeNoTime =>
+      'Lịch đã bị QTV xoá, không còn nhắc kiểm tra.';
+
+  @override
+  String schedDeletedReason(Object reason) {
+    return 'Lý do: $reason';
+  }
+
+  @override
   String get schedLifecycleUpcoming => 'Chưa bắt đầu';
 
   @override

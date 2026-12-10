@@ -9,6 +9,7 @@ import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/complete_inspection_sheet.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_deleted_notice.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_substitution.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
@@ -541,7 +542,13 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      if (isReassignedAway)
+                      if (scheduleIsDeleted(s))
+                        _buildMiniPill(
+                          icon: Icons.delete_outline_rounded,
+                          text: L10n.current.schedDeletedBadge,
+                          color: scheduleDeletedFg,
+                        )
+                      else if (isReassignedAway)
                         _buildMiniPill(
                           icon: Icons.swap_horiz_rounded,
                           text: L10n.current.schedReassignedLabel,
@@ -582,6 +589,7 @@ class _ScheduleDetailModalSheetState extends State<ScheduleDetailModalSheet> {
                       ],
                     ],
                   )),
+                  ScheduleDeletedNotice(schedule: s),
                   const SizedBox(height: 14),
 
                   // 1. THÔNG TIN CHUNG KẾ HOẠCH (GỘP 1 KHỐI DUY NHẤT, KHÔNG LẶP LẠI)

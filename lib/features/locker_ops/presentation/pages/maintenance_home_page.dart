@@ -14,6 +14,7 @@ import 'package:smart_laundry_locker/core/services/session_service.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/assistant/presentation/widgets/assistant_entry.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/schedule_deleted_notice.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_delivery_stage.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_delivery_status.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_booking.dart';
@@ -3714,7 +3715,10 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         !awaitingAdminReview &&
         !hasOpenPending &&
         (assignedId == null || assignedToMe);
-    final (lifecycleLabel, lifecycleColor) = isReassigned
+    final deleted = scheduleIsDeleted(s);
+    final (lifecycleLabel, lifecycleColor) = deleted
+        ? (L10n.current.schedDeletedBadge, scheduleDeletedFg)
+        : isReassigned
         ? (L10n.current.schedReassignedLabel, const Color(0xFFD97706))
         : isSubstitute
             ? (substituteDone ? L10n.current.schedSubstituteDone : L10n.current.schedSubstituteOnce,
@@ -3819,7 +3823,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                       ? context.l10n.techHomeScheduleOneTime
                       : context.l10n.dtEveryDays('${s['intervalDays']}'),
                 ),
-                if (!isReassigned && !substituteDone && nextDue != null)
+                if (!deleted && !isReassigned && !substituteDone && nextDue != null)
                   _MiniPill(
                     icon: Icons.event,
                     text: context.l10n.dtDueAt(nextDue),
@@ -3858,6 +3862,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                   ),
               ],
             ),
+            // Lịch đã bị Admin xoá: thời điểm + lý do (KTV chỉ xem lại lịch sử)
+            ScheduleDeletedNotice(schedule: s, margin: const EdgeInsets.only(top: 8)),
             if (isReassigned) ...[
               const SizedBox(height: 8),
               OpsBanner(
