@@ -4764,8 +4764,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     }
   }
 
-  /// F1-G24 — ai đã xác nhận drone về: đơn DEMO không có Pi do hệ thống mô phỏng tự xác nhận, phải ghi rõ để
-  /// KTV không tưởng là có người đã bấm "Drone đã về trạm".
+  /// F1-G24 — ai đã xác nhận drone về. Đơn DEMO nay cũng chờ người bấm; SIMULATOR chỉ còn ở đơn cũ (bộ giả lập
+  /// từng tự xác nhận) và phải ghi rõ để KTV không tưởng là có người đã bấm "Drone đã về trạm".
   String? _returnConfirmedBy(Map<String, dynamic> ret) {
     final role = switch ('${ret['confirmSource'] ?? ''}') {
       'SIMULATOR' => context.l10n.dtReturnBySimulator,
