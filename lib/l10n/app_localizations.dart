@@ -6176,6 +6176,96 @@ abstract class AppLocalizations {
   /// **'Người nhận lấy'**
   String get sendStepRecipientPicks;
 
+  /// No description provided for @sendClosedCompletedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận đã lấy hàng'**
+  String get sendClosedCompletedTitle;
+
+  /// No description provided for @sendClosedCompletedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn gửi đã hoàn tất — ô đã trả lại cho tủ, mã mở ô không còn dùng được.'**
+  String get sendClosedCompletedBody;
+
+  /// No description provided for @sendClosedCanceledTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn gửi đã huỷ'**
+  String get sendClosedCanceledTitle;
+
+  /// No description provided for @sendClosedCanceledBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn không còn dùng được: không mở ô, không xác nhận bỏ hàng. Muốn gửi lại thì tạo đơn mới.'**
+  String get sendClosedCanceledBody;
+
+  /// No description provided for @sendClosedExpiredTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn lấy hàng'**
+  String get sendClosedExpiredTitle;
+
+  /// No description provided for @sendClosedExpiredBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận chưa lấy kịp nên hàng được mang về quầy. Xem cách nhận lại trong Đơn của tôi.'**
+  String get sendClosedExpiredBody;
+
+  /// No description provided for @sendConfirmAfterOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nút xác nhận sáng lên khi ô đã được mở bằng mã gửi (nút trên hoặc nhập PIN tại tủ).'**
+  String get sendConfirmAfterOpen;
+
+  /// No description provided for @orderClosedOtherTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã kết thúc'**
+  String get orderClosedOtherTitle;
+
+  /// No description provided for @orderClosedOtherBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạng thái hiện tại: {status}. Xem chi tiết trong Đơn của tôi.'**
+  String orderClosedOtherBody(Object status);
+
+  /// No description provided for @rentClosedCompletedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lượt thuê đã kết thúc'**
+  String get rentClosedCompletedTitle;
+
+  /// No description provided for @rentClosedCompletedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô đã trả lại cho tủ, mã mở ô không còn dùng được.'**
+  String get rentClosedCompletedBody;
+
+  /// No description provided for @rentClosedCanceledTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn thuê đã huỷ'**
+  String get rentClosedCanceledTitle;
+
+  /// No description provided for @rentClosedCanceledBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.'**
+  String get rentClosedCanceledBody;
+
+  /// No description provided for @rentClosedExpiredTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn thuê'**
+  String get rentClosedExpiredTitle;
+
+  /// No description provided for @rentClosedExpiredBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồ được mang về quầy. Xem cách nhận lại trong Đơn của tôi.'**
+  String get rentClosedExpiredBody;
+
   /// No description provided for @rentPaymentWaiting.
   ///
   /// In vi, this message translates to:

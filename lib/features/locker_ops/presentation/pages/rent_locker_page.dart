@@ -9,6 +9,7 @@ import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/live_order.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_picker.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/loyalty_redeem_toggle.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
@@ -68,7 +69,7 @@ class RentLockerPage extends StatefulWidget {
 }
 
 class _RentLockerPageState extends State<RentLockerPage>
-    with BusinessConfigStateMixin, WidgetsBindingObserver {
+    with BusinessConfigStateMixin, WidgetsBindingObserver, LiveOrderRefresh {
   final _noteCtrl = TextEditingController();
 
   List<Map<String, dynamic>> _lockers = [];
@@ -117,6 +118,8 @@ class _RentLockerPageState extends State<RentLockerPage>
       _loadLockers();
     }
     _watchRealtime();
+    // Đơn đã tạo: cập nhật ngay khi server báo đơn đổi (cất đồ / kết thúc thuê ở kiosk, gia hạn, huỷ…).
+    startLiveOrder();
   }
 
   /// Người khác thuê/trả ô, KTV khoá/mở ô ⇒ số ô trống của tủ đang chọn đổi;
@@ -207,6 +210,7 @@ class _RentLockerPageState extends State<RentLockerPage>
 
   @override
   void dispose() {
+    stopLiveOrder();
     _availabilitySub?.cancel();
     _eventSub?.cancel();
     _disposePayment();
@@ -230,7 +234,7 @@ class _RentLockerPageState extends State<RentLockerPage>
     final id = order?['id'] as int?;
     final needsPayment = order != null &&
         id != null &&
-        (order['status'] as String?) != 'STORING' &&
+        lockerOrderPhase(order) == LockerOrderPhase.awaitingDrop &&
         _isUnpaid(order);
     if (!needsPayment) {
       _disposePayment();
@@ -365,6 +369,7 @@ class _RentLockerPageState extends State<RentLockerPage>
       // Chưa trả ⇒ hiện mã VietQR SePay ngay (một checkout cho đơn này).
       // Voucher + điểm trừ hết ⇒ server đã ghi PAID, đi thẳng bước mở ô.
       _syncPayment();
+      scheduleLiveOrderPoll();
       final notice = loyaltyRedeemSkippedNotice(_pointsToUse, order);
       if (notice != null) _snack(notice);
     } catch (e) {
@@ -374,12 +379,18 @@ class _RentLockerPageState extends State<RentLockerPage>
     }
   }
 
-  Future<void> _refreshOrder() async {
+  @override
+  Map<String, dynamic>? get liveOrder => _order;
+
+  Future<void> _refreshOrder() => refreshLiveOrder();
+
+  @override
+  Future<void> loadLiveOrder() async {
     final id = _order?['id'] as int?;
     if (id == null) return;
     try {
       final fresh = await _service.order(id);
-      if (!mounted || fresh.isEmpty) return;
+      if (!mounted || fresh.isEmpty || _order?['id'] != id) return;
       setState(() {
         // Vừa thấy PAID qua /status mà bản đơn chưa kịp cập nhật ⇒ giữ PAID.
         final wasPaid = (_order?['paymentStatus'] as String?) == 'PAID';
@@ -392,7 +403,7 @@ class _RentLockerPageState extends State<RentLockerPage>
       });
       _syncPayment();
     } catch (_) {
-      // Giữ bản đang hiển thị; lần sau quay lại app sẽ thử tải lại.
+      // Giữ bản đang hiển thị; lượt tải ngầm sau (hoặc khi quay lại app) sẽ thử lại.
     }
   }
 
@@ -514,6 +525,7 @@ class _RentLockerPageState extends State<RentLockerPage>
         };
       });
       _syncPayment();
+      scheduleLiveOrderPoll();
 
       if (unlockedSuccessfully) {
         _snack(context.l10n.rentOpenedStart);
@@ -540,12 +552,12 @@ class _RentLockerPageState extends State<RentLockerPage>
 
     final paymentStatus =
         (order['paymentStatus'] as String? ?? 'UNPAID').toUpperCase();
-    final status = (order['status'] as String? ?? '').toUpperCase();
     final total = order['totalPrice'];
     final hasFee = total is num ? total > 0 : _netPrice > 0;
-    final isPaid = paymentStatus == 'PAID' || status == 'STORING' || !hasFee;
+    final isPaid = paymentStatus == 'PAID' || !hasFee;
 
-    if (isPaid) {
+    // Đã bắt đầu thuê / đơn đã kết thúc (huỷ, hết thuê…) ⇒ không còn gì để huỷ khi thoát.
+    if (isPaid || lockerOrderPhase(order) != LockerOrderPhase.awaitingDrop) {
       Navigator.of(context).pop();
       return;
     }
@@ -690,9 +702,9 @@ class _RentLockerPageState extends State<RentLockerPage>
 
     final payment = _payment;
     final order = _order!;
-    final started = order['status'] == 'STORING';
+    final awaitingDrop = lockerOrderPhase(order) == LockerOrderPhase.awaitingDrop;
     final unpaid = _isUnpaid(order);
-    final payFirst = !started && unpaid && businessConfig.requirePaymentBeforeDrop;
+    final payFirst = awaitingDrop && unpaid && businessConfig.requirePaymentBeforeDrop;
 
     if (payFirst && payment != null) {
       return SepayPaymentActions(
@@ -1180,11 +1192,14 @@ class _RentLockerPageState extends State<RentLockerPage>
   Widget _buildResult() {
     final order = _order!;
     final status = order['status'] as String?;
-    final started = status == 'STORING';
+    final phase = lockerOrderPhase(order);
+    final started = phase == LockerOrderPhase.inLocker;
+    final closed = phase == LockerOrderPhase.closed;
     final unpaid = _isUnpaid(order);
     final config = businessConfig;
     final payment = _payment;
-    final payFirst = !started && unpaid && config.requirePaymentBeforeDrop;
+    final payFirst =
+        phase == LockerOrderPhase.awaitingDrop && unpaid && config.requirePaymentBeforeDrop;
 
     // Phải trả trước khi lấy mã mở ô ⇒ hiển thị trực tiếp khung VietQR gọn gàng
     if (payFirst && payment != null) {
@@ -1262,12 +1277,30 @@ class _RentLockerPageState extends State<RentLockerPage>
                 ),
                 const SizedBox(height: 16),
               ],
-              AccessCredentials(
-                pin: order['pinCode'] as String?,
-                qrToken: order['qrToken'] as String?,
-                caption: context.l10n.rentPinMultiUse,
-              ),
-              if (order['pickupDeadline'] != null) ...[
+              // Lượt thuê đã kết thúc / huỷ / quá hạn: mã không còn mở được ô ⇒ không hiện mã, không hiện hạn.
+              if (closed)
+                _ResultHeadline(
+                  icon: status == 'COMPLETED' ? LucideIcons.circleCheck : LucideIcons.archive,
+                  title: switch (status) {
+                    'COMPLETED' => context.l10n.rentClosedCompletedTitle,
+                    'CANCELED' => context.l10n.rentClosedCanceledTitle,
+                    'EXPIRED' => context.l10n.rentClosedExpiredTitle,
+                    _ => context.l10n.orderClosedOtherTitle,
+                  },
+                  subtitle: switch (status) {
+                    'COMPLETED' => context.l10n.rentClosedCompletedBody,
+                    'CANCELED' => context.l10n.rentClosedCanceledBody,
+                    'EXPIRED' => context.l10n.rentClosedExpiredBody,
+                    _ => context.l10n.orderClosedOtherBody(statusLabel(status)),
+                  },
+                )
+              else
+                AccessCredentials(
+                  pin: order['pinCode'] as String?,
+                  qrToken: order['qrToken'] as String?,
+                  caption: context.l10n.rentPinMultiUse,
+                ),
+              if (!closed && order['pickupDeadline'] != null) ...[
                 const SizedBox(height: 16),
                 OpsBanner(
                   tone: OpsBannerTone.info,
@@ -1284,7 +1317,7 @@ class _RentLockerPageState extends State<RentLockerPage>
           ),
         ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.05),
         const SizedBox(height: 16),
-        if (!started) ...[
+        if (phase == LockerOrderPhase.awaitingDrop) ...[
           if (unpaid && payment != null) ...[
             SepayQrSection(controller: payment),
             const SizedBox(height: 12),
@@ -1309,7 +1342,7 @@ class _RentLockerPageState extends State<RentLockerPage>
             ),
           ),
         ] else ...[
-          if (unpaid) ...[
+          if (started && unpaid) ...[
             OpsBanner(
               tone: OpsBannerTone.warning,
               icon: LucideIcons.badgeAlert,

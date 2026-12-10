@@ -953,8 +953,8 @@
       "summary": "Opens when you tap \"Ô của bạn\": box code, open, end rental, report a fault."
     },
     "kiosk-order-time": {
-      "title": "Choose the rental time",
-      "summary": "Pick hours or days; each option shows its price."
+      "title": "Choose the order type and rental time",
+      "summary": "Rent a box for yourself or send a parcel to someone; for a rental, pick hours or days — each option shows its price."
     },
     "kiosk-order-day": {
       "title": "Renting by day",
@@ -1183,6 +1183,22 @@
     "drone-tech-process-flow": {
       "title": "Reading a flowchart",
       "summary": "One handling flowchart: who does each step, where it branches, and tapping a step to open its screen or guide."
+    },
+    "kiosk-send-receiver": {
+      "title": "Send a parcel to someone",
+      "summary": "Enter the recipient, choose the storage time and create the parcel order right at the locker."
+    },
+    "kiosk-send-self": {
+      "title": "You cannot send to yourself",
+      "summary": "If the recipient is your own account the kiosk will not create a parcel order — rent a box instead."
+    },
+    "kiosk-send-drop": {
+      "title": "Drop the parcel in the box",
+      "summary": "After payment the box opens: put the parcel in, close the door and confirm the drop."
+    },
+    "kiosk-send-success": {
+      "title": "Parcel sent",
+      "summary": "The kiosk says Lock.R is emailing the pickup code to the recipient; the sender sees no code."
     }
   },
   "steps": {
@@ -1788,7 +1804,7 @@
     },
     "admin-drone-detail-hardware-devices": {
       "title": "Three units",
-      "body": "Raspberry Pi (MAC, IP, last update), Pixhawk (flight mode, motors, GPS, satellites) and power (battery, voltage, current)."
+      "body": "Raspberry Pi (MAC, IP, last update), Pixhawk (flight mode, motors, GPS, satellites, last known position even while parked, speed) and power (battery, voltage, current). When Pixhawk reports no battery %, the Pi estimates it from voltage — shown with \"≈\" and \"Estimated from voltage\"."
     },
     "admin-drone-detail-hardware-camera": {
       "title": "Live camera",
@@ -1876,11 +1892,11 @@
     },
     "admin-drone-order-detail-map": {
       "title": "Tracking map",
-      "body": "Sending and receiving lockers, the drone icon at its live position (the system estimate when there is no signal) and the path flown. After drop-off the drone flies back to the station (the sending locker) along the orange line; if it is overdue the stage box reads \"Overdue — not back at station\"; once its return is confirmed it is shown parked there."
+      "body": "Sending and receiving lockers, the drone icon at its live position (the system estimate when there is no signal) and the path flown. After drop-off the drone flies back to the station (the sending locker) along the orange line; if it is overdue the stage box reads \"Overdue — not back at station\"; once its return is confirmed it is shown parked there. The ⤢ button at the top right opens the map full screen (Esc to shrink it)."
     },
     "admin-drone-order-detail-track": {
       "title": "Flight position log",
-      "body": "Saved GPS points (newest first): coordinates, altitude, speed, battery; downloadable as CSV."
+      "body": "Saved GPS points (newest first): coordinates, battery; downloadable as CSV. DEMO orders record the battery at take-off. Once the drone is confirmed back, a \"Drone back at station\" row is added (station coordinates, battery at confirmation); the Source column names the drone technician, station locker technician or admin who confirmed it, or says the system confirmed it."
     },
     "admin-drone-order-detail-camera": {
       "title": "Live camera",
@@ -1888,7 +1904,7 @@
     },
     "admin-drone-order-detail-return-flight": {
       "title": "Drone return flight",
-      "body": "Once the parcel is in the box the drone flies back to its home station: this block shows the drop time, station and return deadline. The drone technician who launched it or the locker technician in charge of the station confirms in the app, or the system confirms when the drone lands on the station pad; DEMO orders also need someone to press, like real ones. The returned line says who confirmed. If neither can be reached, enter the battery %, a note and press \"Confirm drone is back at station\". Past the deadline the drone goes to \"Fault\" with an incident ticket."
+      "body": "Once the parcel is in the box the drone flies back to its home station: this block shows the drop time, station and return deadline. The drone technician who launched it or the locker technician in charge of the station confirms in the app, or the system confirms when the drone lands on the station pad. If neither can be reached, enter the battery %, a note and press \"Confirm drone is back at station\". Past the deadline the drone goes to \"Fault\" with an incident ticket."
     },
     "admin-drone-order-detail-close": {
       "title": "Confirm failed delivery",
@@ -5156,11 +5172,11 @@
     },
     "customer-send-drop-confirm": {
       "title": "I’ve dropped off the parcel",
-      "body": "Put the parcel in, close the door, and confirm: the drop-off code expires, Lock.R sends a fresh OTP via email/app to the recipient, and locks box opening for you."
+      "body": "The button lights up only after the box has been opened with the drop-off code (the “Open box to drop off” button or the PIN at the kiosk). Put the parcel in, close the door, and confirm: the drop-off code expires, Lock.R sends a fresh OTP via email/app to the recipient, and locks box opening for you. Confirm at the kiosk instead and this screen moves to step 2 by itself, no reload needed."
     },
     "customer-send-done-card": {
       "title": "Dropped off & handed over",
-      "body": "“Step 2 — Dropped off & handed over”: the fresh pickup OTP has been sent to the recipient’s email and app; the sender only views details with OTP hidden."
+      "body": "“Step 2 — Dropped off & handed over”: the fresh pickup OTP has been sent to the recipient’s email and app; the sender only views details with OTP hidden. When the recipient picks up, or the order is cancelled or expires, the screen switches to the closed state by itself."
     },
     "customer-send-done-deadline": {
       "title": "Pickup deadline",
@@ -5208,7 +5224,7 @@
     },
     "customer-rent-result-card": {
       "title": "Rental PIN",
-      "body": "Order code, status, payment and the reusable PIN/QR; once running it shows the end time and overtime policy."
+      "body": "Order code, status, payment and the reusable PIN/QR; once running it shows the end time and overtime policy. The screen updates by itself when you start or end the rental at the kiosk; the PIN is hidden once the rental is over."
     },
     "customer-rent-result-open": {
       "title": "Open box to drop off",
@@ -5448,7 +5464,7 @@
     },
     "customer-order-detail-refresh": {
       "title": "Reload",
-      "body": "Reload the latest order, or pull the page down."
+      "body": "The order updates by itself when its status changes (drop-off, box opened, pickup at the kiosk). Tap to reload now, or pull the page down."
     },
     "customer-order-detail-status": {
       "title": "Order status",
@@ -5492,7 +5508,7 @@
     },
     "customer-order-actions-confirm": {
       "title": "Confirm",
-      "body": "“I’ve dropped off the items” after drop-off; “I’ve picked up — complete” (asks again before closing); rentals have “End rental & pick up” with a guide."
+      "body": "“I’ve dropped off the items” after drop-off (send orders: greyed out until the box has been opened with the drop-off code); “I’ve picked up — complete” (asks again before closing); rentals have “End rental & pick up” with a guide."
     },
     "customer-order-actions-overtime": {
       "title": "Overtime fee",
@@ -5628,7 +5644,7 @@
     },
     "drone-tech-orders-return-flight": {
       "title": "Drone is back",
-      "body": "After the parcel is in the box the drone is \"Returning to station\" and the card shows the return deadline, even if the recipient has already collected the parcel. Once it lands, tap \"Drone is back\" and enter the current battery % (only the technician who launched sees the button; the locker technician in charge of the station can also confirm in the locker technician app). A drone that reports landing on the station pad is confirmed automatically. DEMO orders must be confirmed the same way as real ones. The \"Drone is back\" line says who confirmed (technician, admin or telemetry). At or below the battery threshold it goes to Charging, otherwise Ready; if it is not back by the deadline (30 minutes by default) it goes to Fault with an incident ticket."
+      "body": "After the parcel is in the box the drone is \"Returning to station\" and the card shows the return deadline, even if the recipient has already collected the parcel. Once it lands, tap \"Drone is back\" and enter the current battery % (only the technician who launched sees the button; the locker technician in charge of the station can also confirm in the locker technician app). A drone that reports landing on the station pad is confirmed automatically. At or below the battery threshold it goes to Charging, otherwise Ready; if it is not back by the deadline (30 minutes by default) it goes to Fault with an incident ticket."
     },
     "drone-tech-orders-blocked": {
       "title": "Change drone, not completed",
@@ -5876,7 +5892,7 @@
     },
     "kiosk-home-send": {
       "title": "\"Gửi Đồ / Thuê Tủ\" (Store / Rent)",
-      "body": "Rent a box on the spot: sign in with your phone or email, pick a box and a duration, then pay by bank transfer. The green tag shows how many boxes are free."
+      "body": "Rent a box for yourself or send a parcel to someone, on the spot: sign in with your phone or email, pick a box, choose the order type, then pay by bank transfer. The green tag shows how many boxes are free."
     },
     "kiosk-home-report": {
       "title": "\"Báo sự cố\" (Report a problem)",
@@ -5920,7 +5936,7 @@
     },
     "kiosk-rental-access-hint": {
       "title": "Box is open",
-      "body": "Your rented box is open. Just opening it does not end the rental — time keeps running."
+      "body": "Your rented box is open. Just opening it does not end the rental — time keeps running. While the door is open the kiosk shows \"Please close the door of box #…\" and beeps."
     },
     "kiosk-rental-access-end": {
       "title": "\"Lấy hết đồ & kết thúc thuê\" (End rental)",
@@ -5928,7 +5944,7 @@
     },
     "kiosk-rental-access-keep": {
       "title": "\"Chỉ lấy/cất đồ — tiếp tục thuê\" (Keep renting)",
-      "body": "Only taking or adding items: close the door; the code keeps working until the rental ends."
+      "body": "Only taking or adding items: close the door; the code keeps working until the rental ends. If you press nothing, the kiosk returns home (20 seconds after the door closes, or after 60 seconds without a touch) and the rental continues."
     },
     "kiosk-end-rental-dialog-box": {
       "title": "\"Kết thúc thuê?\" (End rental?)",
@@ -6176,7 +6192,7 @@
     },
     "kiosk-drop-confirm-later": {
       "title": "\"Để sau — xác nhận trên ứng dụng\" (Later)",
-      "body": "Returns home; confirm the drop-off later in the Lock.R app."
+      "body": "Returns home; confirm the drop-off later in the Lock.R app. If you press nothing, the kiosk does the same on its own (20 seconds after the door closes, or after 60 seconds without a touch)."
     },
     "kiosk-success-title": {
       "title": "Result",
@@ -7040,7 +7056,7 @@
     },
     "admin-audit-logs-table": {
       "title": "Each action",
-      "body": "Each row: when, who (with role; \"System\" means automatic), the action, the target (click to open the locker / drone / account) and the change from → to with the reason if any. The drone return leg reads \"Flying back to station → Back at station\"; the actor is whoever confirmed (\"System\" when the drone reported landing at the station)."
+      "body": "Each row: when, who (with role; \"System\" means automatic), the action, the target (click to open the locker / drone / account) and the change from → to with the reason if any."
     },
     "admin-locker-audit-detail": {
       "title": "Open the locker",
@@ -7337,6 +7353,66 @@
     "customer-drone-tracking-route-counter": {
       "title": "Items moved to the counter",
       "body": "If nobody collects from the locker in time, a technician takes the items to the locker's store counter, as with locker orders. The sender taps \"Collect at the counter\" to see whether the items have arrived, get directions and pay anything outstanding; the recipient waits for Lock.R to say the items are there, then brings their phone to the counter so staff can verify them."
+    },
+    "kiosk-order-time-kind": {
+      "title": "\"Thuê ô cất đồ\" / \"Gửi hàng cho người khác\" (Rent / Send)",
+      "body": "\"Thuê ô cất đồ\" (rent a box): keep items for yourself and reopen the box with your code during the rental. \"Gửi hàng cho người khác\" (send to someone): enter the recipient — after you drop the parcel, Lock.R sends them the pickup code."
+    },
+    "kiosk-send-receiver-who": {
+      "title": "Recipient",
+      "body": "The recipient's phone number (10 digits starting with 0) and email are required; the name helps them recognise the parcel. The pickup code goes to this email — it works even without a Lock.R account."
+    },
+    "kiosk-send-receiver-hours": {
+      "title": "Storage time",
+      "body": "The sending fee includes some storage time (48 hours by default), counted from when you drop the parcel. Pick a longer option if the recipient needs more time — each option shows its price."
+    },
+    "kiosk-send-receiver-summary": {
+      "title": "Parcel summary",
+      "body": "Box, recipient, storage time and sending fee. A promo code (if any) comes straight off the total."
+    },
+    "kiosk-send-receiver-note": {
+      "title": "You won't see the pickup code",
+      "body": "After you drop the parcel, the pickup code goes only to the recipient. Track the order in the Lock.R app."
+    },
+    "kiosk-send-receiver-submit": {
+      "title": "\"Tạo đơn gửi hàng\" (Create parcel order)",
+      "body": "Holds the box for the parcel and moves on to VietQR bank transfer, just like a rental. Parcels use standard boxes only — with a large (XL) box the button is locked, so go back and pick another box."
+    },
+    "kiosk-send-self-msg": {
+      "title": "The recipient is you",
+      "body": "The recipient's phone or email matches the signed-in account (the kiosk checks right away and the server checks again by account). Sending is for someone else; \"Tạo đơn gửi hàng\" (Create parcel order) stays locked until you change the recipient."
+    },
+    "kiosk-send-self-switch": {
+      "title": "\"Chuyển sang Thuê ô\" (Switch to Rent)",
+      "body": "To keep items for yourself, rent a box: you reopen it with your own code during the rental."
+    },
+    "kiosk-send-drop-hint": {
+      "title": "Put the parcel in",
+      "body": "After payment the box opens. Put the parcel in, close the door and tap confirm."
+    },
+    "kiosk-send-drop-code": {
+      "title": "Pickup code goes to the recipient",
+      "body": "The kiosk shows the sender no code: the box opened by itself after payment. Lock.R emails the pickup code to the recipient only after you tap \"Đã bỏ hàng xong\" (Done) (only part of the email is shown on screen)."
+    },
+    "kiosk-send-drop-done": {
+      "title": "\"Đã bỏ hàng xong\" (Done)",
+      "body": "Hands the parcel over to the recipient: the storage time starts and the recipient gets the pickup code."
+    },
+    "kiosk-send-drop-later": {
+      "title": "\"Để sau — xác nhận trên ứng dụng\" (Later)",
+      "body": "Not dropping it right now? Confirm later in the Lock.R app; the recipient only gets the code once you have confirmed the drop."
+    },
+    "kiosk-send-success-title": {
+      "title": "\"Đã bỏ hàng!\" (Dropped off)",
+      "body": "Lock.R is emailing the pickup code to the recipient. If they cannot find it, ask them to check Spam / Promotions; you can resend it in the app: open the order → \"Gửi lại thông tin cho người nhận\" (Resend details to recipient)."
+    },
+    "kiosk-send-success-receiver": {
+      "title": "Recipient",
+      "body": "The recipient's email (partly hidden) and the order code, so you can match it in the app. This screen never shows the pickup code."
+    },
+    "kiosk-send-success-home": {
+      "title": "\"Về trang chủ\" (Home)",
+      "body": "The screen returns home after 20 seconds for the next customer; if the box door is still open, the kiosk asks you to close it first."
     }
   }
 }

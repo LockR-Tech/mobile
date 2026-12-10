@@ -10,6 +10,7 @@ import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/live_order.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_picker.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/loyalty_redeem_toggle.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
@@ -69,7 +70,7 @@ class SendParcelPage extends StatefulWidget {
 }
 
 class _SendParcelPageState extends State<SendParcelPage>
-    with BusinessConfigStateMixin, WidgetsBindingObserver {
+    with BusinessConfigStateMixin, WidgetsBindingObserver, LiveOrderRefresh {
   late final LockerOpsService _service = widget.service ?? LockerOpsService();
   final _formKey = GlobalKey<FormState>();
   final _phoneCtrl = TextEditingController();
@@ -139,6 +140,8 @@ class _SendParcelPageState extends State<SendParcelPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Đơn đã tạo: cập nhật ngay khi server báo đơn đổi (bỏ hàng ở kiosk, người nhận lấy hàng, huỷ…).
+    startLiveOrder();
     final presetSize = _normalizeSize(widget.initialBoxSize);
     if (presetSize != null) _size = presetSize;
     // Người khác đặt/trả ô, KTV khoá/mở ô ⇒ số ô trống đổi. Chỉ cập nhật khi chưa tạo đơn.
@@ -203,6 +206,7 @@ class _SendParcelPageState extends State<SendParcelPage>
 
   @override
   void dispose() {
+    stopLiveOrder();
     _eventSub?.cancel();
     _availabilitySub?.cancel();
     _disposePayment();
@@ -229,7 +233,7 @@ class _SendParcelPageState extends State<SendParcelPage>
     final id = order?['id'] as int?;
     final needsPayment = order != null &&
         id != null &&
-        (order['status'] as String?) != 'STORING' &&
+        lockerOrderPhase(order) == LockerOrderPhase.awaitingDrop &&
         _isUnpaid(order);
     if (!needsPayment) {
       _disposePayment();
@@ -377,6 +381,7 @@ class _SendParcelPageState extends State<SendParcelPage>
       // Chưa trả ⇒ hiện mã VietQR SePay ngay (một checkout cho đơn này).
       // Voucher + điểm trừ hết ⇒ server đã ghi PAID, đi thẳng bước bỏ hàng.
       _syncPayment();
+      scheduleLiveOrderPoll();
       final notice = loyaltyRedeemSkippedNotice(_pointsToUse, order);
       if (notice != null) _snack(notice);
     } catch (e) {
@@ -386,12 +391,18 @@ class _SendParcelPageState extends State<SendParcelPage>
     }
   }
 
-  Future<void> _refreshOrder() async {
+  @override
+  Map<String, dynamic>? get liveOrder => _order;
+
+  Future<void> _refreshOrder() => refreshLiveOrder();
+
+  @override
+  Future<void> loadLiveOrder() async {
     final id = _order?['id'] as int?;
     if (id == null) return;
     try {
       final fresh = await _service.order(id);
-      if (!mounted || fresh.isEmpty) return;
+      if (!mounted || fresh.isEmpty || _order?['id'] != id) return;
       setState(() {
         // Vừa thấy PAID / vừa mở ô 1 lần mà bản đơn chưa kịp cập nhật ⇒ giữ lại.
         final wasPaid = (_order?['paymentStatus'] as String?) == 'PAID';
@@ -406,7 +417,7 @@ class _SendParcelPageState extends State<SendParcelPage>
       });
       _syncPayment();
     } catch (_) {
-      // Giữ bản đang hiển thị; lần sau quay lại app sẽ thử tải lại.
+      // Giữ bản đang hiển thị; lượt tải ngầm sau (hoặc khi quay lại app) sẽ thử lại.
     }
   }
 
@@ -490,6 +501,7 @@ class _SendParcelPageState extends State<SendParcelPage>
       if (!mounted) return;
       setState(() => _order = updated);
       _syncPayment();
+      scheduleLiveOrderPoll();
       _snack(context.l10n.sendDroppedShare);
     } catch (e) {
       _snack(LockerOpsService.errorMessage(e));
@@ -544,12 +556,12 @@ class _SendParcelPageState extends State<SendParcelPage>
 
     final paymentStatus =
         (order['paymentStatus'] as String? ?? 'UNPAID').toUpperCase();
-    final status = (order['status'] as String? ?? '').toUpperCase();
     final total = order['totalPrice'];
     final hasFee = total is num ? total > 0 : _netFee > 0;
-    final isPaid = paymentStatus == 'PAID' || status == 'STORING' || !hasFee;
+    final isPaid = paymentStatus == 'PAID' || !hasFee;
 
-    if (isPaid) {
+    // Đã bỏ hàng / đơn đã kết thúc (huỷ, hoàn tất…) ⇒ không còn gì để huỷ khi thoát.
+    if (isPaid || lockerOrderPhase(order) != LockerOrderPhase.awaitingDrop) {
       Navigator.of(context).pop();
       return;
     }
@@ -701,13 +713,13 @@ class _SendParcelPageState extends State<SendParcelPage>
 
     final payment = _payment;
     final order = _order!;
-    final isDropped = order['status'] == 'STORING';
+    final awaitingDrop = lockerOrderPhase(order) == LockerOrderPhase.awaitingDrop;
     final total = order['totalPrice'];
     final hasFee = total is num ? total > 0 : _netFee > 0;
     final unpaid = (order['paymentStatus'] as String?) != 'PAID';
     final mustPayFirst = hasFee && unpaid && businessConfig.requirePaymentBeforeDrop;
 
-    if (!isDropped && mustPayFirst && payment != null) {
+    if (awaitingDrop && mustPayFirst && payment != null) {
       return SepayPaymentActions(
         controller: payment,
         isPinned: true,
@@ -1294,7 +1306,10 @@ class _SendParcelPageState extends State<SendParcelPage>
   Widget _buildResult() {
     final order = _order!;
     final status = order['status'] as String?;
-    final isDropped = status == 'STORING';
+    final phase = lockerOrderPhase(order);
+    final awaitingDrop = phase == LockerOrderPhase.awaitingDrop;
+    final isDropped = phase == LockerOrderPhase.inLocker;
+    final closed = phase == LockerOrderPhase.closed;
     final dropAlreadyOpened = order['dropOpenedAt'] != null;
     final hasReceiverAccount = order['receiverId'] != null;
     final total = order['totalPrice'];
@@ -1305,7 +1320,7 @@ class _SendParcelPageState extends State<SendParcelPage>
     final payment = _payment;
 
     // Phải trả trước khi lấy mã mở ô ⇒ hiển thị trực tiếp khung VietQR gọn gàng
-    if (!isDropped && mustPayFirst && payment != null) {
+    if (awaitingDrop && mustPayFirst && payment != null) {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
@@ -1331,8 +1346,17 @@ class _SendParcelPageState extends State<SendParcelPage>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _SendStepper(active: isDropped ? 2 : 1),
-        const SizedBox(height: 16),
+        // Đơn huỷ (chưa bỏ hàng) không có bước nào để hiện; quá hạn = đã bỏ hàng, người nhận chưa lấy.
+        if (!closed || status == 'COMPLETED' || status == 'EXPIRED') ...[
+          _SendStepper(
+            active: switch (phase) {
+              LockerOrderPhase.awaitingDrop => 1,
+              LockerOrderPhase.inLocker => 2,
+              LockerOrderPhase.closed => status == 'COMPLETED' ? 3 : 2,
+            },
+          ),
+          const SizedBox(height: 16),
+        ],
         TourAnchor(
           'send-result-card',
           child: OpsCard(
@@ -1354,7 +1378,7 @@ class _SendParcelPageState extends State<SendParcelPage>
                 ],
               ),
               const Divider(height: 24, color: opsBorder),
-              if (order['id'] is int && !(mustPayFirst && !isDropped)) ...[
+              if (order['id'] is int && !(mustPayFirst && awaitingDrop)) ...[
                 Align(
                   alignment: Alignment.centerLeft,
                   child: PaymentStatusChip(
@@ -1369,11 +1393,28 @@ class _SendParcelPageState extends State<SendParcelPage>
                 OrderDiscountRows(order: order),
                 const SizedBox(height: 14),
               ],
-              if (!isDropped && mustPayFirst) ...[
+              if (awaitingDrop && mustPayFirst) ...[
                 // Mã VietQR SePay thế chỗ mã bỏ hàng cho tới khi đơn PAID.
                 if (payment != null) SepayQrSection(controller: payment),
+              ] else if (closed) ...[
+                // Đơn đã kết thúc (người nhận đã lấy, huỷ, quá hạn…): không còn bước nào, không hiện mã.
+                _ResultHeadline(
+                  icon: status == 'COMPLETED' ? LucideIcons.circleCheck : LucideIcons.archive,
+                  title: switch (status) {
+                    'COMPLETED' => context.l10n.sendClosedCompletedTitle,
+                    'CANCELED' => context.l10n.sendClosedCanceledTitle,
+                    'EXPIRED' => context.l10n.sendClosedExpiredTitle,
+                    _ => context.l10n.orderClosedOtherTitle,
+                  },
+                  subtitle: switch (status) {
+                    'COMPLETED' => context.l10n.sendClosedCompletedBody,
+                    'CANCELED' => context.l10n.sendClosedCanceledBody,
+                    'EXPIRED' => context.l10n.sendClosedExpiredBody,
+                    _ => context.l10n.orderClosedOtherBody(statusLabel(status)),
+                  },
+                ),
               ] else ...[
-                if (!isDropped) ...[
+                if (awaitingDrop) ...[
                   _ResultHeadline(
                     icon: LucideIcons.packageOpen,
                     title: context.l10n.sendStep1Title,
@@ -1393,7 +1434,7 @@ class _SendParcelPageState extends State<SendParcelPage>
                         : context.l10n.sendSharePinWithRecipient,
                   ),
                 ],
-                if (!isDropped ||
+                if (awaitingDrop ||
                     (order['userId'] != null &&
                         order['receiverId'] == order['userId'])) ...[
                   const SizedBox(height: 16),
@@ -1464,7 +1505,7 @@ class _SendParcelPageState extends State<SendParcelPage>
           ),
         ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.05),
         const SizedBox(height: 16),
-        if (!isDropped && mustPayFirst) ...[
+        if (awaitingDrop && mustPayFirst) ...[
           OpsBanner(
             tone: OpsBannerTone.info,
             icon: LucideIcons.badgeAlert,
@@ -1473,7 +1514,7 @@ class _SendParcelPageState extends State<SendParcelPage>
           ),
           const SizedBox(height: 12),
           if (payment != null) SepayPaymentActions(controller: payment),
-        ] else if (!isDropped) ...[
+        ] else if (awaitingDrop) ...[
           if (hasFee && unpaid && payment != null) ...[
             // Admin cho bỏ hàng trước khi trả, nhưng xác nhận bỏ hàng vẫn cần
             // đơn đã thanh toán.
@@ -1505,9 +1546,23 @@ class _SendParcelPageState extends State<SendParcelPage>
             label: context.l10n.sendIDropped,
             icon: LucideIcons.check,
             loading: _loading,
-            onPressed: _confirmDrop,
+            // Server chỉ nhận khi ô đã được mở bằng mã gửi ⇒ chưa mở thì nút mờ như "Mở ô để bỏ hàng".
+            onPressed: canConfirmSendDrop(
+              order,
+              requiresOpen: config.sendConfirmRequiresOpen,
+            )
+                ? _confirmDrop
+                : null,
             ),
           ),
+          if (!canConfirmSendDrop(order, requiresOpen: config.sendConfirmRequiresOpen)) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.sendConfirmAfterOpen,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12.5, color: opsMutedText, height: 1.4),
+            ),
+          ],
         ] else
           TourAnchor(
             'send-done',
@@ -1574,7 +1629,7 @@ class _SendParcelPageState extends State<SendParcelPage>
 class _SendStepper extends StatelessWidget {
   const _SendStepper({required this.active});
 
-  /// 0 = form, 1 = drop pending, 2 = handed to receiver.
+  /// 0 = form, 1 = drop pending, 2 = handed to receiver, 3 = receiver picked up (order completed).
   final int active;
 
   @override
@@ -1583,7 +1638,7 @@ class _SendStepper extends StatelessWidget {
       children: [
         _step(1, context.l10n.sendStepDrop, done: active >= 2, current: active <= 1),
         _connector(active >= 2),
-        _step(2, context.l10n.sendStepRecipientPicks, done: false, current: active >= 2),
+        _step(2, context.l10n.sendStepRecipientPicks, done: active >= 3, current: active == 2),
       ],
     );
   }
@@ -1598,7 +1653,8 @@ class _SendStepper extends StatelessWidget {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: current ? opsPrimary : color.withValues(alpha: 0.15),
+              // Bước đã xong tô đặc để dấu ✓ trắng nhìn thấy được.
+              color: current || done ? opsPrimary : color.withValues(alpha: 0.15),
               shape: BoxShape.circle,
               border: Border.all(color: color, width: 1.6),
             ),

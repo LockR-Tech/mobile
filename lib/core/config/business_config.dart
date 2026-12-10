@@ -36,6 +36,7 @@ class BusinessConfig {
     required this.extendDefaultHours,
     required this.extendMaxHours,
     required this.requirePaymentBeforeDrop,
+    this.sendConfirmRequiresOpen = true,
     this.autoCancelUnpaidMinutes = 15,
     this.overdueReleaseHours = 72,
     this.overtimeGracePeriodMinutes = 15,
@@ -138,6 +139,10 @@ class BusinessConfig {
 
   /// Chặn xác nhận bỏ hàng / kết thúc thuê khi đơn chưa thanh toán.
   final bool requirePaymentBeforeDrop;
+
+  /// Đơn gửi hàng chỉ xác nhận "đã bỏ hàng" được sau khi ô đã mở bằng mã gửi
+  /// (`app.order.send-confirm-requires-open`, mặc định bật như server).
+  final bool sendConfirmRequiresOpen;
 
   /// Số phút đơn INITIALIZED chưa thanh toán được giữ trước khi tự huỷ và nhả ô.
   final int autoCancelUnpaidMinutes;
@@ -412,6 +417,10 @@ class BusinessConfig {
         o['app.order.require-payment-before-drop'],
         d.requirePaymentBeforeDrop,
       ),
+      sendConfirmRequiresOpen: _bool(
+        o['app.order.send-confirm-requires-open'],
+        d.sendConfirmRequiresOpen,
+      ),
       autoCancelUnpaidMinutes: _int(
         o['app.order.auto-cancel-unpaid-minutes'],
         d.autoCancelUnpaidMinutes,
@@ -659,6 +668,7 @@ class BusinessConfig {
       'app.order.extend-default-hours': extendDefaultHours,
       'app.order.extend-max-hours': extendMaxHours,
       'app.order.require-payment-before-drop': requirePaymentBeforeDrop,
+      'app.order.send-confirm-requires-open': sendConfirmRequiresOpen,
       'app.order.auto-cancel-unpaid-minutes': autoCancelUnpaidMinutes,
       'app.order.overdue-release-hours': overdueReleaseHours,
       'app.order.overtime-grace-period-minutes': overtimeGracePeriodMinutes,

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/core/config/business_config.dart';
 import 'package:smart_laundry_locker/core/network/dio_client.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/core/services/locker_ble_open_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
@@ -156,14 +158,20 @@ class _FakeRentLockerOpsService extends LockerOpsService {
   Future<Map<String, dynamic>> confirmDrop(int orderId) async {
     confirmDropCalls++;
     lastConfirmOrderId = orderId;
+    // Server ghi lại đơn: các lượt tải lại sau thấy đúng trạng thái mới.
+    _createdOrder.addAll({
+      'status': 'STORING',
+      'pickupDeadline': '2026-07-24T13:00:00',
+    });
     return {
       ..._createdOrder,
       'id': orderId,
-      'status': 'STORING',
       'paymentStatus': 'UNPAID',
-      'pickupDeadline': '2026-07-24T13:00:00',
     };
   }
+
+  /// Đơn đổi ở nơi khác (kiosk, hệ thống): server ghi lại đơn.
+  void serverUpdate(Map<String, dynamic> changes) => _createdOrder.addAll(changes);
 
   @override
   Future<Map<String, dynamic>> cancelOrder(int orderId, {int? reason}) async {
@@ -411,6 +419,46 @@ void main() {
     expect(service.confirmDropCalls, 1);
     expect(service.lastConfirmOrderId, 81);
     expect(find.text('Tôi đã bỏ đồ — bắt đầu kỳ thuê'), findsNothing);
+    await drainToasts(tester);
+  });
+
+  testWidgets('kết thúc thuê ở kiosk ⇒ màn tự báo đã kết thúc, không còn mã / nút mở ô', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final service = _FakeRentLockerOpsService()..paid = true;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: RentLockerPage(
+          initialLockerId: 5,
+          initialLockerName: 'Tủ demo',
+          initialCellType: 'STANDARD',
+          initialBoxId: 5004,
+          initialBoxNumber: 4,
+          service: service,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thuê ngay'));
+    await tester.pump();
+    // Lượt hỏi thanh toán / tải ngầm thấy PAID ⇒ hiện mã mở ô.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.byType(AccessCredentials), findsOneWidget);
+
+    // Cất đồ + kết thúc thuê ngay tại kiosk.
+    service.serverUpdate({'status': 'COMPLETED'});
+    AppEventBus.instance.emit(const OrderChangedEvent(orderId: '81'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lượt thuê đã kết thúc'), findsOneWidget);
+    expect(find.byType(AccessCredentials), findsNothing);
+    expect(find.text('Mở ô để bỏ đồ'), findsNothing);
+    expect(find.text('Xong — xem trong Đơn của tôi'), findsOneWidget);
     await drainToasts(tester);
   });
 
