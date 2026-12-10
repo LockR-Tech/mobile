@@ -4746,10 +4746,12 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       case 'RETURNED':
         final at = parseServerDateTime(ret['returnedAt']);
         final battery = ret['batteryPercent'];
+        final by = _returnConfirmedBy(ret);
         return [
           context.l10n.dtReturnDone(station),
           if (at != null) formatDateTimeVn(at),
           if (battery != null) context.l10n.dtReturnBattery('$battery'),
+          if (by != null) by,
         ].join(' · ');
       default:
         final deadline = parseServerDateTime(ret['deadlineAt']);
@@ -4760,6 +4762,22 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 formatDateTimeVn(deadline),
               );
     }
+  }
+
+  /// F1-G24 — ai đã xác nhận drone về: đơn DEMO không có Pi do hệ thống mô phỏng tự xác nhận, phải ghi rõ để
+  /// KTV không tưởng là có người đã bấm "Drone đã về trạm".
+  String? _returnConfirmedBy(Map<String, dynamic> ret) {
+    final role = switch ('${ret['confirmSource'] ?? ''}') {
+      'SIMULATOR' => context.l10n.dtReturnBySimulator,
+      'TELEMETRY' => context.l10n.dtReturnByTelemetry,
+      'TECHNICIAN' => context.l10n.dtReturnByTechnician,
+      'STATION_TECHNICIAN' => context.l10n.dtReturnByStationTechnician,
+      'ADMIN' => context.l10n.dtReturnByAdmin,
+      _ => null,
+    };
+    if (role == null) return null;
+    final name = '${ret['confirmedByName'] ?? ''}'.trim();
+    return name.isEmpty ? role : context.l10n.dtReturnByPerson(role, name);
   }
 
   static Color _returnFlightColor(Map<String, dynamic> ret) =>

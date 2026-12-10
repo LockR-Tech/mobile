@@ -13133,6 +13133,27 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get dtReturnBySimulator =>
+      'hệ thống mô phỏng tự xác nhận (đơn DEMO, chưa ai bấm)';
+
+  @override
+  String get dtReturnByTelemetry => 'telemetry tự xác nhận';
+
+  @override
+  String get dtReturnByTechnician => 'KTV drone xác nhận';
+
+  @override
+  String get dtReturnByStationTechnician => 'KTV tủ ở trạm xác nhận';
+
+  @override
+  String get dtReturnByAdmin => 'admin xác nhận';
+
+  @override
+  String dtReturnByPerson(Object role, Object name) {
+    return '$role: $name';
+  }
+
+  @override
   String get dtReturnConfirmAction => 'Drone đã về trạm';
 
   @override

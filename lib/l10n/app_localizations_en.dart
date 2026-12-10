@@ -13454,6 +13454,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get dtReturnBySimulator =>
+      'auto-confirmed by the simulator (DEMO order, nobody pressed)';
+
+  @override
+  String get dtReturnByTelemetry => 'auto-confirmed by telemetry';
+
+  @override
+  String get dtReturnByTechnician => 'confirmed by the drone technician';
+
+  @override
+  String get dtReturnByStationTechnician =>
+      'confirmed by the station locker technician';
+
+  @override
+  String get dtReturnByAdmin => 'confirmed by an admin';
+
+  @override
+  String dtReturnByPerson(Object role, Object name) {
+    return '$role: $name';
+  }
+
+  @override
   String get dtReturnConfirmAction => 'Drone is back';
 
   @override

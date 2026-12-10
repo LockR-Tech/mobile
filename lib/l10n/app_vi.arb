@@ -7275,6 +7275,18 @@
       "battery": {}
     }
   },
+  "dtReturnBySimulator": "hệ thống mô phỏng tự xác nhận (đơn DEMO, chưa ai bấm)",
+  "dtReturnByTelemetry": "telemetry tự xác nhận",
+  "dtReturnByTechnician": "KTV drone xác nhận",
+  "dtReturnByStationTechnician": "KTV tủ ở trạm xác nhận",
+  "dtReturnByAdmin": "admin xác nhận",
+  "dtReturnByPerson": "{role}: {name}",
+  "@dtReturnByPerson": {
+    "placeholders": {
+      "role": {},
+      "name": {}
+    }
+  },
   "dtReturnConfirmAction": "Drone đã về trạm",
   "dtReturnConfirmTitle": "Xác nhận drone đã về trạm",
   "dtReturnConfirmHint": "Nhập mức pin đọc trên drone. Pin từ {min}% trở xuống thì drone chuyển sang sạc, còn lại sẵn sàng nhận đơn mới.",
