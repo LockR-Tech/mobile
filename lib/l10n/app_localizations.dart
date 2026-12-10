@@ -22339,6 +22339,42 @@ abstract class AppLocalizations {
   /// **'pin {battery}%'**
   String dtReturnBattery(Object battery);
 
+  /// No description provided for @dtReturnBySimulator.
+  ///
+  /// In vi, this message translates to:
+  /// **'hệ thống mô phỏng tự xác nhận (đơn DEMO, chưa ai bấm)'**
+  String get dtReturnBySimulator;
+
+  /// No description provided for @dtReturnByTelemetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'telemetry tự xác nhận'**
+  String get dtReturnByTelemetry;
+
+  /// No description provided for @dtReturnByTechnician.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV drone xác nhận'**
+  String get dtReturnByTechnician;
+
+  /// No description provided for @dtReturnByStationTechnician.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV tủ ở trạm xác nhận'**
+  String get dtReturnByStationTechnician;
+
+  /// No description provided for @dtReturnByAdmin.
+  ///
+  /// In vi, this message translates to:
+  /// **'admin xác nhận'**
+  String get dtReturnByAdmin;
+
+  /// No description provided for @dtReturnByPerson.
+  ///
+  /// In vi, this message translates to:
+  /// **'{role}: {name}'**
+  String dtReturnByPerson(Object role, Object name);
+
   /// No description provided for @dtReturnConfirmAction.
   ///
   /// In vi, this message translates to:
