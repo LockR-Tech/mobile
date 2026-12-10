@@ -2591,7 +2591,7 @@
   "stgDescDrop": "Kiện được báo rơi khỏi drone trong chuyến bay. Tiến trình thu hồi và phương án xử lý xem ở thẻ sự cố của đơn.",
   "stgDescCancelled": "Đơn đã dừng trước khi drone cất cánh",
   "stgDescReceived": "Người nhận đã lấy kiện hàng khỏi tủ",
-  "stgDescExpired": "Đã quá hạn nhận hàng, vui lòng liên hệ hỗ trợ",
+  "stgDescExpired": "Quá hạn lấy tại tủ — đồ được mang về quầy để nhận lại",
   "stgDescUpdate": "Đơn hàng của bạn có cập nhật mới",
   "droneNoWeatherData": "Chưa có dữ liệu thời tiết.",
   "failWeather": "Tạm dừng bay do thời tiết hoặc lệnh điều hành",
@@ -8935,5 +8935,14 @@
   "storageTransferReason": "Lý do (nghỉ, bận…)",
   "storageTransferSend": "Gửi yêu cầu",
   "storageTransferPending": "Đã xin chuyển giao ({reason}). Chờ admin giao KTV khác — trong lúc chờ, việc vẫn tính hạn cho bạn.",
-  "@storageTransferPending": {"placeholders": {"reason": {}}}
+  "@storageTransferPending": {"placeholders": {"reason": {}}},
+  "techDroneReturnsTitle": "Drone đang bay về trạm của bạn ({count})",
+  "@techDroneReturnsTitle": {"placeholders": {"count": {"type": "int"}}},
+  "techDroneReturnsHint": "Khi drone đáp ở bãi đáp của tủ, đọc mức pin trên drone rồi bấm \"Drone đã về trạm\". KTV drone đã phóng chuyến cũng xác nhận được — ai bấm trước thì chuyến được ghi nhận.",
+  "techDroneReturnDrone": "Drone {drone} · đơn {order}",
+  "@techDroneReturnDrone": {"placeholders": {"drone": {}, "order": {}}},
+  "techDroneReturnLaunchedBy": "KTV drone phóng chuyến: {name}",
+  "@techDroneReturnLaunchedBy": {"placeholders": {"name": {}}},
+  "ddCounterTitle": "Đồ đã chuyển về quầy",
+  "ddCounterReceiver": "Đơn đã quá hạn lấy tại tủ nên kỹ thuật viên mang đồ về quầy cửa hàng của tủ. Lock.R sẽ báo khi đồ đã tới quầy; khi tới nhận, mang theo điện thoại có số đã ghi trên đơn để nhân viên đối chiếu."
 }

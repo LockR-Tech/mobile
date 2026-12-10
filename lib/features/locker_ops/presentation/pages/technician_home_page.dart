@@ -35,6 +35,8 @@ import 'package:smart_laundry_locker/features/notifications/presentation/provide
 import 'package:smart_laundry_locker/features/notifications/infrastructure/services/realtime_notification_service.dart';
 import 'package:smart_laundry_locker/features/locker/domain/utils/locker_layout_helper.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_recovery_queue.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/drone_return_confirm_dialog.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/station_drone_returns.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/technician_shift_card.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/installation_api.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/installation_detail_page.dart';
@@ -87,6 +89,7 @@ enum _Section {
   performance,
   anomalies,
   devices,
+  droneReturns,
 }
 
 class _TechnicianHomePageState extends State<TechnicianHomePage>
@@ -105,6 +108,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   // Phiếu OPEN của các tủ mình phụ trách, chờ mình nhận (`reports?routed=true`).
   List<Map<String, dynamic>> _routedReports = [];
   List<Map<String, dynamic>> _droneRecoveries = [];
+  // F1-G23 — drone đang bay về các trạm (tủ) mình phụ trách, chờ "Drone đã về trạm".
+  List<Map<String, dynamic>> _droneReturns = [];
+  final Set<int> _droneReturnBusy = {};
   // Tủ mình phụ trách (`lockers?mine=true`).
   List<Map<String, dynamic>> _myLockers = [];
   String _queueView = 'ALL';
@@ -330,6 +336,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
       final anomaliesF =
           _attempt(errors, _Section.anomalies, _service.boxAnomalies);
       final devicesF = _attempt(errors, _Section.devices, _service.techDevices);
+      final droneReturnsF = _attempt(
+        errors,
+        _Section.droneReturns,
+        _service.stationDroneReturns,
+      );
 
       final rawFaults = await faultsF;
       final rawReports = await reportsF;
@@ -343,6 +354,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
       final perf = await perfF;
       final anomalies = await anomaliesF;
       final devices = await devicesF;
+      final droneReturns = await droneReturnsF;
       if (!mounted) return;
 
       final kioskAllReports = (rawReports ?? _reports)
@@ -395,6 +407,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           _anomalies = anomalies.where((a) => !_isDroneAnomaly(a)).toList();
         }
         if (devices != null) _devices = devices;
+        if (droneReturns != null) _droneReturns = droneReturns;
       });
       final validSelected = lockers.any(
         (locker) => _asInt(locker['id']) == _selectedLockerId,
@@ -1028,6 +1041,41 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         content: Text(msg),
       ),
     );
+  }
+
+  /// F1-G23 — KTV tủ phụ trách trạm xác nhận drone đã đáp: nhập mức pin như KTV drone, server trả danh sách còn chờ.
+  /// Lỗi (vd. KTV drone vừa xác nhận trước) ⇒ báo lỗi và tải lại danh sách.
+  Future<void> _confirmStationDroneReturn(Map<String, dynamic> item) async {
+    final orderId = _asInt(item['orderId']);
+    if (orderId == null || _droneReturnBusy.contains(orderId)) return;
+    final input = await showDroneReturnConfirmDialog(
+      context,
+      overdue: '${item['status']}' == 'OVERDUE',
+      minPreflightBatteryPercent:
+          BusinessConfigService.instance.current.droneLowBatteryPercent,
+    );
+    if (input == null || !mounted) return;
+    setState(() => _droneReturnBusy.add(orderId));
+    try {
+      final rest = await _service.confirmStationDroneReturn(
+        orderId,
+        batteryPercent: input.battery,
+        note: input.note,
+      );
+      if (!mounted) return;
+      setState(() => _droneReturns = rest);
+      _showInfo(L10n.current.dtReturnConfirmed);
+    } catch (e) {
+      _showErrorText(LockerOpsService.errorMessage(e));
+      try {
+        final fresh = await _service.stationDroneReturns();
+        if (mounted) setState(() => _droneReturns = fresh);
+      } catch (_) {
+        // Giữ danh sách cũ; kéo xuống để tải lại.
+      }
+    } finally {
+      if (mounted) setState(() => _droneReturnBusy.remove(orderId));
+    }
   }
 
   void _showInfo(String msg) {
@@ -1936,6 +1984,19 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                 text: context.l10n.techHomeRecoveryBannerHint,
               ),
             )),
+            const SizedBox(height: 12),
+          ],
+          // F1-G23 — drone đang bay về trạm mình phụ trách: KTV tủ ở trạm bấm "Drone đã về trạm" thay KTV drone.
+          _sectionErrorBanner(const [_Section.droneReturns]),
+          if (_droneReturns.isNotEmpty) ...[
+            TourAnchor(
+              'tech-inspect-drone-returns',
+              child: StationDroneReturnsSection(
+                items: _droneReturns,
+                busyOrderIds: _droneReturnBusy,
+                onConfirm: _confirmStationDroneReturn,
+              ),
+            ),
             const SizedBox(height: 12),
           ],
           _myAssignedLockersSection(),

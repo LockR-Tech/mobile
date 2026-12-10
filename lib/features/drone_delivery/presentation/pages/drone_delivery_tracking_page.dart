@@ -20,6 +20,10 @@ import 'package:smart_laundry_locker/features/drone_delivery/presentation/widget
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_pickup_sheet.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_weather_panel.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/counter_pickup_page.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart'
+    show fmtPrice, orderAmountDue;
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_payment_sheet.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/customer_drone_incident_card.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_journey_camera_panel.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
@@ -41,6 +45,7 @@ class _DroneDeliveryTrackingPageState
     extends ConsumerState<DroneDeliveryTrackingPage> {
   DroneDeliveryStage? _lastApproachingShown;
   bool _paying = false;
+  bool _openingCounter = false;
   bool _canceling = false;
   bool _confirming = false;
 
@@ -146,6 +151,8 @@ class _DroneDeliveryTrackingPageState
               viewerIsBooker: role == DroneViewerRole.booker,
               viewerPicksUp: droneViewerPicksUp(status, _currentUserId),
               pickup: actions.pickup,
+              counter: actions.counter,
+              onCounter: _openCounter,
               // Nút thanh toán / huỷ nằm ở thanh cố định dưới đáy, không lặp lại trong thẻ.
               onPay: actions.canPay && !bar.pay ? () => _pay(status) : null,
               onCancel: actions.canCancel && !bar.cancel
@@ -383,6 +390,65 @@ class _DroneDeliveryTrackingPageState
     SmartDialog.showToast(message);
   }
 
+  /// F1-G23 — người đặt mở "Nhận đồ tại quầy" của đơn đã chuyển về quầy, như ở "Đơn hàng" của đơn gửi tủ: tình
+  /// trạng mang đồ về quầy, bản đồ, chỉ đường, gọi quầy; còn nợ thì thanh toán VietQR ngay tại đây.
+  Future<void> _openCounter() async {
+    final orderId = int.tryParse(widget.orderId);
+    if (_openingCounter || orderId == null) return;
+    _openingCounter = true;
+    final service = LockerOpsService();
+    try {
+      final Map<String, dynamic> order;
+      try {
+        order = await service.order(orderId);
+      } catch (error) {
+        SmartDialog.showToast(LockerOpsService.errorMessage(error));
+        return;
+      }
+      if (!mounted) return;
+      final due = orderAmountDue(order);
+      final paid = '${order['paymentStatus'] ?? ''}'.toUpperCase() == 'PAID';
+      final needsPayment = !paid && due > 0;
+      final pay = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => CounterPickupPage(
+            order: order,
+            amountDueLabel: fmtPrice(due),
+            needsPayment: needsPayment,
+          ),
+        ),
+      );
+      if (!mounted || pay != true || !needsPayment) return;
+      final outcome = await payOrderAndAwaitPaid(
+        context,
+        service: service,
+        orderId: orderId,
+        total: due,
+      );
+      if (!mounted) return;
+      ref.invalidate(droneDeliveryStatusProvider(widget.orderId));
+      if (outcome == OrderPaymentOutcome.paid) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(ctx.l10n.ordPickupAtCounter),
+            content: Text(ctx.l10n.ordStoragePaidGoToCounter(fmtPrice(due))),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(ctx.l10n.commonGotIt),
+              ),
+            ],
+          ),
+        );
+      } else {
+        SmartDialog.showToast(droneOrderPaymentMessage(outcome));
+      }
+    } finally {
+      _openingCounter = false;
+    }
+  }
+
   /// "Nhận hàng" ở chặng sẵn sàng nhận: người đặt ⇒ chi tiết đơn trong "Đơn
   /// hàng" (mã PIN, mở ô); người nhận ⇒ mã PIN trong hàng chờ nhận.
   void _pickup(DronePickupAction action) {
@@ -414,6 +480,8 @@ class _TrackingBody extends StatelessWidget {
   final bool viewerIsBooker;
   final bool viewerPicksUp;
   final DronePickupAction pickup;
+  final DroneCounterView counter;
+  final VoidCallback onCounter;
   final VoidCallback? onPay;
   final VoidCallback? onCancel;
   final VoidCallback? onConfirmDrop;
@@ -427,6 +495,8 @@ class _TrackingBody extends StatelessWidget {
     required this.viewerIsBooker,
     required this.viewerPicksUp,
     required this.pickup,
+    required this.counter,
+    required this.onCounter,
     required this.onPay,
     required this.onCancel,
     required this.onConfirmDrop,
@@ -500,6 +570,17 @@ class _TrackingBody extends StatelessWidget {
                 child: _PickupCard(action: pickup, onPickup: onPickup),
               ),
             ],
+            if (counter != DroneCounterView.none) ...[
+              const SizedBox(height: 16),
+              TourAnchor(
+                'drone-track-counter',
+                child: _CounterCard(
+                  view: counter,
+                  needsPayment: !status.isPaid && (status.amountDue ?? 0) > 0,
+                  onOpen: onCounter,
+                ),
+              ),
+            ],
             if (canTrackOnMap) ...[
               const SizedBox(height: 16),
               TourAnchor(
@@ -571,6 +652,76 @@ class _PickupCard extends StatelessWidget {
             icon: const Icon(LucideIcons.packageCheck, size: 18),
             label: Text(forOther ? context.l10n.dtViewDetail : context.l10n.dtPickup),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// F1-G23 — đơn quá hạn lấy tại tủ, đồ đã chuyển về quầy: như đơn gửi tủ. Người đặt có nút "Nhận đồ tại quầy",
+/// người nhận được dẫn tới quầy (Lock.R báo khi đồ tới, mang theo điện thoại để nhân viên đối chiếu).
+class _CounterCard extends StatelessWidget {
+  const _CounterCard({
+    required this.view,
+    required this.needsPayment,
+    required this.onOpen,
+  });
+
+  final DroneCounterView view;
+  final bool needsPayment;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    const color = Color(0xFFB45309);
+    final hours = BusinessConfigService.instance.current.overdueReleaseHoursLabel;
+    final booker = view == DroneCounterView.booker;
+    return Container(
+      key: const ValueKey('drone-counter-card'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(LucideIcons.store, size: 18, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.l10n.ddCounterTitle,
+                  style: const TextStyle(
+                    color: color,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            !booker
+                ? context.l10n.ddCounterReceiver
+                : needsPayment
+                    ? context.l10n.ordStorageExpiredPay(hours)
+                    : context.l10n.ordStorageExpiredCheck(hours),
+            style: const TextStyle(fontSize: 13, height: 1.4),
+          ),
+          if (booker) ...[
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: const ValueKey('drone-counter-pickup'),
+              style: FilledButton.styleFrom(backgroundColor: color),
+              onPressed: onOpen,
+              icon: const Icon(LucideIcons.store, size: 18),
+              label: Text(context.l10n.ordPickupAtCounter),
+            ),
+          ],
         ],
       ),
     );

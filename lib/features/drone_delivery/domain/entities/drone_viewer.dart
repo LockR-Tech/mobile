@@ -73,6 +73,20 @@ enum DronePickupAction {
   receiverPin,
 }
 
+/// F1-G23 — đơn quá hạn lấy tại tủ, đồ đã chuyển về quầy (`EXPIRED`): làm như đơn gửi tủ. Người đặt mở trang
+/// "Nhận đồ tại quầy" (tình trạng, bản đồ, thanh toán số còn thiếu); người nhận chỉ được dẫn tới quầy — không đọc
+/// được đơn của người đặt (`GET /api/orders/{id}` chỉ cho chủ đơn). Quầy trao cho người gửi hoặc người nhận.
+enum DroneCounterView {
+  /// Đơn chưa chuyển về quầy, hoặc người xem không liên quan.
+  none,
+
+  /// Người đặt: nút "Nhận đồ tại quầy".
+  booker,
+
+  /// Người nhận có tài khoản: lời dẫn tới quầy.
+  receiver,
+}
+
 /// Thao tác khách được thấy trên màn theo dõi, theo vai trò và trạng thái đơn.
 class DroneCustomerActions {
   const DroneCustomerActions({
@@ -81,6 +95,7 @@ class DroneCustomerActions {
     required this.canConfirmDrop,
     required this.canCancel,
     required this.pickup,
+    this.counter = DroneCounterView.none,
   });
 
   factory DroneCustomerActions.of(
@@ -109,6 +124,13 @@ class DroneCustomerActions {
       canConfirmDrop: booker && status.needsParcelDrop,
       canCancel: booker && status.canCustomerCancel,
       pickup: pickup,
+      counter: status.stage != DroneDeliveryStage.expired
+          ? DroneCounterView.none
+          : switch (role) {
+              DroneViewerRole.booker => DroneCounterView.booker,
+              DroneViewerRole.receiver => DroneCounterView.receiver,
+              DroneViewerRole.other => DroneCounterView.none,
+            },
     );
   }
 
@@ -117,4 +139,5 @@ class DroneCustomerActions {
   final bool canConfirmDrop;
   final bool canCancel;
   final DronePickupAction pickup;
+  final DroneCounterView counter;
 }

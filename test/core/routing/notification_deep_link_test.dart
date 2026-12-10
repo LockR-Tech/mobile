@@ -117,6 +117,13 @@ void main() {
   group('KTV tủ', () {
     const role = AppRole.lockerTechnician;
 
+    test('F1-G23 — drone bay về trạm mình phụ trách mở tab "Kiểm tra tủ"', () {
+      expect(
+        link('DRONE_RETURN_STATION', role, referenceId: '21', referenceType: 'ORDER'),
+        '/technician-home?tab=inspect',
+      );
+    });
+
     test('phiếu/lịch mở đúng tab kèm id', () {
       expect(
         link('locker.report.routed', role, referenceId: '5'),

@@ -1510,7 +1510,7 @@
   "stgDescDrop": "The parcel was reported dropped from the drone during flight. See the recovery progress and resolution in the order's incident card.",
   "stgDescCancelled": "The order stopped before the drone took off",
   "stgDescReceived": "The recipient has taken the parcel from the locker",
-  "stgDescExpired": "The pickup deadline has passed, please contact support",
+  "stgDescExpired": "Not collected in time — the items go to the counter to be collected there",
   "stgDescUpdate": "Your order has a new update",
   "droneNoWeatherData": "No weather data yet.",
   "failWeather": "Flights paused due to weather or an operations order",
@@ -5841,5 +5841,11 @@
   "storageTransferTitle": "Request a transfer",
   "storageTransferReason": "Reason (off, busy…)",
   "storageTransferSend": "Send request",
-  "storageTransferPending": "Transfer requested ({reason}). Waiting for the admin to reassign — the deadline still counts for you meanwhile."
+  "storageTransferPending": "Transfer requested ({reason}). Waiting for the admin to reassign — the deadline still counts for you meanwhile.",
+  "techDroneReturnsTitle": "{count, plural, =1{1 drone returning to your station} other{{count} drones returning to your station}}",
+  "techDroneReturnsHint": "When a drone lands on the locker's pad, read its battery level and tap \"Drone is back\". The drone technician who launched the flight can confirm too — whoever taps first records it.",
+  "techDroneReturnDrone": "Drone {drone} · order {order}",
+  "techDroneReturnLaunchedBy": "Launched by drone technician {name}",
+  "ddCounterTitle": "Items moved to the counter",
+  "ddCounterReceiver": "The pickup deadline passed, so a technician is taking the items to the locker's store counter. Lock.R will tell you when they arrive; bring the phone whose number is on the order so staff can verify you."
 }

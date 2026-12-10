@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:smart_laundry_locker/core/config/business_config_service.dart';
@@ -29,6 +28,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/mode
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_delivery_detail.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/drone_technician_errors.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/drone_return_confirm_dialog.dart';
 import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_rules.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/technician_session.dart';
@@ -4776,92 +4776,19 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   ) async {
     final orderId = _asInt(order['orderId']);
     if (orderId == null) return;
-    // Để trống, không điền sẵn pin đang lưu: số đó thường là pin lúc phóng, KTV bấm luôn
-    // thì drone pin yếu vẫn về "Sẵn sàng" thay vì "Đang sạc". KTV phải đọc pin thật trên drone.
-    final batteryCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
-    String? error;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(context.l10n.dtReturnConfirmTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                ret['status'] == 'OVERDUE'
-                    ? context.l10n.dtReturnConfirmHintOverdue
-                    : context.l10n.dtReturnConfirmHint(
-                        _minPreflightBatteryPercent,
-                      ),
-                style: const TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const ValueKey('drone-return-battery'),
-                controller: batteryCtrl,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(
-                  labelText: context.l10n.dtReturnBatteryLabel,
-                  suffixText: '%',
-                  errorText: error,
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: noteCtrl,
-                minLines: 1,
-                maxLines: 3,
-                maxLength: 500,
-                decoration: InputDecoration(
-                  label: OptionalText(context.l10n.dtNoteOptional),
-                  isDense: true,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(context.l10n.commonNotYet),
-            ),
-            FilledButton(
-              key: const ValueKey('drone-return-submit'),
-              onPressed: () {
-                final value = int.tryParse(batteryCtrl.text.trim());
-                if (value == null || value < 0 || value > 100) {
-                  setLocal(() => error = context.l10n.dtReturnBatteryInvalid);
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              child: Text(context.l10n.dtReturnConfirmAction),
-            ),
-          ],
-        ),
-      ),
+    final input = await showDroneReturnConfirmDialog(
+      context,
+      overdue: ret['status'] == 'OVERDUE',
+      minPreflightBatteryPercent: _minPreflightBatteryPercent,
     );
-    final battery = int.tryParse(batteryCtrl.text.trim());
-    final note = noteCtrl.text;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      batteryCtrl.dispose();
-      noteCtrl.dispose();
-    });
-    if (ok != true || battery == null) return;
+    if (input == null || !mounted) return;
     await _runOrderAction(
       orderId,
       'drone-return',
       () => _service.confirmDroneReturn(
         orderId,
-        batteryPercent: battery,
-        note: note,
+        batteryPercent: input.battery,
+        note: input.note,
       ),
       success: L10n.current.dtReturnConfirmed,
       reloadOnError: true,

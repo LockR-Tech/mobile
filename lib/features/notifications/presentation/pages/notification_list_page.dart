@@ -500,6 +500,7 @@ class _NotificationListPageState extends State<NotificationListPage> {
     switch (normalized) {
       case 'DRONE_ORDER_CREATED':
       case 'DRONE_RETURN_FLIGHT':
+      case 'DRONE_RETURN_STATION':
         return LucideIcons.drone;
       case 'OPEN_ORDER_DETAIL':
         return LucideIcons.package;
