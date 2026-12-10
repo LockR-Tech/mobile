@@ -13,6 +13,9 @@ bool notificationMatchesRole({
   final kind = (type ?? '').trim().toLowerCase().replaceAll('_', '.');
   final refType = (referenceType ?? '').trim().toUpperCase();
 
+  // `DRONE_RETURN_STATION` sau khi chuẩn hoá — khớp `NotificationRoleScope.STATION_RETURN_KIND` ở backend.
+  const stationReturnKind = 'drone.return.station';
+
   bool isReporterCustomerOverride() =>
       kind == 'locker.report.claimed' ||
       kind == 'locker.report.resolved' ||
@@ -25,7 +28,8 @@ bool notificationMatchesRole({
     if (kind.startsWith('drone.report.') ||
         kind.startsWith('drone.schedule.') ||
         // F1-G22 — `DRONE_RETURN_FLIGHT`: drone đang bay về / quá hạn / đã về trạm, gửi KTV đã phóng chuyến.
-        kind.startsWith('drone.return.') ||
+        // Trừ bản gửi KTV tủ ở trạm (F1-G23).
+        (kind.startsWith('drone.return.') && kind != stationReturnKind) ||
         kind == 'drone.order.created' ||
         refType == 'DRONE_REPORT') {
       return true;
@@ -37,6 +41,8 @@ bool notificationMatchesRole({
 
   bool isLockerTech() {
     if (isReporterCustomerOverride()) return false;
+    // F1-G23 — `DRONE_RETURN_STATION`: drone đang bay về / quá hạn về trạm (tủ) mà KTV tủ này phụ trách.
+    if (kind == stationReturnKind) return true;
     if (kind.startsWith('drone.report.') ||
         kind.startsWith('drone.schedule.') ||
         // F1-G22 — `DRONE_RETURN_FLIGHT`: drone đang bay về / quá hạn / đã về trạm, gửi KTV đã phóng chuyến.

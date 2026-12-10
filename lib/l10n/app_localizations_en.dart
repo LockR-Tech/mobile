@@ -5328,7 +5328,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stgDescExpired =>
-      'The pickup deadline has passed, please contact support';
+      'Not collected in time — the items go to the counter to be collected there';
 
   @override
   String get stgDescUpdate => 'Your order has a new update';
@@ -16941,4 +16941,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String storageTransferPending(Object reason) {
     return 'Transfer requested ($reason). Waiting for the admin to reassign — the deadline still counts for you meanwhile.';
   }
+
+  @override
+  String techDroneReturnsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count drones returning to your station',
+      one: '1 drone returning to your station',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get techDroneReturnsHint =>
+      'When a drone lands on the locker\'s pad, read its battery level and tap \"Drone is back\". The drone technician who launched the flight can confirm too — whoever taps first records it.';
+
+  @override
+  String techDroneReturnDrone(Object drone, Object order) {
+    return 'Drone $drone · order $order';
+  }
+
+  @override
+  String techDroneReturnLaunchedBy(Object name) {
+    return 'Launched by drone technician $name';
+  }
+
+  @override
+  String get ddCounterTitle => 'Items moved to the counter';
+
+  @override
+  String get ddCounterReceiver =>
+      'The pickup deadline passed, so a technician is taking the items to the locker\'s store counter. Lock.R will tell you when they arrive; bring the phone whose number is on the order so staff can verify you.';
 }

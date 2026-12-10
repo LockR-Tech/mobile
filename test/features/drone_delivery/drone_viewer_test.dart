@@ -109,6 +109,36 @@ void main() {
         DronePickupAction.none,
       );
     });
+
+    test('F1-G23 — quá hạn chuyển về quầy: người đặt mở "Nhận đồ tại quầy", người nhận được dẫn tới quầy', () {
+      const expired = DroneDeliveryStatus(
+        status: 'EXPIRED',
+        userId: 10,
+        receiverUserId: 20,
+      );
+      expect(expired.stage, DroneDeliveryStage.expired);
+      expect(
+        DroneCustomerActions.of(expired, DroneViewerRole.booker).counter,
+        DroneCounterView.booker,
+      );
+      expect(
+        DroneCustomerActions.of(expired, DroneViewerRole.receiver).counter,
+        DroneCounterView.receiver,
+      );
+      expect(
+        DroneCustomerActions.of(expired, DroneViewerRole.other).counter,
+        DroneCounterView.none,
+      );
+      // Còn ở tủ thì chưa có lối quầy; quá hạn không còn nút "Nhận hàng" ở tủ.
+      expect(
+        DroneCustomerActions.of(unpaid, DroneViewerRole.booker).counter,
+        DroneCounterView.none,
+      );
+      expect(
+        DroneCustomerActions.of(expired, DroneViewerRole.receiver).pickup,
+        DronePickupAction.none,
+      );
+    });
   });
 
   test('DROP_REPORTED có chặng riêng, không phải "Cập nhật đơn hàng"', () {

@@ -313,6 +313,11 @@ String? technicianRouteForNotification(
     return null;
   }
 
+  // F1-G23 — drone đang bay về / quá hạn về trạm mình phụ trách ⇒ tab "Kiểm tra tủ" (mục "Drone đang bay về trạm").
+  if (normalized == 'drone.return.station') {
+    return technicianHomeLocation(tab: 'inspect');
+  }
+
   // Thu hồi kiện hàng rơi từ drone giao cho KTV tủ
   if (normalized.startsWith('drone.parcel.recovery.') ||
       refType == 'DRONE_PARCEL_INCIDENT' ||

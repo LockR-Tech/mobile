@@ -5235,7 +5235,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get stgDescReceived => 'Người nhận đã lấy kiện hàng khỏi tủ';
 
   @override
-  String get stgDescExpired => 'Đã quá hạn nhận hàng, vui lòng liên hệ hỗ trợ';
+  String get stgDescExpired =>
+      'Quá hạn lấy tại tủ — đồ được mang về quầy để nhận lại';
 
   @override
   String get stgDescUpdate => 'Đơn hàng của bạn có cập nhật mới';
@@ -16568,4 +16569,30 @@ class AppLocalizationsVi extends AppLocalizations {
   String storageTransferPending(Object reason) {
     return 'Đã xin chuyển giao ($reason). Chờ admin giao KTV khác — trong lúc chờ, việc vẫn tính hạn cho bạn.';
   }
+
+  @override
+  String techDroneReturnsTitle(int count) {
+    return 'Drone đang bay về trạm của bạn ($count)';
+  }
+
+  @override
+  String get techDroneReturnsHint =>
+      'Khi drone đáp ở bãi đáp của tủ, đọc mức pin trên drone rồi bấm \"Drone đã về trạm\". KTV drone đã phóng chuyến cũng xác nhận được — ai bấm trước thì chuyến được ghi nhận.';
+
+  @override
+  String techDroneReturnDrone(Object drone, Object order) {
+    return 'Drone $drone · đơn $order';
+  }
+
+  @override
+  String techDroneReturnLaunchedBy(Object name) {
+    return 'KTV drone phóng chuyến: $name';
+  }
+
+  @override
+  String get ddCounterTitle => 'Đồ đã chuyển về quầy';
+
+  @override
+  String get ddCounterReceiver =>
+      'Đơn đã quá hạn lấy tại tủ nên kỹ thuật viên mang đồ về quầy cửa hàng của tủ. Lock.R sẽ báo khi đồ đã tới quầy; khi tới nhận, mang theo điện thoại có số đã ghi trên đơn để nhân viên đối chiếu.';
 }

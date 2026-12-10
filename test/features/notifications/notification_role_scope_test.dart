@@ -185,6 +185,17 @@ void main() {
     expect(sees(AppRole.lockerTechnician), isFalse);
   });
 
+  test('F1-G23 — bản gửi KTV tủ phụ trách trạm về chỉ thuộc KTV tủ', () {
+    bool sees(AppRole role) => notificationMatchesRole(
+      type: 'DRONE_RETURN_STATION',
+      referenceType: 'ORDER',
+      role: role,
+    );
+    expect(sees(AppRole.lockerTechnician), isTrue);
+    expect(sees(AppRole.droneTechnician), isFalse);
+    expect(sees(AppRole.customer), isFalse);
+  });
+
   test('NotificationProvider tách danh sách, unreadCount và readAll theo UI vai trò', () async {
     final repo = _FakeNotificationRepository();
     final provider = NotificationProvider(repo);

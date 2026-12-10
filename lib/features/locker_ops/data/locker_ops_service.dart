@@ -1372,6 +1372,23 @@ class LockerOpsService {
   Future<List<Map<String, dynamic>>> droneRecoveries() =>
       _list('/api/locker-technician/drone-recoveries');
 
+  /// F1-G23 — drone đang bay về (hoặc quá hạn chưa về) các trạm mà KTV tủ đang đăng nhập phụ trách.
+  Future<List<Map<String, dynamic>>> stationDroneReturns() =>
+      _list('/api/locker-technician/drone-orders/returning');
+
+  /// F1-G23 — KTV tủ phụ trách trạm xác nhận drone đã đáp, kèm mức pin; server trả danh sách còn chờ.
+  Future<List<Map<String, dynamic>>> confirmStationDroneReturn(
+    int orderId, {
+    required int batteryPercent,
+    String? note,
+  }) => _postList(
+    '/api/locker-technician/drone-orders/$orderId/return-confirmation',
+    {
+      'batteryPercent': batteryPercent,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    },
+  );
+
   Future<Map<String, dynamic>> droneRecovery(int incidentId) =>
       _map('GET', '/api/locker-technician/drone-recoveries/$incidentId');
 

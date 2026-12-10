@@ -9161,7 +9161,7 @@ abstract class AppLocalizations {
   /// No description provided for @stgDescExpired.
   ///
   /// In vi, this message translates to:
-  /// **'Đã quá hạn nhận hàng, vui lòng liên hệ hỗ trợ'**
+  /// **'Quá hạn lấy tại tủ — đồ được mang về quầy để nhận lại'**
   String get stgDescExpired;
 
   /// No description provided for @stgDescUpdate.
@@ -28056,6 +28056,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã xin chuyển giao ({reason}). Chờ admin giao KTV khác — trong lúc chờ, việc vẫn tính hạn cho bạn.'**
   String storageTransferPending(Object reason);
+
+  /// No description provided for @techDroneReturnsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone đang bay về trạm của bạn ({count})'**
+  String techDroneReturnsTitle(int count);
+
+  /// No description provided for @techDroneReturnsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khi drone đáp ở bãi đáp của tủ, đọc mức pin trên drone rồi bấm \"Drone đã về trạm\". KTV drone đã phóng chuyến cũng xác nhận được — ai bấm trước thì chuyến được ghi nhận.'**
+  String get techDroneReturnsHint;
+
+  /// No description provided for @techDroneReturnDrone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone {drone} · đơn {order}'**
+  String techDroneReturnDrone(Object drone, Object order);
+
+  /// No description provided for @techDroneReturnLaunchedBy.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV drone phóng chuyến: {name}'**
+  String techDroneReturnLaunchedBy(Object name);
+
+  /// No description provided for @ddCounterTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đồ đã chuyển về quầy'**
+  String get ddCounterTitle;
+
+  /// No description provided for @ddCounterReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã quá hạn lấy tại tủ nên kỹ thuật viên mang đồ về quầy cửa hàng của tủ. Lock.R sẽ báo khi đồ đã tới quầy; khi tới nhận, mang theo điện thoại có số đã ghi trên đơn để nhân viên đối chiếu.'**
+  String get ddCounterReceiver;
 }
 
 class _AppLocalizationsDelegate
