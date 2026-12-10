@@ -3484,6 +3484,60 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sendStepRecipientPicks => 'Người nhận lấy';
 
   @override
+  String get sendClosedCompletedTitle => 'Người nhận đã lấy hàng';
+
+  @override
+  String get sendClosedCompletedBody =>
+      'Đơn gửi đã hoàn tất — ô đã trả lại cho tủ, mã mở ô không còn dùng được.';
+
+  @override
+  String get sendClosedCanceledTitle => 'Đơn gửi đã huỷ';
+
+  @override
+  String get sendClosedCanceledBody =>
+      'Đơn không còn dùng được: không mở ô, không xác nhận bỏ hàng. Muốn gửi lại thì tạo đơn mới.';
+
+  @override
+  String get sendClosedExpiredTitle => 'Quá hạn lấy hàng';
+
+  @override
+  String get sendClosedExpiredBody =>
+      'Người nhận chưa lấy kịp nên hàng được mang về quầy. Xem cách nhận lại trong Đơn của tôi.';
+
+  @override
+  String get sendConfirmAfterOpen =>
+      'Nút xác nhận sáng lên khi ô đã được mở bằng mã gửi (nút trên hoặc nhập PIN tại tủ).';
+
+  @override
+  String get orderClosedOtherTitle => 'Đơn đã kết thúc';
+
+  @override
+  String orderClosedOtherBody(Object status) {
+    return 'Trạng thái hiện tại: $status. Xem chi tiết trong Đơn của tôi.';
+  }
+
+  @override
+  String get rentClosedCompletedTitle => 'Lượt thuê đã kết thúc';
+
+  @override
+  String get rentClosedCompletedBody =>
+      'Ô đã trả lại cho tủ, mã mở ô không còn dùng được.';
+
+  @override
+  String get rentClosedCanceledTitle => 'Đơn thuê đã huỷ';
+
+  @override
+  String get rentClosedCanceledBody =>
+      'Mã mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.';
+
+  @override
+  String get rentClosedExpiredTitle => 'Quá hạn thuê';
+
+  @override
+  String get rentClosedExpiredBody =>
+      'Đồ được mang về quầy. Xem cách nhận lại trong Đơn của tôi.';
+
+  @override
   String get rentPaymentWaiting =>
       'Đang chờ xác nhận thanh toán, vui lòng đợi giây lát';
 

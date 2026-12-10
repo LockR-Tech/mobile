@@ -3539,6 +3539,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendStepRecipientPicks => 'Recipient picks up';
 
   @override
+  String get sendClosedCompletedTitle =>
+      'The recipient has picked up the parcel';
+
+  @override
+  String get sendClosedCompletedBody =>
+      'This order is complete — the compartment is free again and its code no longer works.';
+
+  @override
+  String get sendClosedCanceledTitle => 'Order cancelled';
+
+  @override
+  String get sendClosedCanceledBody =>
+      'This order can no longer be used: no opening, no drop-off confirmation. Create a new order to send again.';
+
+  @override
+  String get sendClosedExpiredTitle => 'Pickup deadline passed';
+
+  @override
+  String get sendClosedExpiredBody =>
+      'The recipient didn\'t pick up in time, so the parcel is being taken to the counter. See how to collect it in My orders.';
+
+  @override
+  String get sendConfirmAfterOpen =>
+      'This button turns on once the compartment has been opened with the drop-off code (button above or PIN at the locker).';
+
+  @override
+  String get orderClosedOtherTitle => 'Order closed';
+
+  @override
+  String orderClosedOtherBody(Object status) {
+    return 'Current status: $status. See the details in My orders.';
+  }
+
+  @override
+  String get rentClosedCompletedTitle => 'Rental ended';
+
+  @override
+  String get rentClosedCompletedBody =>
+      'The compartment is free again and its code no longer works.';
+
+  @override
+  String get rentClosedCanceledTitle => 'Rental cancelled';
+
+  @override
+  String get rentClosedCanceledBody =>
+      'The compartment code no longer works. Create a new order to rent again.';
+
+  @override
+  String get rentClosedExpiredTitle => 'Rental overdue';
+
+  @override
+  String get rentClosedExpiredBody =>
+      'Your items are being taken to the counter. See how to collect them in My orders.';
+
+  @override
   String get rentPaymentWaiting =>
       'Waiting for payment confirmation, please wait a moment';
 

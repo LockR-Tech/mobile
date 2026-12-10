@@ -17,6 +17,7 @@ import 'package:smart_laundry_locker/features/locker_ops/domain/pickup_code_shar
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/counter_pickup_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/receiver_order_detail_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/live_order.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/locker_maps.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/loyalty_redeem_toggle.dart';
@@ -4257,9 +4258,37 @@ class _MyLockerOrderDetailPage extends StatefulWidget {
       _MyLockerOrderDetailPageState();
 }
 
-class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage> {
+class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
+    with LiveOrderRefresh {
   late Map<String, dynamic> _currentOrder = widget.order;
   bool _refreshing = false;
+
+  // Trước đây chỉ làm mới khi bấm nút / kéo xuống: đơn đổi ở kiosk (bỏ hàng, người nhận lấy, kết thúc thuê)
+  // mà trang vẫn hiện trạng thái cũ. Nay tự tải lại khi server báo đơn đổi và định kỳ khi đơn còn chạy.
+  @override
+  void initState() {
+    super.initState();
+    startLiveOrder();
+  }
+
+  @override
+  void dispose() {
+    stopLiveOrder();
+    super.dispose();
+  }
+
+  @override
+  Map<String, dynamic>? get liveOrder => _currentOrder;
+
+  /// Tải lại ngầm chỉ đơn này (không tải lại cả danh sách); giữ các trường danh sách đã ghép sẵn.
+  @override
+  Future<void> loadLiveOrder() async {
+    final id = _asInt(_currentOrder['id']);
+    if (id == null) return;
+    final fresh = await widget.service.order(id);
+    if (!mounted || fresh.isEmpty || _asInt(_currentOrder['id']) != id) return;
+    setState(() => _currentOrder = {..._currentOrder, ...fresh});
+  }
 
   Future<void> _refresh() async {
     if (_refreshing) return;
@@ -4271,7 +4300,10 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage> {
       }
     } catch (_) {
     } finally {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted) {
+        setState(() => _refreshing = false);
+        scheduleLiveOrderPoll();
+      }
     }
   }
 
@@ -4724,7 +4756,14 @@ class _DetailSheet extends StatelessWidget {
           label: context.l10n.ordIDroppedOff,
           icon: LucideIcons.packageCheck,
           primary: !canDrop,
-          onTap: () => onConfirmDrop(id),
+          // Đơn gửi hàng: server chỉ nhận khi ô đã được mở bằng mã gửi ⇒ chưa mở thì nút mờ.
+          onTap: type == 'SEND' &&
+                  !canConfirmSendDrop(
+                    order,
+                    requiresOpen: config.sendConfirmRequiresOpen,
+                  )
+              ? null
+              : () => onConfirmDrop(id),
           ),
         ),
       if (canCreatorOpenToPickup) ...[

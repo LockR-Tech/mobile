@@ -1685,6 +1685,26 @@
   "sendIDropped": "Tôi đã bỏ hàng vào ô",
   "sendStepDrop": "Bỏ hàng",
   "sendStepRecipientPicks": "Người nhận lấy",
+  "sendClosedCompletedTitle": "Người nhận đã lấy hàng",
+  "sendClosedCompletedBody": "Đơn gửi đã hoàn tất — ô đã trả lại cho tủ, mã mở ô không còn dùng được.",
+  "sendClosedCanceledTitle": "Đơn gửi đã huỷ",
+  "sendClosedCanceledBody": "Đơn không còn dùng được: không mở ô, không xác nhận bỏ hàng. Muốn gửi lại thì tạo đơn mới.",
+  "sendClosedExpiredTitle": "Quá hạn lấy hàng",
+  "sendClosedExpiredBody": "Người nhận chưa lấy kịp nên hàng được mang về quầy. Xem cách nhận lại trong Đơn của tôi.",
+  "sendConfirmAfterOpen": "Nút xác nhận sáng lên khi ô đã được mở bằng mã gửi (nút trên hoặc nhập PIN tại tủ).",
+  "orderClosedOtherTitle": "Đơn đã kết thúc",
+  "orderClosedOtherBody": "Trạng thái hiện tại: {status}. Xem chi tiết trong Đơn của tôi.",
+  "@orderClosedOtherBody": {
+    "placeholders": {
+      "status": {}
+    }
+  },
+  "rentClosedCompletedTitle": "Lượt thuê đã kết thúc",
+  "rentClosedCompletedBody": "Ô đã trả lại cho tủ, mã mở ô không còn dùng được.",
+  "rentClosedCanceledTitle": "Đơn thuê đã huỷ",
+  "rentClosedCanceledBody": "Mã mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.",
+  "rentClosedExpiredTitle": "Quá hạn thuê",
+  "rentClosedExpiredBody": "Đồ được mang về quầy. Xem cách nhận lại trong Đơn của tôi.",
   "rentPaymentWaiting": "Đang chờ xác nhận thanh toán, vui lòng đợi giây lát",
   "rentOpenedStart": "Ô đã mở thành công — bắt đầu kỳ thuê!",
   "rentOpenSimulated": "Không mở được ô thật (giả lập: đã xác nhận bỏ đồ & bắt đầu kỳ thuê)",

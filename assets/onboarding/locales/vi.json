@@ -953,8 +953,8 @@
       "summary": "Hộp mở ra khi chạm \"Ô của bạn\": mã mở ô, mở tủ, kết thúc thuê, báo lỗi."
     },
     "kiosk-order-time": {
-      "title": "Chọn thời gian thuê",
-      "summary": "Chọn số giờ hoặc số ngày thuê; giá hiện ngay trên từng mức."
+      "title": "Chọn loại đơn và thời gian thuê",
+      "summary": "Chọn thuê ô cho mình hay gửi hàng cho người khác; thuê ô thì chọn số giờ hoặc số ngày, giá hiện ngay trên từng mức."
     },
     "kiosk-order-day": {
       "title": "Thuê theo ngày",
@@ -1183,6 +1183,22 @@
     "drone-tech-process-flow": {
       "title": "Đọc sơ đồ quy trình",
       "summary": "Một sơ đồ xử lý: ai làm từng bước, điểm rẽ nhánh, chạm một bước để mở màn hình hoặc xem hướng dẫn."
+    },
+    "kiosk-send-receiver": {
+      "title": "Gửi hàng cho người khác",
+      "summary": "Nhập người nhận, chọn thời gian giữ hàng rồi tạo đơn gửi ngay tại tủ."
+    },
+    "kiosk-send-self": {
+      "title": "Không gửi cho chính mình",
+      "summary": "Người nhận là tài khoản của bạn thì kiosk không tạo đơn gửi — hãy thuê ô."
+    },
+    "kiosk-send-drop": {
+      "title": "Bỏ hàng gửi vào ô",
+      "summary": "Trả tiền xong ô tự mở: đặt kiện vào, đóng cửa rồi xác nhận đã bỏ hàng."
+    },
+    "kiosk-send-success": {
+      "title": "Đã gửi xong",
+      "summary": "Kiosk báo Lock.R đang gửi mã lấy hàng cho người nhận; người gửi không thấy mã nào."
     }
   },
   "steps": {
@@ -1788,7 +1804,7 @@
     },
     "admin-drone-detail-hardware-devices": {
       "title": "Ba cụm thiết bị",
-      "body": "Raspberry Pi (MAC, IP, cập nhật), Pixhawk (chế độ bay, động cơ, GPS, số vệ tinh) và nguồn (pin, điện áp, dòng xả)."
+      "body": "Raspberry Pi (MAC, IP, cập nhật), Pixhawk (chế độ bay, động cơ, GPS, số vệ tinh, vị trí cuối cùng kể cả lúc đứng yên, tốc độ) và nguồn (pin, điện áp, dòng xả). Pixhawk không báo % pin thì Pi ước tính theo điện áp — hiện \"≈\" và ghi \"Ước tính theo điện áp\"."
     },
     "admin-drone-detail-hardware-camera": {
       "title": "Camera trực tiếp",
@@ -1876,11 +1892,11 @@
     },
     "admin-drone-order-detail-map": {
       "title": "Bản đồ theo dõi",
-      "body": "Tủ gửi, tủ nhận, icon drone theo vị trí trực tiếp (không có tín hiệu thì vị trí hệ thống ước) và đường đã bay. Thả hàng xong drone bay về trạm (tủ gửi) theo nét cam; quá hạn chưa về thì ô chặng ghi \"Quá hạn chưa về trạm\"; khi đã xác nhận về, drone đậu ở trạm."
+      "body": "Tủ gửi, tủ nhận, icon drone theo vị trí trực tiếp (không có tín hiệu thì vị trí hệ thống ước) và đường đã bay. Thả hàng xong drone bay về trạm (tủ gửi) theo nét cam; quá hạn chưa về thì ô chặng ghi \"Quá hạn chưa về trạm\"; khi đã xác nhận về, drone đậu ở trạm. Nút ⤢ góc phải bản đồ mở xem toàn màn hình (Esc để thu nhỏ)."
     },
     "admin-drone-order-detail-track": {
       "title": "Nhật ký vị trí bay",
-      "body": "Các điểm GPS đã lưu (mới nhất trước): toạ độ, độ cao, tốc độ, pin; tải được CSV."
+      "body": "Các điểm GPS đã lưu (mới nhất trước): toạ độ, pin; tải được CSV. Đơn DEMO ghi pin lúc cất cánh. Drone đã được xác nhận về thì có thêm dòng \"Drone đã về trạm\" (toạ độ trạm, pin lúc xác nhận); cột Nguồn ghi KTV drone, KTV tủ ở trạm hay admin nào đã bấm — kèm tên — hoặc hệ thống tự xác nhận."
     },
     "admin-drone-order-detail-camera": {
       "title": "Giám sát camera trực tiếp",
@@ -1888,7 +1904,7 @@
     },
     "admin-drone-order-detail-return-flight": {
       "title": "Drone bay về trạm",
-      "body": "Hàng vào ô xong, drone bay về trạm nhà: khối này hiện giờ thả hàng, trạm và hạn về. KTV đã phóng chuyến hoặc KTV tủ phụ trách trạm xác nhận trên app, hoặc hệ thống tự xác nhận khi drone đáp trong bãi trạm; đơn DEMO cũng phải có người bấm như đơn thật. Dòng đã về ghi rõ ai xác nhận. Không liên lạc được ai thì nhập % pin, ghi chú rồi bấm \"Xác nhận drone đã về trạm\". Quá hạn thì drone chuyển \"Gặp sự cố\" kèm phiếu sự cố."
+      "body": "Hàng vào ô xong, drone bay về trạm nhà: khối này hiện giờ thả hàng, trạm và hạn về. KTV đã phóng chuyến hoặc KTV tủ phụ trách trạm xác nhận trên app, hoặc hệ thống tự xác nhận khi drone đáp trong bãi trạm. Không liên lạc được ai thì nhập % pin, ghi chú rồi bấm \"Xác nhận drone đã về trạm\". Quá hạn thì drone chuyển \"Gặp sự cố\" kèm phiếu sự cố."
     },
     "admin-drone-order-detail-close": {
       "title": "Xác nhận giao không hoàn tất",
@@ -5156,11 +5172,11 @@
     },
     "customer-send-drop-confirm": {
       "title": "Tôi đã bỏ hàng vào ô",
-      "body": "Đặt hàng, đóng cửa rồi bấm xác nhận: mã bỏ hàng hết hiệu lực, hệ thống sinh OTP mới gửi email/app cho người nhận và khoá mở ô ở phía bạn."
+      "body": "Nút chỉ sáng khi ô đã được mở bằng mã gửi (nút “Mở ô để bỏ hàng” hoặc nhập PIN ở kiosk). Đặt hàng, đóng cửa rồi bấm xác nhận: mã bỏ hàng hết hiệu lực, hệ thống sinh OTP mới gửi email/app cho người nhận và khoá mở ô ở phía bạn. Xác nhận ở kiosk thì màn hình tự chuyển sang bước 2, không cần tải lại."
     },
     "customer-send-done-card": {
       "title": "Đã bỏ hàng & bàn giao",
-      "body": "“Bước 2 — Đã bỏ hàng & bàn giao”: OTP mới đã gửi qua email và mục Hàng chờ nhận cho người nhận; phía người gửi chỉ xem chi tiết đơn và ẩn OTP."
+      "body": "“Bước 2 — Đã bỏ hàng & bàn giao”: OTP mới đã gửi qua email và mục Hàng chờ nhận cho người nhận; phía người gửi chỉ xem chi tiết đơn và ẩn OTP. Khi người nhận lấy hàng, đơn bị huỷ hay quá hạn, màn hình tự đổi sang trạng thái kết thúc."
     },
     "customer-send-done-deadline": {
       "title": "Hạn lấy hàng",
@@ -5208,7 +5224,7 @@
     },
     "customer-rent-result-card": {
       "title": "PIN thuê tủ",
-      "body": "Mã đơn, trạng thái, thanh toán và PIN/QR dùng nhiều lần trong kỳ thuê; khi đã bắt đầu thuê có giờ kết thúc và chính sách quá giờ."
+      "body": "Mã đơn, trạng thái, thanh toán và PIN/QR dùng nhiều lần trong kỳ thuê; khi đã bắt đầu thuê có giờ kết thúc và chính sách quá giờ. Màn hình tự cập nhật khi bạn bắt đầu hay kết thúc thuê ở kiosk; thuê xong thì ẩn PIN."
     },
     "customer-rent-result-open": {
       "title": "Mở ô để bỏ đồ",
@@ -5448,7 +5464,7 @@
     },
     "customer-order-detail-refresh": {
       "title": "Tải lại",
-      "body": "Tải lại đơn mới nhất, hoặc kéo trang xuống."
+      "body": "Đơn tự cập nhật khi trạng thái đổi (bỏ hàng, mở ô, lấy hàng ở kiosk). Bấm để tải lại ngay, hoặc kéo trang xuống."
     },
     "customer-order-detail-status": {
       "title": "Trạng thái đơn",
@@ -5492,7 +5508,7 @@
     },
     "customer-order-actions-confirm": {
       "title": "Xác nhận",
-      "body": "“Tôi đã bỏ đồ vào ô” sau khi bỏ hàng; “Tôi đã lấy đồ — hoàn tất” (app hỏi lại trước khi đóng đơn); đơn thuê có “Kết thúc thuê & lấy đồ” kèm hướng dẫn."
+      "body": "“Tôi đã bỏ đồ vào ô” sau khi bỏ hàng (đơn gửi: nút mờ cho đến khi ô đã được mở bằng mã gửi); “Tôi đã lấy đồ — hoàn tất” (app hỏi lại trước khi đóng đơn); đơn thuê có “Kết thúc thuê & lấy đồ” kèm hướng dẫn."
     },
     "customer-order-actions-overtime": {
       "title": "Phí quá giờ",
@@ -5628,7 +5644,7 @@
     },
     "drone-tech-orders-return-flight": {
       "title": "Drone đã về trạm",
-      "body": "Hàng vào ô xong, drone \"Đang bay về trạm\" và thẻ đơn hiện hạn về, kể cả khi người nhận đã lấy hàng. Drone đáp rồi thì bấm \"Drone đã về trạm\", nhập % pin hiện tại (nút chỉ hiện cho KTV đã phóng chuyến; KTV tủ phụ trách trạm cũng bấm được trên app KTV tủ). Drone gửi tín hiệu đáp trong bãi trạm thì tự xác nhận. Đơn DEMO cũng phải bấm như đơn thật. Dòng \"Drone đã về\" ghi rõ ai xác nhận (KTV, admin hay telemetry). Pin bằng hoặc dưới ngưỡng thì drone chuyển Đang sạc, còn lại Sẵn sàng; quá hạn về (mặc định 30 phút) mà chưa về thì drone chuyển Lỗi kèm phiếu sự cố."
+      "body": "Hàng vào ô xong, drone \"Đang bay về trạm\" và thẻ đơn hiện hạn về, kể cả khi người nhận đã lấy hàng. Drone đáp rồi thì bấm \"Drone đã về trạm\", nhập % pin hiện tại (nút chỉ hiện cho KTV đã phóng chuyến; KTV tủ phụ trách trạm cũng bấm được trên app KTV tủ). Drone gửi tín hiệu đáp trong bãi trạm thì tự xác nhận. Pin bằng hoặc dưới ngưỡng thì drone chuyển Đang sạc, còn lại Sẵn sàng; quá hạn về (mặc định 30 phút) mà chưa về thì drone chuyển Lỗi kèm phiếu sự cố."
     },
     "drone-tech-orders-blocked": {
       "title": "Đổi drone, giao không hoàn tất",
@@ -5876,7 +5892,7 @@
     },
     "kiosk-home-send": {
       "title": "\"Gửi Đồ / Thuê Tủ\"",
-      "body": "Thuê một ô cất đồ ngay tại tủ: đăng nhập bằng số điện thoại hoặc email, chọn ô, chọn thời gian rồi chuyển khoản. Nhãn xanh cho biết số ô còn trống."
+      "body": "Thuê một ô cất đồ cho mình, hoặc gửi hàng cho người khác ngay tại tủ: đăng nhập bằng số điện thoại hoặc email, chọn ô, chọn loại đơn rồi chuyển khoản. Nhãn xanh cho biết số ô còn trống."
     },
     "kiosk-home-report": {
       "title": "\"Báo sự cố\"",
@@ -5920,7 +5936,7 @@
     },
     "kiosk-rental-access-hint": {
       "title": "Ô đã mở",
-      "body": "Ô của lượt thuê đã mở. Chỉ mở ô thì lượt thuê vẫn chạy và vẫn tính giờ."
+      "body": "Ô của lượt thuê đã mở. Chỉ mở ô thì lượt thuê vẫn chạy và vẫn tính giờ. Cửa ô còn mở thì kiosk nhắc \"Vui lòng đóng cửa ô #…\" và kêu bíp."
     },
     "kiosk-rental-access-end": {
       "title": "\"Lấy hết đồ & kết thúc thuê\"",
@@ -5928,7 +5944,7 @@
     },
     "kiosk-rental-access-keep": {
       "title": "\"Chỉ lấy/cất đồ — tiếp tục thuê\"",
-      "body": "Chỉ lấy bớt hoặc cất thêm đồ: đóng cửa ô, mã vẫn dùng được tới khi hết hạn thuê."
+      "body": "Chỉ lấy bớt hoặc cất thêm đồ: đóng cửa ô, mã vẫn dùng được tới khi hết hạn thuê. Không bấm gì thì kiosk tự về màn hình chính (20 giây sau khi cửa đóng, hoặc 60 giây không chạm màn hình) và lượt thuê vẫn tiếp tục."
     },
     "kiosk-end-rental-dialog-box": {
       "title": "\"Kết thúc thuê?\"",
@@ -6176,7 +6192,7 @@
     },
     "kiosk-drop-confirm-later": {
       "title": "\"Để sau — xác nhận trên ứng dụng\"",
-      "body": "Về màn hình chờ; xác nhận đã bỏ hàng sau trong app Lock.R."
+      "body": "Về màn hình chờ; xác nhận đã bỏ hàng sau trong app Lock.R. Không bấm gì thì kiosk cũng tự về như vậy (20 giây sau khi cửa đóng, hoặc 60 giây không chạm màn hình)."
     },
     "kiosk-success-title": {
       "title": "Kết quả",
@@ -7040,7 +7056,7 @@
     },
     "admin-audit-logs-table": {
       "title": "Từng thao tác",
-      "body": "Mỗi dòng: lúc nào, ai bấm (kèm vai trò; \"Hệ thống\" là việc tự động), hành động, đối tượng (bấm để mở tủ / drone / tài khoản) và thay đổi từ → thành kèm lý do nếu có. Chặng drone bay về ghi \"Đang bay về trạm → Đã về trạm\"; người thao tác là người đã bấm xác nhận (\"Hệ thống\" khi drone tự báo đáp ở trạm)."
+      "body": "Mỗi dòng: lúc nào, ai bấm (kèm vai trò; \"Hệ thống\" là việc tự động), hành động, đối tượng (bấm để mở tủ / drone / tài khoản) và thay đổi từ → thành kèm lý do nếu có."
     },
     "admin-locker-audit-detail": {
       "title": "Mở chi tiết tủ",
@@ -7337,6 +7353,66 @@
     "customer-drone-tracking-route-counter": {
       "title": "Đồ đã chuyển về quầy",
       "body": "Quá hạn lấy tại tủ thì đồ được kỹ thuật viên mang về quầy cửa hàng của tủ, như đơn gửi tủ. Người đặt bấm \"Nhận đồ tại quầy\" để xem đồ đã tới quầy chưa, đường tới quầy và trả số tiền còn thiếu; người nhận chờ Lock.R báo đồ đã tới rồi mang điện thoại tới quầy để nhân viên đối chiếu."
+    },
+    "kiosk-order-time-kind": {
+      "title": "Thuê ô hay gửi hàng",
+      "body": "\"Thuê ô cất đồ\": giữ đồ cho chính bạn, mở lại ô bằng mã trong thời gian thuê. \"Gửi hàng cho người khác\": nhập người nhận, sau khi bạn bỏ hàng Lock.R gửi mã lấy hàng cho họ."
+    },
+    "kiosk-send-receiver-who": {
+      "title": "Người nhận",
+      "body": "Bắt buộc số điện thoại (10 số, bắt đầu bằng 0) và email người nhận; tên để người nhận biết kiện của mình. Mã lấy hàng gửi về email này — người nhận chưa có tài khoản Lock.R vẫn nhận được."
+    },
+    "kiosk-send-receiver-hours": {
+      "title": "Thời gian giữ hàng",
+      "body": "Phí gửi đã gồm một số giờ giữ hàng (mặc định 48 giờ), tính từ lúc bạn bỏ hàng. Người nhận cần thêm thời gian thì chọn mốc dài hơn — giá hiện ngay trên từng mốc."
+    },
+    "kiosk-send-receiver-summary": {
+      "title": "Tóm tắt đơn gửi",
+      "body": "Ô, người nhận, thời gian giữ hàng và phí gửi. Mã giảm giá (nếu có) trừ thẳng vào tổng."
+    },
+    "kiosk-send-receiver-note": {
+      "title": "Bạn không xem được mã lấy hàng",
+      "body": "Sau khi bạn bỏ hàng, mã lấy hàng chỉ gửi cho người nhận. Bạn theo dõi đơn trong app Lock.R."
+    },
+    "kiosk-send-receiver-submit": {
+      "title": "\"Tạo đơn gửi hàng\"",
+      "body": "Giữ ô cho đơn gửi và chuyển sang chuyển khoản VietQR như khi thuê ô. Gửi hàng chỉ dùng ô tiêu chuẩn — chọn ô lớn (XL) thì nút bị khoá, quay lại chọn ô khác."
+    },
+    "kiosk-send-self-msg": {
+      "title": "Người nhận là chính bạn",
+      "body": "Số điện thoại hoặc email người nhận trùng tài khoản đang đăng nhập (kiosk kiểm ngay, máy chủ kiểm lại theo tài khoản). Gửi hàng là gửi cho người khác; nút \"Tạo đơn gửi hàng\" bị khoá tới khi bạn sửa người nhận."
+    },
+    "kiosk-send-self-switch": {
+      "title": "\"Chuyển sang Thuê ô\"",
+      "body": "Muốn giữ đồ cho chính bạn thì thuê ô: bạn tự mở lại ô bằng mã trong thời gian thuê."
+    },
+    "kiosk-send-drop-hint": {
+      "title": "Đặt kiện vào ô",
+      "body": "Trả tiền xong ô tự mở. Đặt kiện vào, đóng cửa rồi bấm xác nhận."
+    },
+    "kiosk-send-drop-code": {
+      "title": "Mã lấy hàng gửi cho người nhận",
+      "body": "Kiosk không hiện mã nào cho người gửi: ô đã tự mở sau khi trả tiền. Chỉ khi bạn bấm \"Đã bỏ hàng xong\", Lock.R mới gửi mã lấy hàng tới email người nhận (trên màn chỉ hiện một phần email)."
+    },
+    "kiosk-send-drop-done": {
+      "title": "\"Đã bỏ hàng xong\"",
+      "body": "Bàn giao kiện cho người nhận: thời gian giữ hàng bắt đầu tính và người nhận nhận được mã lấy hàng."
+    },
+    "kiosk-send-drop-later": {
+      "title": "\"Để sau\"",
+      "body": "Chưa bỏ hàng ngay thì xác nhận sau trên app Lock.R; người nhận chỉ nhận mã khi bạn đã xác nhận bỏ hàng."
+    },
+    "kiosk-send-success-title": {
+      "title": "\"Đã bỏ hàng!\"",
+      "body": "Lock.R đang gửi mã lấy hàng tới email người nhận. Người nhận chưa thấy thư thì nhắc họ xem mục Spam / Quảng cáo; bạn gửi lại được trong app: mở đơn → \"Gửi lại thông tin cho người nhận\"."
+    },
+    "kiosk-send-success-receiver": {
+      "title": "Người nhận",
+      "body": "Email người nhận (che một phần) cùng mã đơn để bạn đối chiếu trong app. Màn này không hiện mã lấy hàng."
+    },
+    "kiosk-send-success-home": {
+      "title": "\"Về trang chủ\"",
+      "body": "Màn tự về sau 20 giây cho khách sau; cửa ô còn mở thì kiosk nhắc đóng cửa trước."
     }
   }
 }

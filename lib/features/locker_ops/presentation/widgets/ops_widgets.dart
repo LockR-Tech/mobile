@@ -557,7 +557,9 @@ class OpsSheetAction extends StatelessWidget {
   final String label;
   final IconData? icon;
   final Widget? leading;
-  final VoidCallback onTap;
+
+  /// null ⇒ nút mờ, không bấm được (việc chưa làm được ở trạng thái hiện tại của đơn).
+  final VoidCallback? onTap;
   final bool primary;
   final bool danger;
 
@@ -580,7 +582,9 @@ class OpsSheetAction extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
+      child: Opacity(
+        opacity: onTap == null ? 0.45 : 1,
+        child: Material(
         color: color.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
@@ -605,6 +609,7 @@ class OpsSheetAction extends StatelessWidget {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

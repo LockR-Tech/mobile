@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/core/config/business_config.dart';
 import 'package:smart_laundry_locker/core/network/dio_client.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/services/locker_ble_open_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
@@ -165,14 +166,18 @@ class _FakeSendLockerOpsService extends LockerOpsService {
   @override
   Future<Map<String, dynamic>> confirmDrop(int orderId) async {
     confirmDropCalls++;
-    return {
-      ..._order,
+    // Server ghi lại đơn: các lượt tải lại sau thấy đúng trạng thái mới.
+    _order.addAll({
       'status': 'STORING',
-      'paymentStatus': 'PAID',
       'pinCode': '222222',
       'pickupDeadline': '2026-09-23T10:00:00',
-    };
+    });
+    paid = true;
+    return {..._order, 'paymentStatus': 'PAID'};
   }
+
+  /// Đơn đổi ở nơi khác (kiosk, người nhận, hệ thống): server ghi lại đơn.
+  void serverUpdate(Map<String, dynamic> changes) => _order.addAll(changes);
 
   @override
   Future<List<Map<String, dynamic>>> paymentsByOrder(int orderId) async => const [];
@@ -421,6 +426,123 @@ void main() {
     expect(find.text('Mở ô để bỏ hàng'), findsNothing);
     expect(find.text('Tôi đã bỏ hàng vào ô'), findsNothing);
     expect(find.text('Hoàn tất'), findsOneWidget);
+    await drainToasts(tester);
+  });
+
+  Future<_FakeSendLockerOpsService> openPaidSendOrder(WidgetTester tester) async {
+    useBusinessConfig();
+    await tester.binding.setSurfaceSize(const Size(800, 2000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final service = _FakeSendLockerOpsService()
+      ..createdOverride = {'paymentStatus': 'PAID'};
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: SendParcelPage(
+          initialLockerId: 5,
+          initialLockerName: 'Tủ demo',
+          service: service,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '0909000000');
+    await tester.enterText(find.byKey(const ValueKey('send-receiver-email')), 'nhan@example.com');
+    await tester.tap(find.text('Tạo đơn gửi hàng'));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    return service;
+  }
+
+  OpsPrimaryButton primaryButton(WidgetTester tester, String label) => tester.widget<OpsPrimaryButton>(
+        find.ancestor(of: find.text(label), matching: find.byType(OpsPrimaryButton)),
+      );
+
+  testWidgets('chưa mở ô: "Tôi đã bỏ hàng vào ô" mờ như "Mở ô" sau khi mở, kèm lời giải thích', (tester) async {
+    final service = await openPaidSendOrder(tester);
+
+    expect(find.text('Bước 1 — Bỏ hàng vào ô'), findsOneWidget);
+    expect(primaryButton(tester, 'Mở ô để bỏ hàng').onPressed, isNotNull);
+    expect(primaryButton(tester, 'Tôi đã bỏ hàng vào ô').onPressed, isNull);
+    expect(find.textContaining('Nút xác nhận sáng lên khi ô đã được mở'), findsOneWidget);
+    await tester.tap(find.text('Tôi đã bỏ hàng vào ô'), warnIfMissed: false);
+    await tester.pump();
+    expect(service.confirmDropCalls, 0);
+
+    // Mở ô bằng mã ở kiosk (không có thông báo): lượt tải ngầm thấy `dropOpenedAt` ⇒ nút sáng, "Mở ô" mờ.
+    service.serverUpdate({'dropOpenedAt': '2026-09-21T10:00:00'});
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(primaryButton(tester, 'Mở ô để bỏ hàng').onPressed, isNull);
+    expect(primaryButton(tester, 'Tôi đã bỏ hàng vào ô').onPressed, isNotNull);
+    expect(find.textContaining('Nút xác nhận sáng lên khi ô đã được mở'), findsNothing);
+    await drainToasts(tester);
+  });
+
+  testWidgets('kiosk xác nhận bỏ hàng ⇒ màn tự sang Bước 2 không cần thoát ra vào lại', (tester) async {
+    final service = await openPaidSendOrder(tester);
+    expect(find.text('Bước 1 — Bỏ hàng vào ô'), findsOneWidget);
+
+    service.serverUpdate({
+      'status': 'STORING',
+      'dropOpenedAt': '2026-09-21T10:00:00',
+      'pinCode': '333333',
+      'pickupDeadline': '2026-09-23T10:00:00',
+    });
+    AppEventBus.instance.emit(const OrderChangedEvent(orderId: '91'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bước 2 — Đã bỏ hàng & bàn giao'), findsOneWidget);
+    expect(find.text('Mở ô để bỏ hàng'), findsNothing);
+    expect(find.text('Tôi đã bỏ hàng vào ô'), findsNothing);
+    expect(find.text('333333'), findsNothing);
+    await drainToasts(tester);
+  });
+
+  testWidgets('người nhận đã lấy hàng ⇒ đơn Hoàn tất không quay về Bước 1, không còn nút bỏ hàng', (tester) async {
+    final service = await openPaidSendOrder(tester);
+
+    service.serverUpdate({
+      'status': 'COMPLETED',
+      'dropOpenedAt': '2026-09-21T10:00:00',
+      'pinCode': '333333',
+    });
+    AppEventBus.instance.emit(const OrderChangedEvent(orderId: '91'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Người nhận đã lấy hàng'), findsOneWidget);
+    expect(find.text('Bước 1 — Bỏ hàng vào ô'), findsNothing);
+    expect(find.text('Mở ô để bỏ hàng'), findsNothing);
+    expect(find.text('Tôi đã bỏ hàng vào ô'), findsNothing);
+    expect(find.byType(AccessCredentials), findsNothing);
+    expect(find.text('Hoàn tất'), findsWidgets);
+
+    // Tin của đơn khác không làm tải lại; đơn đã kết thúc thì thôi tải ngầm.
+    final calls = service.confirmDropCalls;
+    AppEventBus.instance.emit(const OrderChangedEvent(orderId: '12345'));
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(service.confirmDropCalls, calls);
+    expect(find.text('Người nhận đã lấy hàng'), findsOneWidget);
+    await drainToasts(tester);
+  });
+
+  testWidgets('đơn bị huỷ ⇒ báo đã huỷ, không hiện mã, không thanh toán lại', (tester) async {
+    final service = await openPaidSendOrder(tester);
+    service
+      ..paid = false
+      ..serverUpdate({'status': 'CANCELED'});
+    AppEventBus.instance.emit(const OrderChangedEvent(orderId: '91'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Đơn gửi đã huỷ'), findsOneWidget);
+    expect(find.byType(AccessCredentials), findsNothing);
+    expect(find.text('Quét mã VietQR để thanh toán'), findsNothing);
+    expect(service.checkoutCalls, 0);
     await drainToasts(tester);
   });
 
