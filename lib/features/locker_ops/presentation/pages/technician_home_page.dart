@@ -389,8 +389,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
           .where((r) => !_isDroneReport(r))
           .toList();
       sortedRouted.sort(_compareReportsNewestFirst);
+      // Giữ nguyên danh sách server trả về (mine=true) như bên KTV Drone: gồm lịch đang phụ trách,
+      // kỳ được giao kiểm tra thay (cả khi đã nộp biên bản) và lịch đã chuyển KTV khác.
+      // Các chỗ chỉ cần lịch của mình (Việc của tôi, đếm đến hạn) tự lọc `_isScheduleMine`.
       final sortedSchedules = (schedules ?? _schedules)
-          .where((s) => !_isDroneSchedule(s) && _isScheduleMine(s))
+          .where((s) => !_isDroneSchedule(s))
           .toList();
       sortedSchedules.sort(_compareSchedulesNearestFirst);
       final lockers = fetchedLockers ?? _lockers;
