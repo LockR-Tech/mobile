@@ -4021,6 +4021,21 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   }
 
   Future<void> _showDroneInspectionSheet(Map<String, dynamic> schedule) async {
+    // Bắt đầu kiểm tra ⇒ server chuyển drone sang MAINTENANCE (không nhận chuyến
+    // bay) tới khi nộp biên bản. Server từ chối (drone đang bay, chưa tới hạn…) thì
+    // không mở biên bản.
+    final scheduleId = _asInt(schedule['id']);
+    if (scheduleId != null && schedule['droneUnitId'] != null) {
+      try {
+        await _service.startScheduleInspection(scheduleId);
+      } catch (e) {
+        _showSnack(droneTechnicianErrorMessage(e));
+        unawaited(_load());
+        return;
+      }
+      if (!mounted) return;
+      unawaited(_load());
+    }
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,

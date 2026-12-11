@@ -43,6 +43,7 @@ class _FakeMaintenanceService extends LockerOpsService {
   int? canceledReasonCode;
   String? canceledNote;
   String? requestedScheduleTarget;
+  int? startedScheduleId;
   int? completedScheduleId;
   List<Map<String, dynamic>>? completedChecklist;
   List<Map<String, dynamic>> incidents = const [];
@@ -357,6 +358,12 @@ class _FakeMaintenanceService extends LockerOpsService {
   Future<List<Map<String, dynamic>>> scheduleInspectionLogs(
     int scheduleId,
   ) async => const [];
+
+  @override
+  Future<Map<String, dynamic>> startScheduleInspection(int scheduleId) async {
+    startedScheduleId = scheduleId;
+    return {'id': scheduleId, 'droneUnitId': 9};
+  }
 
   @override
   Future<Map<String, dynamic>> completeInspection(
@@ -1343,6 +1350,8 @@ void main() {
       await tester.tap(find.text('Kiểm tra ngay'));
       await tester.pumpAndSettle();
 
+      // Bấm kiểm tra ⇒ báo server bắt đầu kiểm tra (drone chuyển MAINTENANCE).
+      expect(service.startedScheduleId, 71);
       expect(find.text('Hạng mục kiểm tra (0/2)'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('inspection-item-0-PASS')));
       await tester.tap(find.byKey(const ValueKey('inspection-item-1-PASS')));

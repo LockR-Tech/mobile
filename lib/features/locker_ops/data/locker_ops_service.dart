@@ -1090,6 +1090,13 @@ class LockerOpsService {
   Future<List<Map<String, dynamic>>> scheduleInspectionLogs(int scheduleId) =>
       _list('/api/maintenance/schedules/$scheduleId/logs');
 
+  /// KTV bấm "Bắt đầu kiểm tra" lịch drone → drone chuyển MAINTENANCE (không
+  /// nhận chuyến bay) tới khi nộp biên bản. Gọi lại khi đã bắt đầu thì giữ nguyên.
+  Future<Map<String, dynamic>> startScheduleInspection(int scheduleId) => _map(
+    'POST',
+    '/api/maintenance/schedules/$scheduleId/start',
+  );
+
   /// KTV đánh dấu đã kiểm tra xong 1 lịch → dời mốc đến hạn kế tiếp.
   Future<Map<String, dynamic>> completeSchedule(
     int scheduleId, {
