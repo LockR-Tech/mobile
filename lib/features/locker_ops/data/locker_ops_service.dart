@@ -1379,12 +1379,13 @@ class LockerOpsService {
   /// F1-G23 — KTV tủ phụ trách trạm xác nhận drone đã đáp, kèm mức pin; server trả danh sách còn chờ.
   Future<List<Map<String, dynamic>>> confirmStationDroneReturn(
     int orderId, {
-    required int batteryPercent,
+    // null ⇒ máy chủ dùng pin Pi đọc từ Pixhawk (F1-G26).
+    int? batteryPercent,
     String? note,
   }) => _postList(
     '/api/locker-technician/drone-orders/$orderId/return-confirmation',
     {
-      'batteryPercent': batteryPercent,
+      if (batteryPercent != null) 'batteryPercent': batteryPercent,
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
     },
   );
@@ -1676,13 +1677,14 @@ class LockerOpsService {
   /// đo được; pin ≤ ngưỡng nhận đơn ⇒ drone chuyển sạc, còn lại về sẵn sàng.
   Future<Map<String, dynamic>> confirmDroneReturn(
     int orderId, {
-    required int batteryPercent,
+    // null ⇒ máy chủ dùng pin Pi đọc từ Pixhawk (F1-G26).
+    int? batteryPercent,
     String? note,
   }) => _map(
     'POST',
     '/api/drone-technician/drone-orders/$orderId/return-confirmation',
     body: {
-      'batteryPercent': batteryPercent,
+      if (batteryPercent != null) 'batteryPercent': batteryPercent,
       if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
     },
   );

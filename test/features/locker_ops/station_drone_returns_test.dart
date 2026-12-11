@@ -82,7 +82,7 @@ void main() {
   });
 
   testWidgets('hộp xác nhận bắt buộc nhập pin 0–100 rồi trả pin và ghi chú', (tester) async {
-    ({int battery, String note})? result;
+    ({int? battery, String note})? result;
     await tester.pumpWidget(
       buildApp(
         Builder(
@@ -113,5 +113,77 @@ void main() {
 
     expect(result?.battery, 64);
     expect(find.byKey(const ValueKey('drone-return-battery')), findsNothing);
+  });
+
+  // F1-G26 — Pi đọc được pin từ Pixhawk: hiện sẵn số, không phải nhập, bấm xác nhận là xong.
+  testWidgets('có pin đọc từ drone: hiện sẵn, không nhập, gửi pin null', (tester) async {
+    ({int? battery, String note})? result;
+    var closed = false;
+    await tester.pumpWidget(
+      buildApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await showDroneReturnConfirmDialog(
+                context,
+                overdue: false,
+                minPreflightBatteryPercent: 20,
+                liveBatteryPercent: 82,
+                liveBatterySource: 'AUTOPILOT',
+                liveBatteryAt: DateTime(2026, 12, 11, 15, 22, 27),
+              );
+              closed = true;
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pin hiện tại: 82%'), findsOneWidget);
+    expect(find.text('Đọc từ Pixhawk · lúc 15:22:27'), findsOneWidget);
+    expect(find.byKey(const ValueKey('drone-return-battery')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('drone-return-submit')));
+    await tester.pumpAndSettle();
+
+    expect(closed, isTrue);
+    expect(result, isNotNull);
+    expect(result!.battery, isNull);
+  });
+
+  testWidgets('có pin đọc từ drone nhưng KTV sửa số: gửi số đã nhập', (tester) async {
+    ({int? battery, String note})? result;
+    await tester.pumpWidget(
+      buildApp(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await showDroneReturnConfirmDialog(
+                context,
+                overdue: false,
+                minPreflightBatteryPercent: 20,
+                liveBatteryPercent: 82,
+                liveBatterySource: 'VOLTAGE_ESTIMATE',
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ước tính theo điện áp pin'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('drone-return-toggle-manual')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('drone-return-battery')), '15');
+    await tester.tap(find.byKey(const ValueKey('drone-return-submit')));
+    await tester.pumpAndSettle();
+
+    expect(result?.battery, 15);
   });
 }

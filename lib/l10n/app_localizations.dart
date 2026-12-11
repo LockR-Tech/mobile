@@ -22495,6 +22495,48 @@ abstract class AppLocalizations {
   /// **'Drone về trễ nên đang ở trạng thái Lỗi kèm phiếu sự cố. Xác nhận để ghi nhận drone đã về; hoàn tất phiếu để drone hoạt động lại.'**
   String get dtReturnConfirmHintOverdue;
 
+  /// No description provided for @dtReturnConfirmHintLive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Pin đọc tự động từ drone, chỉ cần bấm xác nhận. Pin từ {min}% trở xuống thì drone chuyển sang sạc, còn lại sẵn sàng nhận đơn mới.'**
+  String dtReturnConfirmHintLive(int min);
+
+  /// No description provided for @dtReturnLiveBatteryValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Pin hiện tại: {percent}%'**
+  String dtReturnLiveBatteryValue(int percent);
+
+  /// No description provided for @dtReturnLiveBatterySourcePixhawk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc từ Pixhawk'**
+  String get dtReturnLiveBatterySourcePixhawk;
+
+  /// No description provided for @dtReturnLiveBatterySourceVoltage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ước tính theo điện áp pin'**
+  String get dtReturnLiveBatterySourceVoltage;
+
+  /// No description provided for @dtReturnLiveBatteryAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'lúc {time}'**
+  String dtReturnLiveBatteryAt(Object time);
+
+  /// No description provided for @dtReturnEditBattery.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số pin khác trên drone? Sửa số pin'**
+  String get dtReturnEditBattery;
+
+  /// No description provided for @dtReturnUseLiveBattery.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng pin đọc từ drone'**
+  String get dtReturnUseLiveBattery;
+
   /// No description provided for @dtReturnBatteryLabel.
   ///
   /// In vi, this message translates to:

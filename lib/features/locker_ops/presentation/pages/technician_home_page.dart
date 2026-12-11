@@ -1133,6 +1133,10 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
       overdue: '${item['status']}' == 'OVERDUE',
       minPreflightBatteryPercent:
           BusinessConfigService.instance.current.droneLowBatteryPercent,
+      // F1-G26 — pin Pi đọc từ Pixhawk: hiện sẵn, KTV chỉ bấm xác nhận.
+      liveBatteryPercent: _asInt(item['liveBatteryPercent']),
+      liveBatterySource: item['liveBatterySource']?.toString(),
+      liveBatteryAt: parseServerDateTime(item['liveBatteryAt']),
     );
     if (input == null || !mounted) return;
     setState(() => _droneReturnBusy.add(orderId));

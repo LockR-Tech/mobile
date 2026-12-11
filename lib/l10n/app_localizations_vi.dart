@@ -13228,6 +13228,33 @@ class AppLocalizationsVi extends AppLocalizations {
       'Drone về trễ nên đang ở trạng thái Lỗi kèm phiếu sự cố. Xác nhận để ghi nhận drone đã về; hoàn tất phiếu để drone hoạt động lại.';
 
   @override
+  String dtReturnConfirmHintLive(int min) {
+    return 'Pin đọc tự động từ drone, chỉ cần bấm xác nhận. Pin từ $min% trở xuống thì drone chuyển sang sạc, còn lại sẵn sàng nhận đơn mới.';
+  }
+
+  @override
+  String dtReturnLiveBatteryValue(int percent) {
+    return 'Pin hiện tại: $percent%';
+  }
+
+  @override
+  String get dtReturnLiveBatterySourcePixhawk => 'Đọc từ Pixhawk';
+
+  @override
+  String get dtReturnLiveBatterySourceVoltage => 'Ước tính theo điện áp pin';
+
+  @override
+  String dtReturnLiveBatteryAt(Object time) {
+    return 'lúc $time';
+  }
+
+  @override
+  String get dtReturnEditBattery => 'Số pin khác trên drone? Sửa số pin';
+
+  @override
+  String get dtReturnUseLiveBattery => 'Dùng pin đọc từ drone';
+
+  @override
   String get dtReturnBatteryLabel => 'Mức pin hiện tại';
 
   @override

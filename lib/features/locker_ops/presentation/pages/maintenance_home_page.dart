@@ -4804,6 +4804,10 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       context,
       overdue: ret['status'] == 'OVERDUE',
       minPreflightBatteryPercent: _minPreflightBatteryPercent,
+      // F1-G26 — pin Pi đọc từ Pixhawk: hiện sẵn, KTV chỉ bấm xác nhận.
+      liveBatteryPercent: _asInt(ret['liveBatteryPercent']),
+      liveBatterySource: ret['liveBatterySource']?.toString(),
+      liveBatteryAt: parseServerDateTime(ret['liveBatteryAt']),
     );
     if (input == null || !mounted) return;
     await _runOrderAction(

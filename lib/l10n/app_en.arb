@@ -4892,6 +4892,32 @@
   "dtReturnConfirmTitle": "Confirm drone is back at station",
   "dtReturnConfirmHint": "Enter the battery level shown on the drone. At {min}% or less the drone goes to charging, otherwise it is ready for new orders.",
   "dtReturnConfirmHintOverdue": "The drone came back late, so it is marked Fault with an incident ticket. Confirm to record its return; resolve the ticket to put it back in service.",
+  "dtReturnConfirmHintLive": "Battery is read automatically from the drone, just confirm. At {min}% or below the drone goes to charging, otherwise it is ready for new orders.",
+  "@dtReturnConfirmHintLive": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "dtReturnLiveBatteryValue": "Current battery: {percent}%",
+  "@dtReturnLiveBatteryValue": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "dtReturnLiveBatterySourcePixhawk": "Read from the Pixhawk",
+  "dtReturnLiveBatterySourceVoltage": "Estimated from battery voltage",
+  "dtReturnLiveBatteryAt": "at {time}",
+  "@dtReturnLiveBatteryAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "dtReturnEditBattery": "Drone shows a different level? Edit battery",
+  "dtReturnUseLiveBattery": "Use battery read from the drone",
   "dtReturnBatteryLabel": "Current battery",
   "dtReturnBatteryInvalid": "Enter a number from 0 to 100",
   "dtReturnConfirmed": "Drone return recorded",
