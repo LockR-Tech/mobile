@@ -4685,7 +4685,7 @@
   "dtPriorityHigh": "High priority",
   "dtPriorityLow": "Low priority",
   "dtInspectionFailedSnack": "Maintenance recorded as FAILED. The drone has been switched to fault and an incident ticket was opened per the server response.",
-  "dtInspectionPassedSnack": "Maintenance recorded as PASSED and the next cycle has been scheduled.",
+  "dtInspectionPassedSnack": "PASSED record submitted and the next cycle has been scheduled. The drone stays in Maintenance until an admin accepts the result.",
   "dtScheduleNoAddress": "This schedule has no drone station address.",
   "dtSourceLocker": "Source locker",
   "dtDestinationLocker": "Destination locker",

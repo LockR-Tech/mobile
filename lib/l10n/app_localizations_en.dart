@@ -12874,7 +12874,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dtInspectionPassedSnack =>
-      'Maintenance recorded as PASSED and the next cycle has been scheduled.';
+      'PASSED record submitted and the next cycle has been scheduled. The drone stays in Maintenance until an admin accepts the result.';
 
   @override
   String get dtScheduleNoAddress =>

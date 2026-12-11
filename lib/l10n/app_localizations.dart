@@ -21406,7 +21406,7 @@ abstract class AppLocalizations {
   /// No description provided for @dtInspectionPassedSnack.
   ///
   /// In vi, this message translates to:
-  /// **'Đã ghi nhận bảo trì ĐẠT và cập nhật chu kỳ tiếp theo.'**
+  /// **'Đã nộp biên bản ĐẠT, chu kỳ tiếp theo đã được cập nhật. Drone vẫn ở trạng thái Bảo trì cho tới khi quản trị viên ghi nhận.'**
   String get dtInspectionPassedSnack;
 
   /// No description provided for @dtScheduleNoAddress.

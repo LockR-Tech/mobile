@@ -12556,7 +12556,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dtInspectionPassedSnack =>
-      'Đã ghi nhận bảo trì ĐẠT và cập nhật chu kỳ tiếp theo.';
+      'Đã nộp biên bản ĐẠT, chu kỳ tiếp theo đã được cập nhật. Drone vẫn ở trạng thái Bảo trì cho tới khi quản trị viên ghi nhận.';
 
   @override
   String get dtScheduleNoAddress => 'Lịch này chưa có địa chỉ trạm Drone.';

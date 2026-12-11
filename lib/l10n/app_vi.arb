@@ -6878,7 +6878,7 @@
   "dtPriorityHigh": "Ưu tiên cao",
   "dtPriorityLow": "Ưu tiên thấp",
   "dtInspectionFailedSnack": "Đã ghi nhận bảo trì KHÔNG ĐẠT. Drone đã chuyển sang lỗi và phiếu sự cố đã được hệ thống mở.",
-  "dtInspectionPassedSnack": "Đã ghi nhận bảo trì ĐẠT và cập nhật chu kỳ tiếp theo.",
+  "dtInspectionPassedSnack": "Đã nộp biên bản ĐẠT, chu kỳ tiếp theo đã được cập nhật. Drone vẫn ở trạng thái Bảo trì cho tới khi quản trị viên ghi nhận.",
   "dtScheduleNoAddress": "Lịch này chưa có địa chỉ trạm Drone.",
   "dtSourceLocker": "Tủ nguồn",
   "dtDestinationLocker": "Tủ đích",
