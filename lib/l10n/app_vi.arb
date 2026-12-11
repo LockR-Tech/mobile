@@ -5648,6 +5648,12 @@
   "techHomeInvalidTicket": "Phiếu không hợp lệ.",
   "techHomeBoxIncidentSheetTitle": "Kiểm tra ô & Xử lý sự cố",
   "techHomeStep1PickBox": "1. Chọn ô gặp sự cố tại Kiosk:",
+  "techHomeBoxIncidentOnlyReportedBox": "Phiếu báo ô #{number} nên chỉ kiểm tra và mở ô này. Muốn thử các ô khác, dùng tab Kiểm tra tủ.",
+  "@techHomeBoxIncidentOnlyReportedBox": {
+    "placeholders": {
+      "number": {}
+    }
+  },
   "techHomeKioskNoBoxes": "Kiosk này chưa có danh sách ô.",
   "techHomeOrderLookupFailed": "Không tra được đơn trong ô ({error}). Kiểm tra thực tế (mở khẩn cấp) trước khi chọn phương án — tạm thời chỉ khoá ô.",
   "@techHomeOrderLookupFailed": {

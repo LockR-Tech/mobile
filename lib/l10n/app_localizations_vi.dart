@@ -10531,6 +10531,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techHomeStep1PickBox => '1. Chọn ô gặp sự cố tại Kiosk:';
 
   @override
+  String techHomeBoxIncidentOnlyReportedBox(Object number) {
+    return 'Phiếu báo ô #$number nên chỉ kiểm tra và mở ô này. Muốn thử các ô khác, dùng tab Kiểm tra tủ.';
+  }
+
+  @override
   String get techHomeKioskNoBoxes => 'Kiosk này chưa có danh sách ô.';
 
   @override

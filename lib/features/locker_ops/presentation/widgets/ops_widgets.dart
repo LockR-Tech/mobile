@@ -103,6 +103,11 @@ bool isReportClosed(dynamic status) {
   return s == 'RESOLVED' || s == 'CLOSED' || s == 'REJECTED';
 }
 
+/// Người báo chỉ đánh giá KTV khi phiếu Hoàn tất (`RESOLVED`); backend từ chối
+/// mọi trạng thái khác (`REPORT_NOT_RESOLVED`), kể cả phiếu "Không xác nhận".
+bool canRateReport(dynamic status) =>
+    '${status ?? ''}'.toUpperCase() == 'RESOLVED';
+
 String typeLabel(String? type) => switch (type) {
   'LAUNDRY' => L10n.current.typeLaundry,
   'SEND' => L10n.current.lockerSendParcel,
