@@ -18073,6 +18073,12 @@ abstract class AppLocalizations {
   /// **'1. Chọn ô gặp sự cố tại Kiosk:'**
   String get techHomeStep1PickBox;
 
+  /// No description provided for @techHomeBoxIncidentOnlyReportedBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiếu báo ô #{number} nên chỉ kiểm tra và mở ô này. Muốn thử các ô khác, dùng tab Kiểm tra tủ.'**
+  String techHomeBoxIncidentOnlyReportedBox(Object number);
+
   /// No description provided for @techHomeKioskNoBoxes.
   ///
   /// In vi, this message translates to:

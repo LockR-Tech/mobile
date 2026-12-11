@@ -10764,6 +10764,11 @@ class AppLocalizationsEn extends AppLocalizations {
       '1. Pick the faulty compartment at the Kiosk:';
 
   @override
+  String techHomeBoxIncidentOnlyReportedBox(Object number) {
+    return 'The ticket reports box #$number, so only this box can be checked and opened here. To test other boxes, use the Inspect tab.';
+  }
+
+  @override
   String get techHomeKioskNoBoxes => 'This Kiosk has no compartment list yet.';
 
   @override

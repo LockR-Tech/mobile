@@ -517,6 +517,7 @@ class _CreateReportPageState extends State<CreateReportPage> {
               label: context.l10n.crDescriptionField,
               hint: context.l10n.crDescriptionHint,
               maxLines: 4,
+              required: true,
             )),
             const SizedBox(height: 16),
             TourAnchor('my-report-create-locker', child: _buildLockerAddressDropdown()),
@@ -594,16 +595,31 @@ class _CreateReportPageState extends State<CreateReportPage> {
     required String label,
     required String hint,
     int maxLines = 1,
+    // Ghi "(Bắt buộc)" đỏ cạnh nhãn, giống mục ảnh hiện trường.
+    bool required = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.black87,
+        Text.rich(
+          TextSpan(
+            text: required ? '$label ' : label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Colors.black87,
+            ),
+            children: [
+              if (required)
+                TextSpan(
+                  text: '(${context.l10n.techHomeRequiredBadge})',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: 8),

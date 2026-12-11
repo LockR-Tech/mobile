@@ -154,6 +154,11 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   Timer? _boxDebounceTimer;
   final Set<int> _changedLockerIds = {};
   Timer? _deviceDebounceTimer;
+  Timer? _droneReturnsDebounceTimer;
+  // Bộ điều khiển rớt mạng thì máy chủ không có tin nào để đẩy (online tính
+  // theo nhịp tim) ⇒ tab Kiểm tra tủ hỏi lại định kỳ khi đang mở.
+  Timer? _inspectPollTimer;
+  static const _inspectPollInterval = Duration(seconds: 30);
 
   List<Map<String, dynamic>> get _lockerOptions => _lockers
       .where((locker) => _asInt(locker['id']) != null)
@@ -202,6 +207,13 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         }
         if (event.isDevice) {
           _scheduleDeviceRefresh();
+          // Tin thiết bị gồm cả cửa ô mở / đóng (`box-<id>`) và bộ điều khiển
+          // của tủ ⇒ cập nhật sơ đồ + cảm biến cửa của tủ đó, như khi ô đổi trạng thái.
+          final lockerId = int.tryParse(event.lockerId ?? '');
+          _scheduleBoxRefresh(lockerId ?? _selectedLockerId);
+        } else if (event.isDroneOrder) {
+          // Drone bay về trạm mình phụ trách (F1-G23) — chỉ tải lại mục đó.
+          _scheduleDroneReturnsRefresh();
         } else if (event.isReport ||
             event.isSchedule ||
             event.isLocker ||
@@ -221,15 +233,10 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     _availabilitySub = RealtimeNotificationService.instance.lockerAvailability
         .listen((lockerId) {
       if (!mounted) return;
-      _changedLockerIds.add(lockerId);
-      _boxDebounceTimer?.cancel();
-      _boxDebounceTimer = Timer(const Duration(milliseconds: 800), () {
-        if (!mounted) return;
-        final changed = Set<int>.of(_changedLockerIds);
-        _changedLockerIds.clear();
-        _refreshBoxes(changed);
-      });
+      _scheduleBoxRefresh(lockerId);
     });
+    _tabs.addListener(_syncInspectPolling);
+    _syncInspectPolling();
     _load().then((_) => _openDeepLinkTarget(
           reportId: widget.reportId,
           scheduleId: widget.scheduleId,
@@ -430,6 +437,10 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         });
       } else if (!silent || _selectedLockerId != nextSelectedId) {
         await _selectLocker(nextSelectedId);
+      } else {
+        // Tải ngầm (tin phiếu / tủ): sơ đồ + cảm biến cửa của tủ đang xem cũng
+        // phải mới, nhưng không xoá lưới hay hiện vòng quay.
+        await _refreshBoxes({nextSelectedId});
       }
     } catch (e) {
       if (mounted) {
@@ -467,16 +478,77 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     });
   }
 
-  /// Ô của các tủ [lockerIds] vừa đổi: tải ngầm sơ đồ tủ đang xem (không xoá
-  /// lưới trong lúc tải) cùng danh sách ô lỗi và ô bất thường.
+  /// Gom các tủ vừa đổi (ô đổi trạng thái, cửa mở / đóng, bộ điều khiển) rồi
+  /// tải ngầm một lần. [lockerId] null ⇒ chỉ tải lại danh sách ô lỗi / bất thường.
+  void _scheduleBoxRefresh(int? lockerId) {
+    if (lockerId != null) _changedLockerIds.add(lockerId);
+    _boxDebounceTimer?.cancel();
+    _boxDebounceTimer = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted) return;
+      final changed = Set<int>.of(_changedLockerIds);
+      _changedLockerIds.clear();
+      _refreshBoxes(changed);
+    });
+  }
+
+  void _scheduleDroneReturnsRefresh() {
+    _droneReturnsDebounceTimer?.cancel();
+    _droneReturnsDebounceTimer = Timer(const Duration(seconds: 1), () async {
+      try {
+        final items = await _service.stationDroneReturns();
+        if (mounted) {
+          setState(() {
+            _droneReturns = items;
+            _errors.remove(_Section.droneReturns);
+          });
+        }
+      } catch (_) {
+        // Giữ danh sách đang hiện; lần tải lại sau sẽ báo lỗi nếu còn.
+      }
+    });
+  }
+
+  /// Chỉ hỏi lại định kỳ khi tab Kiểm tra tủ đang mở: trạng thái trực tuyến
+  /// của bộ điều khiển không có tin đẩy khi tủ rớt mạng.
+  void _syncInspectPolling() {
+    final onInspect = _tabs.index == 0;
+    if (onInspect && _inspectPollTimer == null) {
+      _inspectPollTimer = Timer.periodic(_inspectPollInterval, (_) => _pollInspect());
+    } else if (!onInspect && _inspectPollTimer != null) {
+      _inspectPollTimer!.cancel();
+      _inspectPollTimer = null;
+    }
+  }
+
+  /// Danh sách tủ (cờ trực tuyến) + sơ đồ / cảm biến cửa của tủ đang xem.
+  Future<void> _pollInspect() async {
+    if (!mounted || _loading || _layoutLoading) return;
+    final appState = WidgetsBinding.instance.lifecycleState;
+    if (appState != null && appState != AppLifecycleState.resumed) return;
+    try {
+      final results = await Future.wait([_service.lockers(), _service.myLockers()]);
+      if (!mounted) return;
+      setState(() {
+        _lockers = results[0];
+        _myLockers = results[1];
+      });
+    } catch (_) {
+      // Giữ dữ liệu cũ; kéo làm mới vẫn báo lỗi như thường.
+    }
+    final selected = _selectedLockerId;
+    if (selected != null) await _refreshBoxes({selected});
+  }
+
+  /// Ô của các tủ [lockerIds] vừa đổi: tải ngầm sơ đồ và cảm biến cửa của tủ
+  /// đang xem (không xoá lưới trong lúc tải) cùng danh sách ô lỗi và ô bất thường.
   Future<void> _refreshBoxes(Set<int> lockerIds) async {
     final selected = _selectedLockerId;
+    final refreshSelected = selected != null && lockerIds.contains(selected);
     try {
       final results = await Future.wait([
         _service.faults(),
         _service.boxAnomalies(),
-        if (selected != null && lockerIds.contains(selected))
-          _service.layout(selected),
+        if (refreshSelected) _service.layout(selected),
       ]);
       if (!mounted) return;
       final faults = results[0] as List<Map<String, dynamic>>;
@@ -491,6 +563,13 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     } catch (_) {
       // Tải ngầm lỗi ⇒ giữ dữ liệu cũ; kéo làm mới vẫn báo lỗi như thường.
     }
+    if (!refreshSelected) return;
+    try {
+      final health = await _service.boxHealth(selected);
+      if (mounted && _selectedLockerId == selected) {
+        setState(() => _boxHealth = health);
+      }
+    } catch (_) {}
   }
 
   Future<void> _selectLocker(int lockerId) async {
@@ -7435,6 +7514,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     _boxDebounceTimer?.cancel();
     _availabilitySub?.cancel();
     _deviceDebounceTimer?.cancel();
+    _droneReturnsDebounceTimer?.cancel();
+    _inspectPollTimer?.cancel();
+    _tabs.removeListener(_syncInspectPolling);
     _reportSheetDebounce?.cancel();
     _tabs.dispose();
     super.dispose();
@@ -9388,6 +9470,10 @@ class _BoxIncidentResolutionSheetState
   static const _brandColor = Color(0xFF0284C7);
 
   int? _selectedBoxId;
+  // F3-G29: phiếu báo đúng một ô ⇒ popup chỉ kiểm tra / mở ô đó (nhật ký
+  // phiếu hiện cho người báo). Ô khác KTV thử ở tab Kiểm tra tủ. Phiếu báo
+  // chung cả tủ (không có ô) ⇒ null, chọn ô nào cũng được như trước.
+  int? _reportedBoxId;
   String _action = 'LOCK_ONLY'; // RELOCATE, HANDOVER, HUB_ESCROW, QUICK_FIX, LOCK_ONLY
   int? _targetBoxId;
   Map<String, dynamic>? _activeOrder;
@@ -9413,6 +9499,7 @@ class _BoxIncidentResolutionSheetState
     final repBoxId = _asInt(widget.report['boxId']);
     final hasRepBox = repBoxId != null &&
         widget.cells.any((c) => _asInt(c['id']) == repBoxId);
+    _reportedBoxId = hasRepBox ? repBoxId : null;
     _selectedBoxId = hasRepBox
         ? repBoxId
         : (widget.cells.isNotEmpty ? _asInt(widget.cells.first['id']) : null);
@@ -9805,7 +9892,11 @@ class _BoxIncidentResolutionSheetState
                 TourAnchor('tech-box-incident-pick', child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: widget.cells.map((c) {
+                  children: widget.cells
+                      .where((c) =>
+                          _reportedBoxId == null ||
+                          _asInt(c['id']) == _reportedBoxId)
+                      .map((c) {
                     final cId = _asInt(c['id']);
                     final isSel = cId == _selectedBoxId;
                     final st = c['status'] as String? ?? '';
@@ -9872,6 +9963,24 @@ class _BoxIncidentResolutionSheetState
                     );
                   }).toList(),
                 )),
+              if (_reportedBoxId != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline, size: 14, color: opsMutedText),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        context.l10n.techHomeBoxIncidentOnlyReportedBox(
+                          '${_currentCell?['boxNumber'] ?? _reportedBoxId}',
+                        ),
+                        style: const TextStyle(fontSize: 11.5, color: opsMutedText),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
 
               // BƯỚC 2: HIỆN TRẠNG Ô & PHƯƠNG ÁN XỬ LÝ

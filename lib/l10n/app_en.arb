@@ -3661,6 +3661,12 @@
   "techHomeInvalidTicket": "Invalid ticket.",
   "techHomeBoxIncidentSheetTitle": "Check compartment & resolve incident",
   "techHomeStep1PickBox": "1. Pick the faulty compartment at the Kiosk:",
+  "techHomeBoxIncidentOnlyReportedBox": "The ticket reports box #{number}, so only this box can be checked and opened here. To test other boxes, use the Inspect tab.",
+  "@techHomeBoxIncidentOnlyReportedBox": {
+    "placeholders": {
+      "number": {}
+    }
+  },
   "techHomeKioskNoBoxes": "This Kiosk has no compartment list yet.",
   "techHomeOrderLookupFailed": "Couldn't look up the order in this compartment ({error}). Check it in person (emergency open) before choosing an option — for now you can only lock the compartment.",
   "@techHomeOrderLookupFailed": {

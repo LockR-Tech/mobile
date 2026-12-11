@@ -813,8 +813,10 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Rating section khi đã giải quyết
-                  if (isResolved && reportId != null) ...[
+                  // Chỉ đánh giá khi phiếu Hoàn tất (RESOLVED) — khớp backend
+                  // `REPORT_NOT_RESOLVED`. Phiếu "Không xác nhận" (REJECTED)
+                  // cũng đã đóng nhưng không có gì để đánh giá.
+                  if (canRateReport(status) && reportId != null) ...[
                     TourAnchor('my-report-detail-rating', child: _ReportRatingSection(
                       reportId: reportId,
                       service: _service,
