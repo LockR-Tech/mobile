@@ -13551,6 +13551,35 @@ class AppLocalizationsEn extends AppLocalizations {
       'The drone came back late, so it is marked Fault with an incident ticket. Confirm to record its return; resolve the ticket to put it back in service.';
 
   @override
+  String dtReturnConfirmHintLive(int min) {
+    return 'Battery is read automatically from the drone, just confirm. At $min% or below the drone goes to charging, otherwise it is ready for new orders.';
+  }
+
+  @override
+  String dtReturnLiveBatteryValue(int percent) {
+    return 'Current battery: $percent%';
+  }
+
+  @override
+  String get dtReturnLiveBatterySourcePixhawk => 'Read from the Pixhawk';
+
+  @override
+  String get dtReturnLiveBatterySourceVoltage =>
+      'Estimated from battery voltage';
+
+  @override
+  String dtReturnLiveBatteryAt(Object time) {
+    return 'at $time';
+  }
+
+  @override
+  String get dtReturnEditBattery =>
+      'Drone shows a different level? Edit battery';
+
+  @override
+  String get dtReturnUseLiveBattery => 'Use battery read from the drone';
+
+  @override
   String get dtReturnBatteryLabel => 'Current battery';
 
   @override
