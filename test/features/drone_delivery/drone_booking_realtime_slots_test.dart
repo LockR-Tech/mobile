@@ -6,7 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_booking.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/locker_availability_socket_service.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/drone_booking_page.dart';
+import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_order_payment.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_payment_sheet.dart';
 import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
+
+import '../../helpers/test_helpers.dart';
 
 const _lockers = [
   {
@@ -56,6 +60,8 @@ void main() {
     WidgetTester tester, {
     Duration refresh = const Duration(minutes: 5),
     bool realtime = true,
+    DroneOrderCreator? createOrder,
+    DroneOrderPayer? payOrder,
   }) async {
     tester.view.physicalSize = const Size(1200, 5000);
     tester.view.devicePixelRatio = 1;
@@ -75,13 +81,33 @@ void main() {
             loads.add(lockerId);
             return List.of(free[lockerId] ?? const []);
           },
+          pickLocation: (context, current) async => const PickupLocation(
+            latitude: 10.7,
+            longitude: 106.7,
+            address: '12 Nguyễn Huệ, Quận 1',
+          ),
           loadQuote:
               ({
                 required destinationLockerId,
                 required pickupLatitude,
                 required pickupLongitude,
                 required parcelWeightGrams,
-              }) async => throw UnimplementedError(),
+              }) async => const DroneQuote(
+                sourceLockerId: 3,
+                sourceLockerName: 'Locker A',
+                sourceLockerAddress: '1 Lê Lợi',
+                pickupDistanceMeters: 110,
+                routeDistanceMeters: 2400,
+                fee: 24000,
+                weatherSafe: true,
+                weatherStatus: 'SAFE',
+                weatherMessage: 'Dự báo tuyến bay an toàn trong 30 phút tới.',
+                weatherProvider: 'MET_NORWAY',
+                weatherTemperatureC: 27.6,
+                weatherCondition: 'Có mây',
+              ),
+          createOrder: createOrder,
+          payOrder: payOrder,
           showMessage: messages.add,
           availabilityChanges: realtime ? changes.stream : null,
           slotRefreshInterval: refresh,
@@ -146,6 +172,93 @@ void main() {
       expect(find.text('Ô số 1'), findsNothing);
       // Chỉ tải lại đúng tủ vừa đổi.
       expect(loads.where((id) => id == 6), hasLength(1));
+    },
+  );
+
+  Future<void> fillAndSubmit(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('drone-pickup-location')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('drone-receiver-name')),
+      'Trần Thị Nhận',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('drone-receiver-phone')),
+      '0902000222',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('drone-receiver-email')),
+      'nhan@gmail.com',
+    );
+    await tester.tap(find.byKey(const ValueKey('drone-category-DOCUMENT')));
+    await tester.tap(find.byKey(const ValueKey('drone-prohibited-declaration')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('drone-submit')));
+  }
+
+  testWidgets(
+    'chính khách vừa đặt ô số 1: báo realtime lúc đang thanh toán không bị coi là người khác giữ',
+    (tester) async {
+      useBusinessConfig();
+      final payment = Completer<OrderPaymentOutcome>();
+      var created = 0;
+      await pump(
+        tester,
+        createOrder: (request, key) async {
+          created++;
+          expect(request.preferredBoxId, 9001);
+          // Server giữ ô và báo realtime ngay khi tạo đơn, trước cả lúc trả lời.
+          free[5] = [_box(9002, 2)];
+          changes.add(5);
+          return {'orderId': 77, 'totalPrice': 24000};
+        },
+        payOrder: (context, {required orderId, required total}) =>
+            payment.future,
+      );
+
+      await fillAndSubmit(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(created, 1);
+      expect(
+        messages.where((m) => m.contains('vừa được người khác giữ')),
+        isEmpty,
+      );
+
+      // Vẫn đang ở bảng thanh toán: chu kỳ / báo khác của tủ cũng không làm bỏ chọn.
+      changes.add(5);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+
+      payment.complete(OrderPaymentOutcome.paid);
+      await tester.pumpAndSettle();
+      expect(
+        messages.where((m) => m.contains('vừa được người khác giữ')),
+        isEmpty,
+      );
+      expect(messages.last, 'Đã thanh toán. Đội bay sẽ tiếp nhận đơn của bạn.');
+    },
+  );
+
+  testWidgets(
+    'tạo đơn hỏng thì ô không còn là của mình: người khác giữ vẫn báo như thường',
+    (tester) async {
+      useBusinessConfig();
+      await pump(
+        tester,
+        createOrder: (request, key) async => throw StateError('mất mạng'),
+      );
+      await fillAndSubmit(tester);
+      await tester.pumpAndSettle();
+
+      free[5] = [_box(9002, 2)];
+      changes.add(5);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(
+        messages.where((m) => m.contains('Ô số 1 vừa được người khác giữ')),
+        hasLength(1),
+      );
     },
   );
 

@@ -150,6 +150,10 @@ class _DroneBookingPageState extends State<DroneBookingPage>
   bool _loadingDestinations = true;
   int? _destinationLockerId;
   int? _destinationBoxId;
+
+  /// Ô DRONE mà chính đơn vừa tạo trên màn này đang giữ. Tạo đơn là ô hết trống ⇒ báo
+  /// realtime về ngay lúc khách còn ở bảng thanh toán; ô này không phải "người khác giữ".
+  ({int lockerId, int boxId})? _ownHeldBox;
   StreamSubscription<int>? _availabilitySub;
   StreamSubscription<AppEvent>? _catalogSub;
   Timer? _slotPoll;
@@ -384,8 +388,15 @@ class _DroneBookingPageState extends State<DroneBookingPage>
             boxes = _extractAvailableDroneBoxes(fetchedLayout);
           }
           if (!mounted) return;
+          final ownHeld = _ownHeldBox;
+          final heldByThisOrder =
+              ownHeld != null &&
+              ownHeld.lockerId == id &&
+              ownHeld.boxId == _destinationBoxId;
+          // Ô do chính đơn vừa tạo giữ: giữ nguyên lựa chọn, không báo "người khác giữ".
           final lostBox =
-              id == _destinationLockerId &&
+              !heldByThisOrder &&
+                  id == _destinationLockerId &&
                   _destinationBoxId != null &&
                   boxes.every((box) => _asInt(box['id']) != _destinationBoxId)
               ? _destinationBoxId
@@ -811,6 +822,13 @@ class _DroneBookingPageState extends State<DroneBookingPage>
             body: request.toJson(),
             idempotencyKey: key,
           );
+      final heldLocker = _destinationLockerId;
+      final heldBox = _destinationBoxId;
+      // Server giữ ô rồi mới trả lời ⇒ báo realtime có thể tới trước cả response.
+      // Đánh dấu từ trước khi gọi; tạo đơn hỏng thì bỏ dấu ở catch.
+      _ownHeldBox = heldLocker != null && heldBox != null
+          ? (lockerId: heldLocker, boxId: heldBox)
+          : null;
       final response = await create(request, _idempotencyKey);
       final orderId = _asInt(response['orderId']);
       if (orderId == null) {
@@ -849,6 +867,8 @@ class _DroneBookingPageState extends State<DroneBookingPage>
 
       // Chưa thanh toán khi quay lại từ bảng VietQR ⇒ huỷ đơn tạm, làm mới ô &
       // đổi khoá idempotency để khách ở lại màn điền thông tin sửa và đặt lại.
+      // Đơn tạm sắp huỷ ⇒ ô không còn là của khách này nữa.
+      _ownHeldBox = null;
       try {
         await _ops.cancelOrder(orderId);
         AppEventBus.instance.emit(
@@ -865,6 +885,7 @@ class _DroneBookingPageState extends State<DroneBookingPage>
         _showMessage(context.l10n.dbBackToEditUnpaid);
       }
     } catch (error) {
+      _ownHeldBox = null;
       _showMessage(LockerOpsService.errorMessage(error));
     } finally {
       if (mounted) setState(() => _submitting = false);
