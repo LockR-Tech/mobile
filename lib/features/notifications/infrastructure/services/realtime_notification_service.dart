@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:smart_laundry_locker/core/constants/api_constants.dart';
+import 'package:smart_laundry_locker/core/services/realtime_resync_service.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/locker_availability_socket_service.dart';
 import 'package:smart_laundry_locker/features/notifications/domain/entities/notification_model.dart';
@@ -148,6 +149,10 @@ class RealtimeNotificationService {
   StompUnsubscribe? _unsubscribeMaintenance;
   String? _connectedToken;
 
+  /// Đã có ít nhất một lần kết nối kể từ lúc đăng nhập ⇒ lần kết nối sau là
+  /// nối lại, tin trong lúc rớt đã mất ⇒ xin các màn tải lại.
+  bool _hadConnection = false;
+
   Future<void> connect() async {
     final token = await TokenService.getAccessToken();
     if (token == null || token.isEmpty) {
@@ -157,7 +162,10 @@ class RealtimeNotificationService {
 
     if (_client?.connected == true && _connectedToken == token) return;
 
+    // Đổi token (làm mới phiên) vẫn là nối lại, không phải đăng nhập mới.
+    final hadConnection = _hadConnection;
     disconnect();
+    _hadConnection = hadConnection;
     _connectedToken = token;
     final staff = isMaintenanceStaff(await TokenService.getCurrentRoles());
     final wsUrl = _webSocketUrl(ApiConstants.apiBaseUrl);
@@ -173,6 +181,8 @@ class RealtimeNotificationService {
         connectionTimeout: const Duration(seconds: 15),
         onConnect: (frame) {
           debugPrint('Realtime notifications connected');
+          if (_hadConnection) RealtimeResyncService.instance.request();
+          _hadConnection = true;
           _unsubscribeNotif = _client?.subscribe(
             destination: '/user/queue/notifications',
             callback: _handleNotificationFrame,
@@ -230,6 +240,7 @@ class RealtimeNotificationService {
     _client?.deactivate();
     _client = null;
     _connectedToken = null;
+    _hadConnection = false;
   }
 
   void _handleNotificationFrame(StompFrame frame) {

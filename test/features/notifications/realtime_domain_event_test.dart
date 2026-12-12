@@ -77,6 +77,18 @@ void main() {
     expect(events.whereType<ReportUpdatedEvent>().first.reportId, '9');
   });
 
+  test('hồ sơ lắp đặt tủ được giao làm mới màn lắp đặt của KTV tủ', () async {
+    final events = await _eventsOf(
+      () => NotificationProvider.emitDomainEvent(
+        'locker.installation.assigned',
+        '12',
+        referenceType: 'LOCKER_INSTALLATION',
+      ),
+    );
+
+    expect(events.whereType<InstallationUpdatedEvent>().single.installationId, '12');
+  });
+
   test('tin danh mục công khai: thiếu entity thì bỏ, có thì chuẩn hoá', () {
     expect(CatalogChangeMessage.fromJson({'id': 3}), isNull);
 

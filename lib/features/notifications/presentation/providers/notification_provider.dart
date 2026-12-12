@@ -18,10 +18,20 @@ class NotificationProvider extends ChangeNotifier {
   StreamSubscription? _userEventSubscription;
   StreamSubscription? _catalogSubscription;
   StreamSubscription? _maintenanceSubscription;
+  StreamSubscription<AppEvent>? _resyncSubscription;
 
   NotificationProvider(this._repository) {
     _initMessageListener();
     _initRealtimeListener();
+    // Socket vừa nối lại / app vừa mở lại từ nền: thông báo tới lúc đó không
+    // qua STOMP ⇒ tải lại số chưa đọc và trang đầu (nếu danh sách đang có).
+    _resyncSubscription = AppEventBus.instance.events.listen((event) {
+      if (event is! RealtimeResyncEvent) return;
+      if (!TokenService.authState.value) return;
+      unawaited(RealtimeNotificationService.instance.connect());
+      unawaited(loadUnreadCount());
+      unawaited(refreshFirstPageSilently());
+    });
   }
 
   void _initMessageListener() {
@@ -31,6 +41,9 @@ class NotificationProvider extends ChangeNotifier {
             'New message received in NotificationProvider: refreshing count',
           );
           loadUnreadCount();
+          // Push tới lúc app đang mở: danh sách thông báo đã tải thì nạp lại
+          // trang đầu (trước đây chỉ số chưa đọc đổi, danh sách đứng yên).
+          unawaited(refreshFirstPageSilently());
           // Propagate FCM data-type to domain event bus so screens auto-refresh
           emitDomainEvent(
             message.data['type'] as String?,
@@ -163,6 +176,11 @@ class NotificationProvider extends ChangeNotifier {
       bus.emit(ReportUpdatedEvent(reportId: referenceId));
     }
 
+    // Hồ sơ lắp đặt tủ được giao / duyệt / trả lại (`locker.installation.*`).
+    if (action.contains('INSTALLATION') || refType == 'LOCKER_INSTALLATION') {
+      bus.emit(InstallationUpdatedEvent(installationId: referenceId));
+    }
+
     if (action.contains('LOCKER') ||
         action.contains('BOX') ||
         action.contains('DEVICE') ||
@@ -180,6 +198,7 @@ class NotificationProvider extends ChangeNotifier {
       }
     } else {
       _activeRole = null;
+      _listLoaded = false;
       _notifications = [];
       _unreadCount = 0;
       _currentPage = 1;
@@ -199,6 +218,7 @@ class NotificationProvider extends ChangeNotifier {
     _userEventSubscription?.cancel();
     _catalogSubscription?.cancel();
     _maintenanceSubscription?.cancel();
+    _resyncSubscription?.cancel();
     RealtimeNotificationService.instance.disconnect();
     super.dispose();
   }
@@ -226,6 +246,9 @@ class NotificationProvider extends ChangeNotifier {
 
   bool get hasMore => _currentPage < _totalPages;
 
+  /// Danh sách đã nạp thành công ít nhất một lần cho vai trò hiện tại.
+  bool _listLoaded = false;
+
   static String? _roleApiParam(AppRole? role) => switch (role) {
     AppRole.customer => 'CUSTOMER',
     AppRole.lockerTechnician => 'LOCKER_TECHNICIAN',
@@ -247,6 +270,7 @@ class NotificationProvider extends ChangeNotifier {
   void setActiveRole(AppRole role, {bool reload = true}) {
     if (_activeRole == role) return;
     _activeRole = role;
+    _listLoaded = false;
     _notifications = [];
     _unreadCount = 0;
     _currentPage = 1;
@@ -306,6 +330,7 @@ class NotificationProvider extends ChangeNotifier {
       _notifications.addAll(items);
       _totalPages = response.meta.totalPages;
       _error = null;
+      _listLoaded = true;
 
       // Also refresh unread count whenever we load notifications
       await loadUnreadCount();
@@ -320,6 +345,33 @@ class NotificationProvider extends ChangeNotifier {
         _isLoading = false;
         notifyListeners();
       }
+    }
+  }
+
+  /// Nạp lại trang đầu mà không xoá danh sách / không hiện vòng quay. Chỉ chạy
+  /// khi danh sách đã được tải (màn thông báo đã mở) và không có lệnh nạp nào
+  /// đang chạy; trang 2 trở đi bị bỏ, kéo xuống sẽ nạp lại.
+  Future<void> refreshFirstPageSilently() async {
+    if (!_listLoaded || _isLoading || _isLoadingMore) return;
+    final requestRole = await _ensureActiveRole();
+    try {
+      final response = await _repository.getNotifications(
+        page: 1,
+        limit: 15,
+        role: _roleApiParam(requestRole),
+      );
+      if (requestRole != _activeRole || _isLoading || _isLoadingMore) return;
+      _notifications = requestRole == null
+          ? List.of(response.items)
+          : response.items
+                .where((n) => n.matchesRole(requestRole))
+                .toList();
+      _currentPage = 1;
+      _totalPages = response.meta.totalPages;
+      _error = null;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Failed to silently refresh notifications: $e');
     }
   }
 

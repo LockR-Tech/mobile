@@ -124,6 +124,9 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
         _scheduleEventReload();
       } else if (event is NavigationTabSelectedEvent && event.branchIndex == 2) {
         _loadIncoming();
+      } else if (event is RealtimeResyncEvent) {
+        // Socket nối lại / app mở lại từ nền: tin lúc đó đã mất ⇒ tải lại ngầm.
+        _load(silent: true);
       }
     });
     _incomingPoll = Timer.periodic(incomingPollInterval, (_) => _pollIncoming());
@@ -171,9 +174,11 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
 
   Future<void> _refresh() => _load(refreshLockers: true);
 
-  Future<void> _load({bool refreshLockers = false}) async {
-    setState(() => _loading = true);
-    final incomingDone = _loadIncoming();
+  /// [silent]: làm mới ngầm (tin realtime có thể đã lỡ) — không hiện vòng tải,
+  /// lỗi thoáng qua giữ danh sách cũ, không báo lỗi.
+  Future<void> _load({bool refreshLockers = false, bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
+    final incomingDone = _loadIncoming(silent: silent);
     try {
       final orders = await _service.myOrders();
       // Phiếu sự cố chỉ để gắn cảnh báo lên đơn — lỗi tải phiếu không được làm
@@ -227,9 +232,9 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
         _orders = orders;
       });
     } catch (e) {
-      _snack(LockerOpsService.errorMessage(e));
+      if (!silent) _snack(LockerOpsService.errorMessage(e));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !silent) setState(() => _loading = false);
     }
     await incomingDone;
     _openInitialOrderOnce();
@@ -2151,6 +2156,24 @@ class _ReportLogsLoaderState extends State<_ReportLogsLoader> {
     super.initState();
     final reportId = _asInt(widget.report?['id']);
     if (reportId != null) _loadLogs(reportId);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ReportLogsLoader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Danh sách đơn tải lại ⇒ phiếu mới (đổi mã hoặc đổi trạng thái) ⇒ nạp lại
+    // nhật ký, không giữ nhật ký cũ của lần dựng đầu.
+    final reportId = _asInt(widget.report?['id']);
+    final oldId = _asInt(oldWidget.report?['id']);
+    if (reportId != oldId) {
+      _logs = const [];
+    }
+    if (reportId != null &&
+        (reportId != oldId ||
+            widget.report?['status'] != oldWidget.report?['status'] ||
+            widget.report?['updatedAt'] != oldWidget.report?['updatedAt'])) {
+      _loadLogs(reportId);
+    }
   }
 
   Future<void> _loadLogs(int reportId) async {

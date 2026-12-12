@@ -37,6 +37,13 @@ class LockerLayoutUpdatedEvent extends AppEvent {
   final String? boxId;
 }
 
+/// Hồ sơ lắp đặt tủ (F3-G12) được giao / duyệt / trả lại cho KTV tủ
+/// (`locker.installation.*`).
+class InstallationUpdatedEvent extends AppEvent {
+  const InstallationUpdatedEvent({this.installationId});
+  final String? installationId;
+}
+
 /// Điểm/tem thưởng đổi ngoài tay khách: cộng khi đơn hoàn tất, thu hồi khi
 /// hoàn tiền, admin điều chỉnh.
 class LoyaltyUpdatedEvent extends AppEvent {
@@ -88,6 +95,12 @@ class MaintenanceChangedEvent extends AppEvent {
   bool get isDroneOrder => entity == droneOrder;
   bool get isDroneIncident => entity == droneIncident;
   bool get isDevice => entity == device;
+}
+
+/// Có thể đã lỡ tin realtime: kết nối STOMP vừa nối lại sau khi rớt, hoặc app
+/// vừa trở lại từ nền. Màn chỉ dựa vào sự kiện thì tải lại im lặng.
+class RealtimeResyncEvent extends AppEvent {
+  const RealtimeResyncEvent();
 }
 
 /// Người dùng chọn tab điều hướng hoặc chuyển branch dưới đáy màn hình.

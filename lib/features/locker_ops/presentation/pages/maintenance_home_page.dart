@@ -261,6 +261,18 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       if (event is OrderChangedEvent) _refreshDeliveries();
       if (event is ReportUpdatedEvent) _load();
       if (event is MaintenanceChangedEvent) _onMaintenanceChanged(event);
+      // Socket nối lại / app mở lại từ nền ⇒ tin lúc đó đã mất: tải ngầm mọi
+      // mục (đơn giao, Đội bay, phiếu, lịch, sự cố).
+      if (event is RealtimeResyncEvent) {
+        _pendingSections.addAll(const [
+          'deliveries',
+          'drones',
+          'reports',
+          'schedules',
+          'incidents',
+        ]);
+        _flushSectionsLater();
+      }
     });
   }
 
@@ -298,13 +310,21 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     if (event.isReport) _pendingSections.add('reports');
     if (event.isSchedule) _pendingSections.add('schedules');
     if (event.isDroneIncident) _pendingSections.add('incidents');
+    _flushSectionsLater();
+  }
+
+  void _flushSectionsLater() {
     if (_pendingSections.isEmpty) return;
     _sectionDebounce?.cancel();
     _sectionDebounce = Timer(const Duration(milliseconds: 1200), () {
       if (!mounted) return;
       final sections = Set<String>.of(_pendingSections);
       _pendingSections.clear();
-      if (sections.contains('deliveries')) _refreshDeliveries();
+      if (sections.contains('deliveries')) {
+        _refreshDeliveries();
+        // Đang xem tab Lịch sử đơn ⇒ đơn vừa đổi (xong / thất bại) cũng tải lại tab đó.
+        if (_tabs.index == 5) setState(() => _orderHistoryRevision += 1);
+      }
       if (sections.contains('drones')) _loadDrones();
       if (sections.contains('reports')) {
         _loadDroneReports();
@@ -6897,12 +6917,13 @@ class _DroneLogSheetState extends State<_DroneLogSheet> {
     super.initState();
     _load();
     // KTV khác ghi nhật ký / admin đổi trạng thái drone này ⇒ tải ngầm.
+    // Socket nối lại / app mở lại từ nền ⇒ cũng tải ngầm.
     _eventSub = AppEventBus.instance.events.listen((event) {
-      if (mounted &&
-          !_sending &&
-          event is MaintenanceChangedEvent &&
-          event.isDrone &&
-          event.id == '${widget.droneId}') {
+      if (!mounted || _sending) return;
+      if (event is RealtimeResyncEvent ||
+          (event is MaintenanceChangedEvent &&
+              event.isDrone &&
+              event.id == '${widget.droneId}')) {
         _load(silent: true);
       }
     });
@@ -7183,7 +7204,7 @@ class _DroneOrderDetailSheetState extends State<_DroneOrderDetailSheet> {
     // (`DRONE_ORDER`) và sheet tải ngay; vòng 15 giây chỉ phòng mất kết nối.
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
     _events = AppEventBus.instance.events.listen((event) {
-      if (event is OrderChangedEvent) _refresh();
+      if (event is OrderChangedEvent || event is RealtimeResyncEvent) _refresh();
       if (event is MaintenanceChangedEvent &&
           event.isDroneOrder &&
           event.id == '${widget.orderId}') {

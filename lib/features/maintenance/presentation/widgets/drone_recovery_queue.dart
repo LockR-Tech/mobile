@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/presentation/pages/directions_map_page.dart';
 import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
 import 'package:smart_laundry_locker/core/media/widgets/photo_picker_field.dart';
@@ -272,11 +273,21 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
   String? _error;
   bool _busy = false;
   Timer? _poll;
+  StreamSubscription<AppEvent>? _eventSub;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // Sự cố này đổi (admin xác minh, KTV khác thao tác — tin `DRONE_INCIDENT`)
+    // hoặc socket nối lại / app mở lại từ nền ⇒ tải lại ngầm.
+    _eventSub = AppEventBus.instance.events.listen((event) {
+      if (!mounted || _busy) return;
+      final same = event is MaintenanceChangedEvent &&
+          event.isDroneIncident &&
+          (event.id == null || event.id == '${widget.incidentId}');
+      if (same || event is RealtimeResyncEvent) _load(silent: true);
+    });
     // Đã gửi kết quả thì bước kế tiếp do admin làm (xác minh): hỏi lại mỗi 10 giây để nút
     // "Bàn giao về Hub" tự hiện — trước đây phải đóng sheet mở lại (test 2026-10-29).
     _poll = Timer.periodic(const Duration(seconds: 10), (_) {
@@ -288,10 +299,12 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
   @override
   void dispose() {
     _poll?.cancel();
+    _eventSub?.cancel();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// [silent]: làm mới ngầm — lỗi thoáng qua giữ dữ liệu đang hiện.
+  Future<void> _load({bool silent = false}) async {
     try {
       final item = await widget.service.droneRecovery(widget.incidentId);
       if (mounted) {
@@ -301,6 +314,7 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
         });
       }
     } catch (error) {
+      if (silent && _item != null) return;
       if (mounted) {
         setState(() => _error = LockerOpsService.errorMessage(error));
       }
