@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:smart_laundry_locker/core/media/media.dart';
 import 'package:smart_laundry_locker/core/network/api_client.dart';
@@ -1391,62 +1390,104 @@ class _CreateReportPageState extends State<CreateReportPage> {
     );
   }
 
+  /// Sơ đồ tủ vật lý đồng bộ theo `rowIndex`/`colIndex`/`cellType` của backend
+  /// giống `StoreLockersPage._CellGrid`: đặt màn hình kiosk ở ô trống đầu tiên
+  /// của cột ngoài cùng bên trái, ô vali XL chiếm 2 hàng nếu ô bên dưới trống,
+  /// và rơi về lưới 3 cột theo số ô nếu thiếu toạ độ hoặc trùng vị trí.
   Widget _buildPhysicalDiagram(List<Map<String, dynamic>> cells) {
     if (cells.isEmpty) return const SizedBox.shrink();
 
-    // 1. Phân loại cột Kiosk (Cột 0) và các cột ô vật lý tiêu chuẩn (Cột >= 1)
-    final hasKioskCol = cells.any(
-      (c) =>
-          ((c['colIndex'] as num?)?.toInt() == 0) ||
-          LockerLayoutHelper.isXl(c),
-    );
-    final col0Cell = hasKioskCol
-        ? cells.firstWhere(
-            (c) =>
-                ((c['colIndex'] as num?)?.toInt() == 0) ||
-                LockerLayoutHelper.isXl(c),
-            orElse: () => cells.first,
-          )
-        : null;
-
-    final standardCells = cells
-        .where((c) =>
-            c != col0Cell && ((c['colIndex'] as num?)?.toInt() ?? 1) > 0)
-        .toList();
-
-    // Xác định dải rowIndex của các ô (1-based theo DB hoặc 0-based)
-    int minRow = 1;
-    int maxRow = 1;
-    int maxCol = 1;
-
-    for (final c in standardCells) {
-      final r = (c['rowIndex'] as num?)?.toInt() ?? 1;
-      final col = (c['colIndex'] as num?)?.toInt() ?? 1;
-      if (r < minRow) minRow = r;
-      if (r > maxRow) maxRow = r;
-      if (col > maxCol) maxCol = col;
-    }
-
-    final totalRows = math.max(3, maxRow - minRow + 1);
-    final numCols = math.max(1, maxCol);
-
-    final grid = List.generate(
-      totalRows,
-      (_) => List<Map<String, dynamic>?>.filled(numCols + 1, null),
+    final positioned = cells.every(
+      (c) => c['rowIndex'] is num && c['colIndex'] is num,
     );
 
-    for (final c in standardCells) {
-      final r = (c['rowIndex'] as num?)?.toInt() ?? minRow;
-      final col = (c['colIndex'] as num?)?.toInt() ?? 1;
-      final rowOffset = r - minRow;
-      if (rowOffset >= 0 && rowOffset < totalRows && col <= numCols) {
-        grid[rowOffset][col] = c;
+    var minRow = 1 << 30, maxRow = -1, minCol = 1 << 30, maxCol = -1;
+    final grid = <int, Map<int, Map<String, dynamic>>>{};
+    var hasCollision = false;
+
+    if (positioned) {
+      for (final c in cells) {
+        final r = (c['rowIndex'] as num).toInt();
+        final col = (c['colIndex'] as num).toInt();
+        if (r < minRow) minRow = r;
+        if (r > maxRow) maxRow = r;
+        if (col < minCol) minCol = col;
+        if (col > maxCol) maxCol = col;
+        final colMap = grid.putIfAbsent(col, () => {});
+        if (colMap.containsKey(r)) {
+          hasCollision = true;
+        }
+        colMap[r] = c;
       }
     }
 
-    const double baseCellHeight = 76.0;
+    const double baseCellHeight = 80.0;
     const double cellSpacing = 6.0;
-    final totalColumnsToRender = hasKioskCol ? (numCols + 1) : numCols;
+
+    if (!positioned || hasCollision) {
+      return _buildPhysicalFlowDiagram(
+        cells,
+        baseCellHeight: baseCellHeight,
+        cellSpacing: cellSpacing,
+      );
+    }
+
+    var screenPlaced = false;
+    final columns = <Widget>[];
+    for (var col = minCol; col <= maxCol; col++) {
+      final colChildren = <Widget>[];
+      var skip = 0;
+      for (var row = minRow; row <= maxRow; row++) {
+        if (skip > 0) {
+          skip--;
+          continue;
+        }
+        final cell = grid[col]?[row];
+        if (cell == null) {
+          final showScreen = !screenPlaced && col == minCol;
+          if (showScreen) screenPlaced = true;
+          colChildren.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: cellSpacing),
+              child: SizedBox(
+                height: baseCellHeight,
+                child: showScreen
+                    ? _buildPhysicalScreenTile()
+                    : const SizedBox(),
+              ),
+            ),
+          );
+          continue;
+        }
+        // Ô vali XL chiếm 2 hàng nếu ô ngay dưới đang trống.
+        final span = LockerLayoutHelper.isXl(cell) &&
+                row < maxRow &&
+                grid[col]?[row + 1] == null
+            ? 2
+            : 1;
+        skip = span - 1;
+        colChildren.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: cellSpacing),
+            child: SizedBox(
+              height: baseCellHeight * span + cellSpacing * (span - 1),
+              child: _buildPhysicalCellTile(cell, isTall: span > 1),
+            ),
+          ),
+        );
+      }
+      columns.add(
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: colChildren,
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -1455,69 +1496,70 @@ class _CreateReportPageState extends State<CreateReportPage> {
         border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
       padding: const EdgeInsets.all(10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: List.generate(totalColumnsToRender, (colIdx) {
-          final colChildren = <Widget>[];
-
-          if (hasKioskCol && colIdx == 0) {
-            // CỘT 0:
-            // 1. Màn hình Kiosk 7 inch
-            colChildren.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: cellSpacing),
-                child: SizedBox(
-                  height: baseCellHeight,
-                  child: _buildPhysicalScreenTile(),
-                ),
-              ),
-            );
-
-            // 2. Ô Vali XL (kéo dài các hàng dưới màn hình)
-            if (col0Cell != null) {
-              final span = (totalRows > 1) ? (totalRows - 1) : 1;
-              final height = baseCellHeight * span + cellSpacing * (span - 1);
-              colChildren.add(
-                Padding(
-                  padding: const EdgeInsets.only(bottom: cellSpacing),
-                  child: SizedBox(
-                    height: height,
-                    child: _buildPhysicalCellTile(col0Cell, isTall: true),
-                  ),
-                ),
-              );
-            }
-          } else {
-            final col = hasKioskCol ? colIdx : (colIdx + 1);
-
-            // CÁC CỘT TIẾP THEO:
-            for (int row = 0; row < totalRows; row++) {
-              final cell = (col <= numCols) ? grid[row][col] : null;
-              colChildren.add(
-                Padding(
-                  padding: const EdgeInsets.only(bottom: cellSpacing),
-                  child: SizedBox(
-                    height: baseCellHeight,
-                    child: cell != null
-                        ? _buildPhysicalCellTile(cell)
-                        : const SizedBox(),
-                  ),
-                ),
-              );
-            }
-          }
-
-          return Expanded(
-            child: Padding(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: columns,
+          ),
+          if (!screenPlaced)
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: colChildren,
+              child: SizedBox(
+                height: baseCellHeight,
+                child: _buildPhysicalScreenTile(),
               ),
             ),
-          );
-        }),
+        ],
       ),
+    );
+  }
+
+  /// Fallback khi dữ liệu tủ thiếu toạ độ hoặc có ô trùng vị trí:
+  /// xếp theo số ô tăng dần (3 cột/hàng), kèm ô Màn hình Kiosk ở đầu.
+  Widget _buildPhysicalFlowDiagram(
+    List<Map<String, dynamic>> cells, {
+    required double baseCellHeight,
+    required double cellSpacing,
+  }) {
+    const perRow = 3;
+    final items = <Widget>[
+      _buildPhysicalScreenTile(),
+      for (final c in cells) _buildPhysicalCellTile(c),
+    ];
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += perRow) {
+      final slice = items.skip(i).take(perRow).toList();
+      rows.add(
+        Row(
+          children: [
+            for (var j = 0; j < perRow; j++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: cellSpacing),
+                    child: SizedBox(
+                      height: baseCellHeight,
+                      child: j < slice.length ? slice[j] : null,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      padding: const EdgeInsets.all(10),
+      child: Column(children: rows),
     );
   }
 
