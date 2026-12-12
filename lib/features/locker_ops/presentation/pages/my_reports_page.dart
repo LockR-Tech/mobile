@@ -48,14 +48,38 @@ class _MyReportsPageState extends State<MyReportsPage> {
     _load();
     // KTV nhận/xử lý/từ chối phiếu (thông báo `locker.report.*`) ⇒ cập nhật
     // tiến trình ngay, không cần kéo làm mới.
+    // Socket nối lại / app mở lại từ nền ⇒ tin lúc đó đã mất, tải lại ngầm.
     _eventSub = AppEventBus.instance.events.listen((event) {
-      if (mounted && event is ReportUpdatedEvent) _load(silent: true);
+      if (!mounted) return;
+      if (event is ReportUpdatedEvent || event is RealtimeResyncEvent) {
+        _load(silent: true);
+      }
     });
+    // Server không báo chủ phiếu khi KTV ghi nhật ký / trả phiếu ⇒ còn phiếu
+    // chưa đóng thì làm mới ngầm theo chu kỳ khi đang xem danh sách.
+    _pollTimer = Timer.periodic(_pollInterval, (_) => _poll());
+  }
+
+  static const Duration _pollInterval = Duration(seconds: 20);
+  Timer? _pollTimer;
+  bool _polling = false;
+
+  Future<void> _poll() async {
+    if (!mounted || _loading || _polling) return;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!_reports.any((r) => !isReportClosed(r['status']))) return;
+    _polling = true;
+    try {
+      await _load(silent: true);
+    } finally {
+      _polling = false;
+    }
   }
 
   @override
   void dispose() {
     _eventSub?.cancel();
+    _pollTimer?.cancel();
     super.dispose();
   }
 

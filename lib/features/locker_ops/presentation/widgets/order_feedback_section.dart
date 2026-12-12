@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/shared/widgets/controller_disposer.dart';
@@ -35,6 +38,7 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
   bool _loading = true;
   bool _unavailable = false;
   String? _error;
+  StreamSubscription<AppEvent>? _eventSub;
 
   bool get _canRate => widget.status.toUpperCase() == 'COMPLETED';
 
@@ -42,13 +46,30 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
   void initState() {
     super.initState();
     _load();
+    // Admin trả lời đánh giá của đơn này (tin đơn `FEEDBACK_REPLY`), hoặc
+    // socket nối lại / app mở lại từ nền ⇒ tải lại ngầm.
+    _eventSub = AppEventBus.instance.events.listen((event) {
+      if (!mounted || !_canRate) return;
+      final same = event is OrderChangedEvent &&
+          event.orderId == '${widget.orderId}';
+      if (same || event is RealtimeResyncEvent) _load(silent: true);
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _eventSub?.cancel();
+    super.dispose();
+  }
+
+  /// [silent]: làm mới ngầm — không hiện vòng tải, lỗi giữ đánh giá đang hiện.
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     Map<String, dynamic>? rating;
     var unavailable = false;
     String? error;
@@ -64,6 +85,7 @@ class _OrderFeedbackSectionState extends State<OrderFeedbackSection> {
       }
     }
     if (!mounted) return;
+    if (silent && (error != null || unavailable)) return;
     setState(() {
       _rating = rating;
       _unavailable = unavailable;

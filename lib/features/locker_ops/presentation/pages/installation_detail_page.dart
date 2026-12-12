@@ -6,6 +6,7 @@ import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/media/media_upload.dart';
 import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
 import 'package:smart_laundry_locker/core/media/widgets/photo_picker_field.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/installation_api.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/controller_pairing_sheet.dart';
@@ -43,6 +44,7 @@ class _InstallationDetailPageState extends State<InstallationDetailPage> {
   late bool _loading = widget.initialData == null;
   bool _busy = false;
   Timer? _poll;
+  StreamSubscription<AppEvent>? _eventSub;
   final Map<int, String> _boxBusy = {};
   // Giữa hai ô `_boxBusy` rỗng một nhịp ⇒ cần cờ riêng để nút "Mở thử lần lượt" không bấm chồng được.
   bool _openingAll = false;
@@ -57,11 +59,27 @@ class _InstallationDetailPageState extends State<InstallationDetailPage> {
     _poll = Timer.periodic(const Duration(seconds: 15), (_) {
       if (_data?.status == InstallationStatus.inProgress && !_busy) _load(silent: true);
     });
+    // Admin duyệt / trả lại hồ sơ này (mọi trạng thái, không chỉ lúc đang lắp),
+    // hoặc socket nối lại / app mở lại từ nền ⇒ tải lại ngầm.
+    _eventSub = AppEventBus.instance.events.listen((event) {
+      if (!mounted || _busy) return;
+      if (event is RealtimeResyncEvent) {
+        _load(silent: true);
+      } else if (event is InstallationUpdatedEvent) {
+        final id = event.installationId;
+        if (id == null ||
+            id == '${widget.installationId}' ||
+            id == '${_data?.id}') {
+          _load(silent: true);
+        }
+      }
+    });
   }
 
   @override
   void dispose() {
     _poll?.cancel();
+    _eventSub?.cancel();
     super.dispose();
   }
 

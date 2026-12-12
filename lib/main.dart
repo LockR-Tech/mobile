@@ -10,6 +10,7 @@ import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/core/routing/app_back_navigation.dart';
 import 'package:smart_laundry_locker/core/services/app_messenger_service.dart';
 import 'package:smart_laundry_locker/core/services/platform_info.dart';
+import 'package:smart_laundry_locker/core/services/realtime_resync_service.dart';
 import 'package:smart_laundry_locker/core/services/app_restart_service.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
@@ -153,6 +154,8 @@ void main() async {
 
   // Nút quay lại của điện thoại đi theo lịch sử trang (tab trước, trang trước), không thoát app.
   AppBackNavigation.instance.attach(AppRouter.router);
+  // Mở lại app từ nền ⇒ báo các màn tải lại (tin realtime lúc ở nền đã mất).
+  RealtimeResyncService.instance.attach();
   // Script chụp ảnh HDSD mở thẳng một trang (chỉ bản web chạy ở localhost).
   registerCaptureHooks(
     AppRouter.router.go,

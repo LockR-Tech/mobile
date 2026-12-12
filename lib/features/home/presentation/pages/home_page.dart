@@ -58,9 +58,12 @@ class _HomePageState extends ConsumerState<HomePage>
     TokenService.authState.addListener(_onAuthChanged);
     _eventSub = AppEventBus.instance.events.listen((event) {
       if (!mounted) return;
+      // RealtimeResyncEvent: socket nối lại / app mở lại từ nền ⇒ tin đơn lúc
+      // đó đã mất, tải lại thẻ đơn đang xử lý.
       if (event is OrderChangedEvent ||
           event is PaymentCompletedEvent ||
-          event is PaymentFailedEvent) {
+          event is PaymentFailedEvent ||
+          event is RealtimeResyncEvent) {
         debugPrint(
           '[HomePage] Order/payment event received: $event, refreshing active order...',
         );

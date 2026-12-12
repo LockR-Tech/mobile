@@ -66,7 +66,13 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
   late Map<String, dynamic> _report;
   List<Map<String, dynamic>> _logs = const [];
   bool _loadingFresh = false;
+  bool _silentLoading = false;
   StreamSubscription<AppEvent>? _eventSub;
+
+  /// Server không báo chủ phiếu khi KTV ghi nhật ký sửa / trả phiếu ⇒ khi sheet
+  /// đang mở và phiếu chưa đóng, tải lại ngầm theo chu kỳ này.
+  static const Duration _pollInterval = Duration(seconds: 20);
+  Timer? _pollTimer;
 
   @override
   void initState() {
@@ -74,10 +80,17 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
     _report = Map<String, dynamic>.from(widget.report);
     // KTV nhận/xử lý/từ chối phiếu khi sheet đang mở ⇒ tải lại tiến trình.
     _eventSub = AppEventBus.instance.events.listen((event) {
-      if (!mounted || _loadingFresh || event is! ReportUpdatedEvent) return;
+      if (!mounted || _loadingFresh) return;
+      // Socket nối lại / app mở lại từ nền: tin lúc đó đã mất ⇒ tải lại ngầm.
+      if (event is RealtimeResyncEvent) {
+        _loadFreshData(silent: true);
+        return;
+      }
+      if (event is! ReportUpdatedEvent) return;
       final id = event.reportId;
       if (id == null || id == '${_report['id']}') _loadFreshData();
     });
+    _pollTimer = Timer.periodic(_pollInterval, (_) => _poll());
     final initAtts = ReportAttachment.listFrom(_report['attachments']);
     _logs = _synthesizeLogs(
       attachments: initAtts,
@@ -93,14 +106,27 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
   @override
   void dispose() {
     _eventSub?.cancel();
+    _pollTimer?.cancel();
     super.dispose();
   }
 
-  Future<void> _loadFreshData() async {
+  void _poll() {
+    if (!mounted || _loadingFresh || _silentLoading) return;
+    if (isReportClosed(_report['status'])) return;
+    _loadFreshData(silent: true);
+  }
+
+  /// [silent]: làm mới ngầm (chu kỳ / nối lại) — không hiện vòng tải nhật ký.
+  Future<void> _loadFreshData({bool silent = false}) async {
     final rawId = _report['id'];
     final reportId = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
     if (reportId == null) return;
-    setState(() => _loadingFresh = true);
+    if (silent) {
+      if (_silentLoading) return;
+      _silentLoading = true;
+    } else {
+      setState(() => _loadingFresh = true);
+    }
 
     // Chỉ dùng endpoint của chính chủ phiếu (token của khách). Lỗi phần nào thì
     // giữ dữ liệu đang có của phần đó; nhật ký rỗng = phiếu chưa có nhật ký.
@@ -119,6 +145,7 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
       rawAttachments = await _service.myReportAttachments(reportId);
     } catch (_) {}
 
+    if (silent) _silentLoading = false;
     if (!mounted) return;
     setState(() {
       if (freshReport != null && freshReport.isNotEmpty) {
@@ -175,7 +202,7 @@ class _UserReportDetailSheetState extends State<UserReportDetailSheet> {
         );
       }
 
-      _loadingFresh = false;
+      if (!silent) _loadingFresh = false;
     });
   }
 

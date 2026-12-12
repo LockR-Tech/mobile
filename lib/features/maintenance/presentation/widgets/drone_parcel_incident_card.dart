@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_incident_labels.dart';
@@ -244,6 +247,8 @@ class _DroneParcelIncidentSheetState extends State<DroneParcelIncidentSheet> {
   bool _loading = true;
   String? _error;
   int? _myUserId;
+  StreamSubscription<AppEvent>? _eventSub;
+  Timer? _eventDebounce;
 
   @override
   void initState() {
@@ -252,18 +257,43 @@ class _DroneParcelIncidentSheetState extends State<DroneParcelIncidentSheet> {
       if (mounted) setState(() => _myUserId = int.tryParse(id ?? ''));
     });
     _load();
+    // Sự cố này đổi (KTV khác nhận / thu hồi, admin đóng — tin `DRONE_INCIDENT`)
+    // hoặc socket nối lại / app mở lại từ nền ⇒ tải lại ngầm.
+    _eventSub = AppEventBus.instance.events.listen((event) {
+      if (!mounted) return;
+      final same = event is MaintenanceChangedEvent &&
+          event.isDroneIncident &&
+          (event.id == null || event.id == '${widget.incident['id']}');
+      if (!same && event is! RealtimeResyncEvent) return;
+      _eventDebounce?.cancel();
+      _eventDebounce = Timer(
+        const Duration(milliseconds: 800),
+        () => _load(silent: true),
+      );
+    });
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _eventDebounce?.cancel();
+    _eventSub?.cancel();
+    super.dispose();
+  }
+
+  /// [silent]: làm mới ngầm — không hiện vòng tải, lỗi thoáng qua giữ dữ liệu cũ.
+  Future<void> _load({bool silent = false}) async {
     final id = int.tryParse('${widget.incident['id']}');
     if (id == null) {
-      setState(() => _loading = false);
+      if (!silent) setState(() => _loading = false);
       return;
     }
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    if (!mounted) return;
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final detail = await widget.service.droneIncident(id);
       if (!mounted) return;
@@ -272,7 +302,7 @@ class _DroneParcelIncidentSheetState extends State<DroneParcelIncidentSheet> {
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _loading = false;
         _error = droneTechnicianErrorMessage(

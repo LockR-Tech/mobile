@@ -198,6 +198,16 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     // Debounce sự kiện bus và cập nhật ngầm không giật màn hình
     _busSub = AppEventBus.instance.events.listen((event) {
       if (!mounted) return;
+      if (event is RealtimeResyncEvent) {
+        // Socket nối lại / app mở lại từ nền ⇒ tin lúc đó đã mất: tải ngầm mọi
+        // tab (Sự cố, Của tôi, Lịch, Thiết bị, Thu hồi), sơ đồ tủ đang xem và
+        // phiếu đang mở.
+        _scheduleSilentLoad();
+        final selected = _selectedLockerId;
+        if (selected != null) _scheduleBoxRefresh(selected);
+        if (_openReportSheetId != null) _scheduleOpenReportRefresh();
+        return;
+      }
       if (event is MaintenanceChangedEvent) {
         // Việc của đội tủ do KTV khác/admin/khách đổi (phiếu, lịch, tủ, thu
         // hồi kiện drone). Đơn drone/drone thuộc KTV drone; thiết bị chỉ tải
@@ -511,10 +521,10 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     });
   }
 
-  /// Chỉ hỏi lại định kỳ khi tab Kiểm tra tủ đang mở: trạng thái trực tuyến
-  /// của bộ điều khiển không có tin đẩy khi tủ rớt mạng.
+  /// Chỉ hỏi lại định kỳ khi tab Kiểm tra tủ hoặc Thiết bị IoT đang mở: trạng
+  /// thái trực tuyến (OFFLINE) server tính lúc đọc, không có tin đẩy khi tủ rớt mạng.
   void _syncInspectPolling() {
-    final onInspect = _tabs.index == 0;
+    final onInspect = _tabs.index == 0 || _tabs.index == _devicesTabIndex;
     if (onInspect && _inspectPollTimer == null) {
       _inspectPollTimer = Timer.periodic(_inspectPollInterval, (_) => _pollInspect());
     } else if (!onInspect && _inspectPollTimer != null) {
@@ -523,11 +533,28 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     }
   }
 
-  /// Danh sách tủ (cờ trực tuyến) + sơ đồ / cảm biến cửa của tủ đang xem.
+  /// Tab Thiết bị IoT (chỉ số trong [_tabs]).
+  static const _devicesTabIndex = 4;
+
+  /// Danh sách tủ (cờ trực tuyến) + sơ đồ / cảm biến cửa của tủ đang xem; ở tab
+  /// Thiết bị thì chỉ tải lại danh sách thiết bị.
   Future<void> _pollInspect() async {
     if (!mounted || _loading || _layoutLoading) return;
     final appState = WidgetsBinding.instance.lifecycleState;
     if (appState != null && appState != AppLifecycleState.resumed) return;
+    if (_tabs.index == _devicesTabIndex) {
+      try {
+        final devices = await _service.techDevices();
+        if (!mounted) return;
+        setState(() {
+          _devices = devices;
+          _errors.remove(_Section.devices);
+        });
+      } catch (_) {
+        // Giữ danh sách đang hiện; kéo làm mới vẫn báo lỗi như thường.
+      }
+      return;
+    }
     try {
       final results = await Future.wait([_service.lockers(), _service.myLockers()]);
       if (!mounted) return;
@@ -7556,14 +7583,35 @@ class _IotDeviceSheetState extends State<_IotDeviceSheet> {
   StreamSubscription<AppEvent>? _eventSub;
   Timer? _refreshDebounce;
 
+  /// OFFLINE server tính lúc đọc (không có tin đẩy khi tủ rớt mạng) ⇒ sheet
+  /// đang mở thì hỏi lại định kỳ.
+  Timer? _pollTimer;
+  static const _pollInterval = Duration(seconds: 30);
+
   @override
   void initState() {
     super.initState();
     _load();
+    _pollTimer = Timer.periodic(_pollInterval, (_) {
+      if (!mounted || _busy || _loading) return;
+      final appState = WidgetsBinding.instance.lifecycleState;
+      if (appState != null && appState != AppLifecycleState.resumed) return;
+      _load(silent: true);
+    });
     // Thiết bị này đổi trạng thái (heartbeat, mất kết nối, KTV khác thao tác)
-    // ⇒ tải ngầm thông tin + nhật ký.
+    // ⇒ tải ngầm thông tin + nhật ký. Socket nối lại / app mở lại ⇒ cũng tải lại.
     _eventSub = AppEventBus.instance.events.listen((event) {
-      if (!mounted || event is! MaintenanceChangedEvent || !event.isDevice) {
+      if (!mounted) return;
+      if (event is RealtimeResyncEvent) {
+        if (_busy) return;
+        _refreshDebounce?.cancel();
+        _refreshDebounce = Timer(
+          const Duration(seconds: 2),
+          () => _load(silent: true),
+        );
+        return;
+      }
+      if (event is! MaintenanceChangedEvent || !event.isDevice) {
         return;
       }
       final device = _device;
@@ -7580,11 +7628,13 @@ class _IotDeviceSheetState extends State<_IotDeviceSheet> {
   @override
   void dispose() {
     _refreshDebounce?.cancel();
+    _pollTimer?.cancel();
     _eventSub?.cancel();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// [silent]: làm mới ngầm — lỗi thoáng qua giữ thông tin đang hiện.
+  Future<void> _load({bool silent = false}) async {
     try {
       final detail = await widget.service.techDeviceDetail(widget.deviceId);
       List<Map<String, dynamic>> logs = const [];
@@ -7604,6 +7654,7 @@ class _IotDeviceSheetState extends State<_IotDeviceSheet> {
       });
     } catch (e) {
       if (!mounted) return;
+      if (silent && _device != null) return;
       setState(() {
         _error = LockerOpsService.errorMessage(e);
         _loading = false;

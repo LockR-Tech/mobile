@@ -1382,6 +1382,10 @@ class _SendParcelPageState extends State<SendParcelPage>
                 Align(
                   alignment: Alignment.centerLeft,
                   child: PaymentStatusChip(
+                    // Đơn tải lại đổi trạng thái thanh toán ⇒ chip tự tải lại.
+                    key: ValueKey(
+                      'payment-${order['id']}-${order['paymentStatus']}-${order['paidAt']}',
+                    ),
                     orderId: order['id'] as int,
                     service: _service,
                   ),

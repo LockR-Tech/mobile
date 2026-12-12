@@ -38,10 +38,13 @@ class _TransactionsPageState extends State<TransactionsPage> {
     _provider =
         widget.provider ??
         TransactionInjection.provideTransactionProvider(ApiClient());
-    // Vừa thanh toán xong một đơn ⇒ tải lại lịch sử ngay.
+    // Vừa thanh toán xong một đơn, admin duyệt / từ chối hoàn tiền, hoặc socket
+    // nối lại / app mở lại từ nền ⇒ tải lại lịch sử ngay.
     _eventSub = AppEventBus.instance.events.listen((event) {
       if (!mounted) return;
-      if (event is PaymentCompletedEvent) {
+      if (event is PaymentCompletedEvent ||
+          event is RefundUpdatedEvent ||
+          event is RealtimeResyncEvent) {
         _provider.fetchTransactions(refresh: true, silent: true);
       }
     });

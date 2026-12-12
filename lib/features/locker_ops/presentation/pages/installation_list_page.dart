@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/installation_api.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
@@ -25,6 +28,7 @@ class _InstallationListPageState extends State<InstallationListPage> {
   bool _showClosed = false;
   bool _loading = true;
   String? _error;
+  StreamSubscription<AppEvent>? _eventSub;
 
   static const _openStatuses = {
     InstallationStatus.scheduled,
@@ -40,13 +44,30 @@ class _InstallationListPageState extends State<InstallationListPage> {
     if (initial != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _open(initial));
     }
+    // Admin giao / duyệt / trả lại hồ sơ, hoặc socket nối lại / app mở lại từ
+    // nền ⇒ tải lại ngầm danh sách.
+    _eventSub = AppEventBus.instance.events.listen((event) {
+      if (!mounted) return;
+      if (event is InstallationUpdatedEvent || event is RealtimeResyncEvent) {
+        _load(silent: true);
+      }
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _eventSub?.cancel();
+    super.dispose();
+  }
+
+  /// [silent]: làm mới ngầm — không hiện vòng tải, lỗi thoáng qua giữ danh sách cũ.
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final items = await _api.mine(includeClosed: true);
       if (!mounted) return;
@@ -58,10 +79,10 @@ class _InstallationListPageState extends State<InstallationListPage> {
         }
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() => _error = LockerOpsService.errorMessage(e));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && !silent) setState(() => _loading = false);
     }
   }
 
