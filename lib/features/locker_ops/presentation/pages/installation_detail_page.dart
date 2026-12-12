@@ -472,28 +472,63 @@ class _InstallationDetailPageState extends State<InstallationDetailPage> {
           onPressed: when(() => _setCheck(check, InstallationCheckStatus.notApplicable, askNote: true)),
         );
 
+    void addManualActions() {
+      switch (check.status) {
+        case InstallationCheckStatus.pending:
+          if (check.photoRequired) {
+            primary.add(OutlinedButton.icon(
+              onPressed: when(() => _addPhotos(check.item, check.label)),
+              icon: const Icon(Icons.photo_camera_outlined, size: 18),
+              label: Text(l10n.instTakePhoto),
+            ));
+          }
+          primary.add(FilledButton.tonalIcon(
+            onPressed: !check.photoRequired || itemPhotos.isNotEmpty
+                ? when(() => _setCheck(check, InstallationCheckStatus.passed))
+                : null,
+            icon: const Icon(Icons.check, size: 18),
+            label: Text(l10n.instConfirmPassed),
+          ));
+          secondary.add(_SecondaryAction(
+            icon: Icons.error_outline,
+            label: l10n.instReportFailed,
+            color: const Color(0xFFB91C1C),
+            onPressed: when(() => _setCheck(check, InstallationCheckStatus.failed, askNote: true)),
+          ));
+          if (check.notApplicableAllowed) secondary.add(markNa());
+        case InstallationCheckStatus.notApplicable:
+          secondary.add(undo(l10n.instUndoNa));
+        default: // PASSED / FAILED
+          if (check.photoRequired) {
+            secondary.add(_SecondaryAction(
+              icon: Icons.add_a_photo_outlined,
+              label: l10n.instAddPhoto,
+              onPressed: when(() => _addPhotos(check.item, check.label)),
+            ));
+          }
+          secondary.add(undo(check.status == InstallationCheckStatus.failed ? l10n.instUndoFailed : l10n.instUndo));
+      }
+    }
+
     if (data.editable) {
       switch (check.item) {
         case 'CONTROLLER':
-          if (data.controllerMac == null) {
-            primary.add(FilledButton.tonalIcon(
+          if (data.controllerMac == null && check.status == InstallationCheckStatus.pending) {
+            primary.add(OutlinedButton.icon(
               onPressed: when(() => _pairController(data)),
               icon: const Icon(Icons.qr_code_scanner, size: 18),
               label: Text(l10n.instPairAction),
             ));
-          } else {
+          } else if (data.controllerMac != null) {
             secondary.add(_SecondaryAction(
               icon: Icons.qr_code_scanner,
               label: l10n.instPairAgain,
               onPressed: when(() => _pairController(data)),
             ));
           }
-        case 'BOX_TEST':
-          break; // danh sách ô bên dưới
+          addManualActions();
         case 'LID':
-          if (check.status == InstallationCheckStatus.notApplicable) {
-            secondary.add(undo(l10n.instUndoNa));
-          } else {
+          if (check.status != InstallationCheckStatus.notApplicable) {
             primary
               ..add(OutlinedButton.icon(
                 onPressed: when(() => _lid(data, 'open')),
@@ -505,45 +540,10 @@ class _InstallationDetailPageState extends State<InstallationDetailPage> {
                 icon: const Icon(Icons.arrow_downward, size: 18),
                 label: Text(l10n.instLidClose),
               ));
-            if (check.status != InstallationCheckStatus.passed) secondary.add(markNa());
           }
+          addManualActions();
         default:
-          if (check.auto) break;
-          switch (check.status) {
-            case InstallationCheckStatus.pending:
-              if (check.photoRequired) {
-                primary.add(OutlinedButton.icon(
-                  onPressed: when(() => _addPhotos(check.item, check.label)),
-                  icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                  label: Text(l10n.instTakePhoto),
-                ));
-              }
-              primary.add(FilledButton.tonalIcon(
-                onPressed: !check.photoRequired || itemPhotos.isNotEmpty
-                    ? when(() => _setCheck(check, InstallationCheckStatus.passed))
-                    : null,
-                icon: const Icon(Icons.check, size: 18),
-                label: Text(l10n.instConfirmPassed),
-              ));
-              secondary.add(_SecondaryAction(
-                icon: Icons.error_outline,
-                label: l10n.instReportFailed,
-                color: const Color(0xFFB91C1C),
-                onPressed: when(() => _setCheck(check, InstallationCheckStatus.failed, askNote: true)),
-              ));
-              if (check.notApplicableAllowed) secondary.add(markNa());
-            case InstallationCheckStatus.notApplicable:
-              secondary.add(undo(l10n.instUndoNa));
-            default: // PASSED / FAILED
-              if (check.photoRequired) {
-                secondary.add(_SecondaryAction(
-                  icon: Icons.add_a_photo_outlined,
-                  label: l10n.instAddPhoto,
-                  onPressed: when(() => _addPhotos(check.item, check.label)),
-                ));
-              }
-              secondary.add(undo(check.status == InstallationCheckStatus.failed ? l10n.instUndoFailed : l10n.instUndo));
-          }
+          addManualActions();
       }
     }
 
@@ -577,11 +577,17 @@ class _InstallationDetailPageState extends State<InstallationDetailPage> {
           const SizedBox(height: 4),
           Row(
             children: [
-              Icon(check.auto ? Icons.memory : Icons.person_outline, size: 14, color: const Color(0xFF64748B)),
+              Icon(
+                check.auto && check.verifiedBy != 'TECHNICIAN' ? Icons.memory : Icons.person_outline,
+                size: 14,
+                color: const Color(0xFF64748B),
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  check.auto ? l10n.instByAuto : (check.photoRequired ? l10n.instByTechnicianPhoto : l10n.instByTechnician),
+                  check.auto && check.verifiedBy != 'TECHNICIAN'
+                      ? l10n.instByAuto
+                      : (check.photoRequired ? l10n.instByTechnicianPhoto : l10n.instByTechnician),
                   style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                 ),
               ),
