@@ -3356,12 +3356,6 @@ abstract class AppLocalizations {
   /// **'Chuyển C2C'**
   String get lockerSendSubtitle;
 
-  /// No description provided for @lockerSuitcaseRentOnly.
-  ///
-  /// In vi, this message translates to:
-  /// **'Ô vali chỉ dùng để thuê giữ đồ, không nhận gửi hàng.'**
-  String get lockerSuitcaseRentOnly;
-
   /// No description provided for @lockerReportBoxIssue.
   ///
   /// In vi, this message translates to:
@@ -6026,11 +6020,17 @@ abstract class AppLocalizations {
   /// **'Gửi hàng qua tủ 2 bước: (1) Bạn mở ô 1 lần để bỏ hàng rồi xác nhận → (2) Hệ thống cấp OTP mới gửi người nhận qua email/app; sau đó bạn chỉ xem được chi tiết đơn.'**
   String get sendIntro;
 
-  /// No description provided for @sendStandardOnly.
+  /// No description provided for @sendCellTypesNote.
   ///
   /// In vi, this message translates to:
-  /// **'Gửi hàng dùng ô thường; ô vali (XL) chỉ để thuê giữ đồ. Hãy chắc kiện hàng vừa ô trước khi tạo đơn.'**
-  String get sendStandardOnly;
+  /// **'Gửi hàng dùng ô thường hoặc ô vali (XL). Phí gửi như nhau; giữ quá số giờ đã gồm thì giờ thêm tính theo giá thuê của loại ô (ô vali theo giá ô vali). Hãy chắc kiện hàng vừa ô trước khi tạo đơn.'**
+  String get sendCellTypesNote;
+
+  /// No description provided for @sendXlExtraRate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ thêm {price}/giờ'**
+  String sendXlExtraRate(String price);
 
   /// No description provided for @sendRecipientPhoneHint.
   ///

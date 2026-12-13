@@ -1344,11 +1344,15 @@
     },
     "admin-storage-stats": {
       "title": "Storage overview",
-      "body": "Items in storage in total and by stage: waiting for the technician, on the way to storage, waiting for confirmation, stored; plus money still owed. Click a card to filter."
+      "body": "Items in storage in total and by stage: waiting for the technician, on the way to storage, waiting for confirmation, stored; the \"Dropped parcels at hub\" card (drone parcels the technician sealed back to the hub) and money still owed. Click a card to filter."
     },
     "admin-storage-list": {
       "title": "Items in storage",
-      "body": "Each row: order, sender → receiver, storage stage (who took the items out, who received them), when stored and the Money column: order price + overtime fee − paid = still owed."
+      "body": "Each row: order, sender → receiver, storage stage (who took the items out, who received them), when stored and the Money column: order price + overtime fee − paid = still owed. A dropped-parcel row shows \"Dropped parcel · at hub\", when it reached the hub, the technician who handed it over and the incident status."
+    },
+    "admin-storage-incident": {
+      "title": "Handle the dropped-parcel incident",
+      "body": "For a dropped parcel at the hub, click \"Handle incident\" to open the dropped-parcel incident page and carry on as before: send a resolution, redeliver, compensate. The order leaves this list once the parcel has been redelivered or the incident is resolved."
     },
     "admin-refunds-stats": {
       "title": "Refund requests",
@@ -4988,7 +4992,7 @@
     },
     "customer-locker-booking-send": {
       "title": "Send parcel",
-      "body": "Send a parcel to someone through this box. Suitcase (XL) boxes are rental-only, so this button is hidden."
+      "body": "Send a parcel to someone through this box. Suitcase (XL) boxes take parcels too: same sending fee, and storage beyond the included hours is charged at the suitcase rate."
     },
     "customer-locker-booking-report": {
       "title": "Report this box",
@@ -5108,7 +5112,7 @@
     },
     "customer-send-form-size": {
       "title": "Box type",
-      "body": "Pick a small, medium or large box for the parcel; each shows how many are free. Sending uses standard boxes only; suitcase boxes are for rental."
+      "body": "Pick a small, medium, large or suitcase (XL, shown only when the locker has one) box for the parcel; each shows how many are free. Suitcase boxes charge storage beyond the included hours at the suitcase rate."
     },
     "customer-send-form-recipient": {
       "title": "Recipient",
@@ -5124,7 +5128,7 @@
     },
     "customer-send-form-storage": {
       "title": "Storage time",
-      "body": "Pick or slide how many hours the recipient has to collect; hours beyond those included cost extra."
+      "body": "Pick or slide how many hours the recipient has to collect; hours beyond those included cost extra at the rental rate of the box type (suitcase boxes at the suitcase rate)."
     },
     "customer-send-form-promo": {
       "title": "Discount code",
@@ -7368,7 +7372,7 @@
     },
     "kiosk-send-receiver-hours": {
       "title": "Storage time",
-      "body": "The sending fee includes some storage time (48 hours by default), counted from when you drop the parcel. Pick a longer option if the recipient needs more time — each option shows its price."
+      "body": "The sending fee includes some storage time (48 hours by default), counted from when you drop the parcel. Pick a longer option if the recipient needs more time — each option shows its price; suitcase boxes charge extra hours at the suitcase rate."
     },
     "kiosk-send-receiver-summary": {
       "title": "Parcel summary",
@@ -7380,7 +7384,7 @@
     },
     "kiosk-send-receiver-submit": {
       "title": "\"Tạo đơn gửi hàng\" (Create parcel order)",
-      "body": "Holds the box for the parcel and moves on to VietQR bank transfer, just like a rental. Parcels use standard boxes only — with a large (XL) box the button is locked, so go back and pick another box."
+      "body": "Holds the box for the parcel and moves on to VietQR bank transfer, just like a rental. Parcels can go in standard or suitcase (XL) boxes; only with a drone box is the button locked, so go back and pick another box."
     },
     "kiosk-send-self-msg": {
       "title": "The recipient is you",

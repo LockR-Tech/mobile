@@ -1839,10 +1839,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockerSendSubtitle => 'C2C transfer';
 
   @override
-  String get lockerSuitcaseRentOnly =>
-      'Suitcase compartments are for storage rental only, not for sending parcels.';
-
-  @override
   String get lockerReportBoxIssue =>
       'Problem with this compartment? Report it now';
 
@@ -3447,8 +3443,13 @@ class AppLocalizationsEn extends AppLocalizations {
       '2-step parcel send: (1) Open the compartment once to drop off your parcel & confirm → (2) Lock.R issues a fresh pickup OTP via email/app to the recipient; afterwards you can only view order details.';
 
   @override
-  String get sendStandardOnly =>
-      'Parcels use standard compartments; suitcase (XL) compartments are for storage rental only. Make sure your parcel fits before creating the order.';
+  String get sendCellTypesNote =>
+      'Parcels can use standard or suitcase (XL) compartments. The sending fee is the same; storage beyond the included hours is charged at the rental rate of the compartment type (suitcase compartments at the suitcase rate). Make sure your parcel fits before creating the order.';
+
+  @override
+  String sendXlExtraRate(String price) {
+    return 'Extra hours $price/h';
+  }
 
   @override
   String get sendRecipientPhoneHint => 'Recipient\'s phone number';

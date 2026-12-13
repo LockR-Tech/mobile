@@ -760,7 +760,6 @@
   "lockerRentSubtitle": "Theo giờ hoặc ngày",
   "lockerSendParcel": "Gửi hàng",
   "lockerSendSubtitle": "Chuyển C2C",
-  "lockerSuitcaseRentOnly": "Ô vali chỉ dùng để thuê giữ đồ, không nhận gửi hàng.",
   "lockerReportBoxIssue": "Gặp sự cố với ô này? Báo cáo ngay",
   "lockerNoLockers": "Chưa có tủ locker",
   "lockerStoreNoActiveLockers": "Cửa hàng này chưa có tủ locker đang hoạt động.",
@@ -1638,7 +1637,15 @@
   "sendCreateAndGetPin": "Tạo đơn gửi hàng",
   "sendLoadingLockers": "Đang tải danh sách tủ...",
   "sendIntro": "Gửi hàng qua tủ 2 bước: (1) Bạn mở ô 1 lần để bỏ hàng rồi xác nhận → (2) Hệ thống cấp OTP mới gửi người nhận qua email/app; sau đó bạn chỉ xem được chi tiết đơn.",
-  "sendStandardOnly": "Gửi hàng dùng ô thường; ô vali (XL) chỉ để thuê giữ đồ. Hãy chắc kiện hàng vừa ô trước khi tạo đơn.",
+  "sendCellTypesNote": "Gửi hàng dùng ô thường hoặc ô vali (XL). Phí gửi như nhau; giữ quá số giờ đã gồm thì giờ thêm tính theo giá thuê của loại ô (ô vali theo giá ô vali). Hãy chắc kiện hàng vừa ô trước khi tạo đơn.",
+  "sendXlExtraRate": "Giờ thêm {price}/giờ",
+  "@sendXlExtraRate": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "sendRecipientPhoneHint": "Số điện thoại người nhận",
   "sendRecipientNameHint": "Tên người nhận (tùy chọn)",
   "sendRecipientEmailHint": "Email người nhận",

@@ -627,9 +627,10 @@ class BusinessConfig {
       enabledPaymentMethods.contains(method.toUpperCase());
 
   /// Giá đơn gửi hàng giữ [hours] giờ — cùng công thức `OrderRules.sendStoragePrice` ở server: phí gửi
-  /// đã gồm [sendPickupHoursLimit] giờ, giờ vượt tính như thuê ô STANDARD.
-  int sendStoragePriceFor(int hours) =>
-      sendBaseFee + rentalPriceFor('STANDARD', hours - sendPickupHoursLimit);
+  /// đã gồm [sendPickupHoursLimit] giờ (như nhau mọi loại ô), giờ vượt tính theo giá thuê của
+  /// [cellType] — ô vali `XL` theo giá ô vali, còn lại như ô STANDARD (F2-G18).
+  int sendStoragePriceFor(int hours, [String cellType = 'STANDARD']) =>
+      sendBaseFee + rentalPriceFor(cellType, hours - sendPickupHoursLimit);
 
   /// Kéo số giờ giữ hàng gửi về trong [sendPickupHoursLimit, sendStorageMaxHours].
   int clampSendStorageHours(num hours) =>

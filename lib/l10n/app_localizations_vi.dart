@@ -1819,10 +1819,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get lockerSendSubtitle => 'Chuyển C2C';
 
   @override
-  String get lockerSuitcaseRentOnly =>
-      'Ô vali chỉ dùng để thuê giữ đồ, không nhận gửi hàng.';
-
-  @override
   String get lockerReportBoxIssue => 'Gặp sự cố với ô này? Báo cáo ngay';
 
   @override
@@ -3393,8 +3389,13 @@ class AppLocalizationsVi extends AppLocalizations {
       'Gửi hàng qua tủ 2 bước: (1) Bạn mở ô 1 lần để bỏ hàng rồi xác nhận → (2) Hệ thống cấp OTP mới gửi người nhận qua email/app; sau đó bạn chỉ xem được chi tiết đơn.';
 
   @override
-  String get sendStandardOnly =>
-      'Gửi hàng dùng ô thường; ô vali (XL) chỉ để thuê giữ đồ. Hãy chắc kiện hàng vừa ô trước khi tạo đơn.';
+  String get sendCellTypesNote =>
+      'Gửi hàng dùng ô thường hoặc ô vali (XL). Phí gửi như nhau; giữ quá số giờ đã gồm thì giờ thêm tính theo giá thuê của loại ô (ô vali theo giá ô vali). Hãy chắc kiện hàng vừa ô trước khi tạo đơn.';
+
+  @override
+  String sendXlExtraRate(String price) {
+    return 'Giờ thêm $price/giờ';
+  }
 
   @override
   String get sendRecipientPhoneHint => 'Số điện thoại người nhận';
