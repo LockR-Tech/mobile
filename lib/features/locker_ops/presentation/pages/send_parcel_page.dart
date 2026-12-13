@@ -48,7 +48,7 @@ class SendParcelPage extends StatefulWidget {
   final int? initialBoxId;
   final int? initialBoxNumber;
 
-  /// Cỡ ô đã chọn (`SMALL` / `MEDIUM` / `LARGE`). Đã chọn ô thì server bỏ qua
+  /// Cỡ ô đã chọn (`SMALL` / `MEDIUM` / `LARGE`, ô vali là `XL`). Đã chọn ô thì server bỏ qua
   /// `size`, nên màn này chỉ hiện cỡ ô thay vì cho chọn kích thước hàng.
   final String? initialBoxSize;
 
@@ -90,9 +90,15 @@ class _SendParcelPageState extends State<SendParcelPage>
         : config.sendPickupHoursLimit;
   }
 
-  int get _fee => businessConfig.sendStoragePriceFor(_storageHours);
+  int get _fee => businessConfig.sendStoragePriceFor(_storageHours, _cellType);
 
   static const _sizes = ['SMALL', 'MEDIUM', 'LARGE'];
+
+  /// Ô vali — chọn riêng dưới ba cỡ ô thường (F2-G18); server nhận `size: XL` và chọn ô vali.
+  static const _xl = 'XL';
+
+  /// Loại ô tính giá: ô vali theo giá ô vali, còn lại như ô thường.
+  String get _cellType => _size == _xl ? 'XL' : 'STANDARD';
 
   List<Map<String, dynamic>> _lockers = [];
   int? _lockerId;
@@ -115,9 +121,12 @@ class _SendParcelPageState extends State<SendParcelPage>
   StreamSubscription<AppEvent>? _eventSub;
   StreamSubscription<int>? _availabilitySub;
 
-  /// Số ô thường còn trống theo cỡ (`SMALL`/`MEDIUM`/`LARGE`) của tủ đang chọn —
+  /// Số ô còn trống theo cỡ (`SMALL`/`MEDIUM`/`LARGE`, ô vali `XL`) của tủ đang chọn —
   /// giống "Còn N ô trống" ở Thuê tủ. `null` khi chưa tải được sơ đồ.
   Map<String, int>? _availableBySize;
+
+  /// Tủ đang chọn có ô vali (dù đang trống hay không) ⇒ hiện thẻ chọn ô vali.
+  bool _hasXl = false;
 
   /// Ô khách chọn trên sơ đồ vừa bị người khác đặt mất.
   bool _selectedBoxTaken = false;
@@ -311,18 +320,20 @@ class _SendParcelPageState extends State<SendParcelPage>
         'SMALL' || 'S' => 'SMALL',
         'MEDIUM' || 'M' => 'MEDIUM',
         'LARGE' || 'L' => 'LARGE',
+        'XL' => _xl,
         _ => null,
       };
 
-  /// Đếm ô thường còn trống theo cỡ. Gửi hàng chỉ dùng ô thường (server chọn ô
-  /// `STANDARD`) nên bỏ ô vali XL và ô drone.
+  /// Đếm ô còn trống: ô thường theo cỡ, ô vali gộp một nhóm `XL` (F2-G18). Ô drone
+  /// chỉ nhận hàng drone nên không tính.
   Future<void> _loadLayout(int id) async {
     try {
       final res = await _service.layout(id);
       if (!mounted || id != _lockerId) return;
       final cells = res['cells'];
       if (cells is! List) return;
-      final counts = {for (final s in _sizes) s: 0};
+      final counts = {for (final s in [..._sizes, _xl]) s: 0};
+      var hasXl = false;
       var boxTaken = widget.initialBoxId != null;
       for (final raw in cells.whereType<Map>()) {
         final cell = Map<String, dynamic>.from(raw);
@@ -332,18 +343,23 @@ class _SendParcelPageState extends State<SendParcelPage>
             available) {
           boxTaken = false;
         }
-        if (!available || LockerLayoutHelper.cellType(cell) != 'STANDARD') {
-          continue;
-        }
-        final size = _normalizeSize(cell['size']);
-        if (size != null) counts[size] = counts[size]! + 1;
+        if (LockerLayoutHelper.isDrone(cell)) continue;
+        final xl = LockerLayoutHelper.isXl(cell);
+        if (xl) hasXl = true;
+        if (!available) continue;
+        final size = xl ? _xl : _normalizeSize(cell['size']);
+        if (size == null || (!xl && size == _xl)) continue;
+        counts[size] = counts[size]! + 1;
       }
       setState(() {
         _availableBySize = counts;
+        _hasXl = hasXl;
+        if (!hasXl && _size == _xl && widget.initialBoxId == null) _size = 'MEDIUM';
         _selectedBoxTaken = boxTaken;
         // Cỡ đang chọn đã hết ⇒ tự chuyển sang cỡ còn ô (như Thuê tủ).
         if (widget.initialBoxId == null && counts[_size] == 0) {
-          _size = _sizes.firstWhere((s) => counts[s]! > 0, orElse: () => _size);
+          _size = [..._sizes, if (hasXl) _xl]
+              .firstWhere((s) => counts[s]! > 0, orElse: () => _size);
         }
       });
     } catch (_) {
@@ -542,6 +558,7 @@ class _SendParcelPageState extends State<SendParcelPage>
 
   /// `Ô vừa (M)` — cùng cách gọi với sơ đồ tủ và bảng chọn ô.
   String _sizeTitle(String size) => switch (size) {
+        _xl => L10n.current.groupXl,
         'SMALL' => L10n.current.groupSmall,
         'LARGE' => L10n.current.groupLarge,
         _ => L10n.current.groupMedium,
@@ -845,7 +862,8 @@ class _SendParcelPageState extends State<SendParcelPage>
     final maxHours = config.sendStorageMaxHours;
     final currentHours = config.clampSendStorageHours(_storageHours);
     final extraHours = currentHours - included;
-    final extraFee = config.sendStoragePriceFor(currentHours) - config.sendBaseFee;
+    final baseFee = config.sendBaseFeeFor(_cellType);
+    final extraFee = config.sendStoragePriceFor(currentHours, _cellType) - baseFee;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -911,7 +929,7 @@ class _SendParcelPageState extends State<SendParcelPage>
                   extraHours,
                   fmtPrice(extraFee),
                 )
-              : context.l10n.sendStorageIncluded(included, fmtPrice(config.sendBaseFee)),
+              : context.l10n.sendStorageIncluded(included, fmtPrice(baseFee)),
           style: const TextStyle(fontSize: 12, color: opsMutedText, height: 1.4),
         ),
       ],
@@ -960,6 +978,7 @@ class _SendParcelPageState extends State<SendParcelPage>
                 setState(() {
                   _lockerId = newId;
                   _availableBySize = null;
+                  _hasXl = false;
                 });
                 if (newId != null) _loadLayout(newId);
               },
@@ -972,18 +991,27 @@ class _SendParcelPageState extends State<SendParcelPage>
           else
             TourAnchor(
               'send-size',
-              child: Row(
-              children: [
-                for (final s in _sizes) ...[
-                  if (s != _sizes.first) const SizedBox(width: 10),
-                  _sizeCard(s),
+              child: Column(
+                children: [
+                  Row(
+                  children: [
+                    for (final s in _sizes) ...[
+                      if (s != _sizes.first) const SizedBox(width: 10),
+                      _sizeCard(s),
+                    ],
+                  ],
+                  ),
+                  // Ô vali (F2-G18): chỉ hiện khi tủ có ô vali; giờ vượt tính theo giá ô vali.
+                  if (_hasXl) ...[
+                    const SizedBox(height: 10),
+                    Row(children: [_sizeCard(_xl)]),
+                  ],
                 ],
-              ],
               ),
             ),
           const SizedBox(height: 6),
           Text(
-            context.l10n.sendStandardOnly,
+            context.l10n.sendCellTypesNote,
             style: TextStyle(fontSize: 12, color: opsMutedText, height: 1.4),
           ),
           const SizedBox(height: 20),
@@ -1155,8 +1183,9 @@ class _SendParcelPageState extends State<SendParcelPage>
           );
   }
 
-  /// Một cỡ ô (nhỏ / vừa / lớn) khi khách chưa chọn ô cụ thể trên sơ đồ.
+  /// Một cỡ ô (nhỏ / vừa / lớn, hoặc ô vali) khi khách chưa chọn ô cụ thể trên sơ đồ.
   Widget _sizeCard(String size) {
+    final isXl = size == _xl;
     final selected = _size == size;
     final available = _availableBySize?[size];
     final disabled = available == 0;
@@ -1165,6 +1194,7 @@ class _SendParcelPageState extends State<SendParcelPage>
         : (selected ? opsPrimary : opsDark);
     return Expanded(
       child: GestureDetector(
+        key: ValueKey('send-size-$size'),
         onTap: disabled ? null : () => setState(() => _size = size),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
@@ -1187,10 +1217,10 @@ class _SendParcelPageState extends State<SendParcelPage>
               Row(
                 children: [
                   Icon(
-                    LucideIcons.box,
+                    isXl ? LucideIcons.luggage : LucideIcons.box,
                     size: switch (size) {
                       'SMALL' => 16.0,
-                      'LARGE' => 24.0,
+                      'LARGE' || _xl => 24.0,
                       _ => 20.0,
                     },
                     color: disabled
@@ -1208,9 +1238,21 @@ class _SendParcelPageState extends State<SendParcelPage>
               ),
               const SizedBox(height: 8),
               Text(
-                context.l10n.sendBoxSize(_sizeLabel(size).toLowerCase()),
+                isXl
+                    ? context.l10n.groupXl
+                    : context.l10n.sendBoxSize(_sizeLabel(size).toLowerCase()),
                 style: TextStyle(fontWeight: FontWeight.w800, color: color),
               ),
+              if (isXl) ...[
+                const SizedBox(height: 2),
+                Text(
+                  context.l10n.sendXlFeeAndRate(
+                    fmtPrice(businessConfig.sendBaseFeeXl),
+                    fmtPrice(businessConfig.rentalRateFor('XL')),
+                  ),
+                  style: const TextStyle(fontSize: 11, color: opsMutedText),
+                ),
+              ],
               const SizedBox(height: 4),
               _availabilityText(available) ??
                   Text(
@@ -1248,7 +1290,7 @@ class _SendParcelPageState extends State<SendParcelPage>
       child: Row(
         children: [
           Icon(
-            LucideIcons.box,
+            _size == _xl ? LucideIcons.luggage : LucideIcons.box,
             color: _selectedBoxTaken ? opsMutedText : opsPrimary,
             size: 22,
           ),
@@ -1269,7 +1311,7 @@ class _SendParcelPageState extends State<SendParcelPage>
                   children: [
                     Flexible(
                       child: Text(
-                        context.l10n.sendFeePerParcel(fmtPrice(businessConfig.sendBaseFee)),
+                        context.l10n.sendFeePerParcel(fmtPrice(businessConfig.sendBaseFeeFor(_cellType))),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,

@@ -7,6 +7,8 @@ void main() {
   group('BusinessConfig.defaults', () {
     test('giữ đúng các giá trị app từng hardcode', () {
       expect(defaults.sendBaseFee, 15000);
+      expect(defaults.sendBaseFeeXl, 30000);
+      expect(defaults.sendStoragePriceFor(48, 'XL'), 30000);
       expect(defaults.droneDeliveryFee, 15000);
       expect(defaults.rentalRateStandard, 5000);
       expect(defaults.rentalRateXl, 10000);

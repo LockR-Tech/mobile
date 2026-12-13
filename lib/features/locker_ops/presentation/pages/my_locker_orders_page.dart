@@ -868,8 +868,12 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
     final paid = (_asDouble(order['paidAmount']) ?? 0) > 0 ||
         '${order['paymentStatus']}'.toUpperCase() == 'PAID';
     var hours = config.extendDefaultHours.clamp(1, maxHours).toDouble();
+    // Đơn gửi vào ô vali: giờ thêm tính theo giá ô vali (F2-G18). Đơn cũ không có loại ô ⇒ ô thường.
+    final sendCellType =
+        order['rentalCellType']?.toString().trim().toUpperCase() == 'XL' ? 'XL' : 'STANDARD';
     int feeFor(double h) =>
-        config.sendStoragePriceFor(current + h.round()) - config.sendStoragePriceFor(current);
+        config.sendStoragePriceFor(current + h.round(), sendCellType) -
+        config.sendStoragePriceFor(current, sendCellType);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(

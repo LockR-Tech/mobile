@@ -39,7 +39,10 @@ class _FakeSendLockerOpsService extends LockerOpsService {
   /// Số giờ giữ hàng app gửi khi tạo đơn.
   int? sentStorageHours;
 
-  /// Ô trên sơ đồ tủ: ô thường S/M/L, ô vali XL (không dùng cho gửi hàng).
+  /// Cỡ ô app gửi khi tạo đơn (`XL` = ô vali).
+  String? sentSize;
+
+  /// Ô trên sơ đồ tủ: ô thường S/M/L, ô vali XL (F2-G18: cũng nhận gửi hàng).
   List<Map<String, dynamic>> cells = [
     {'id': 901, 'boxNumber': 4, 'size': 'SMALL', 'cellType': 'STANDARD', 'status': 'AVAILABLE'},
     {'id': 902, 'boxNumber': 5, 'size': 'MEDIUM', 'cellType': 'STANDARD', 'status': 'AVAILABLE'},
@@ -88,6 +91,7 @@ class _FakeSendLockerOpsService extends LockerOpsService {
   }) async {
     sentPointsToUse = pointsToUse;
     sentStorageHours = storageHours;
+    sentSize = size;
     sentReceiverEmail = receiverEmail;
     final created = createdOverride;
     if (created != null) {
@@ -315,9 +319,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Ô vali XL không tính cho gửi hàng; cỡ vừa (mặc định) hết ⇒ chuyển sang nhỏ.
-    expect(find.text('Còn 1 ô trống'), findsOneWidget);
+    // Ô vali XL có thẻ riêng (F2-G18): ô nhỏ và ô vali còn 1; cỡ vừa (mặc định) hết ⇒ chuyển sang nhỏ.
+    expect(find.text('Còn 1 ô trống'), findsNWidgets(2));
     expect(find.text('Hết ô'), findsNWidgets(2));
+    expect(find.text('Ô vali (XL)'), findsOneWidget);
     expect(find.text('Gửi hàng · Ô nhỏ (S) · 48 giờ'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
@@ -671,6 +676,62 @@ void main() {
     await tester.tap(find.text('Tạo đơn gửi hàng'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
+    expect(service.sentStorageHours, 72);
+  });
+
+  testWidgets('F2-G18: chọn ô vali ⇒ giờ vượt tính theo giá ô vali, gửi size XL', (
+    tester,
+  ) async {
+    final config = useBusinessConfig(
+      BusinessConfig.fromPublicMaps(
+        order: {
+          'app.order.send-base-fee': 15000,
+          'app.order.send-base-fee-xl': 30000,
+          'app.order.send-pickup-hours-limit': 48,
+          'app.order.send-storage-max-hours': 168,
+          'app.order.send-storage-quick-hours': '48,72,168',
+          'app.order.rental-rate-standard': 5000,
+          'app.order.rental-daily-rate-standard': 40000,
+          'app.order.rental-rate-xl': 10000,
+          'app.order.rental-daily-rate-xl': 80000,
+        },
+      ),
+    ).current;
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final service = _FakeSendLockerOpsService();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: SendParcelPage(
+          initialLockerId: 5,
+          initialLockerName: 'Tủ demo',
+          service: service,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Phí gửi ${fmtPrice(30000)} · giờ thêm ${fmtPrice(10000)}/giờ'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('send-size-XL')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('send-storage-72')));
+    await tester.pumpAndSettle();
+
+    // Ô vali: phí gửi riêng 30.000 + 24 giờ vượt ở giá ô vali (trần ngày 80.000) = 110.000;
+    // ô thường: 15.000 + 40.000 = 55.000.
+    expect(config.sendStoragePriceFor(72, 'XL'), 110000);
+    expect(config.sendStoragePriceFor(72), 55000);
+    expect(find.text(fmtPrice(110000)), findsWidgets);
+
+    await tester.enterText(find.byType(TextFormField).first, '0909000000');
+    await tester.enterText(find.byKey(const ValueKey('send-receiver-email')), 'nhan@example.com');
+    await tester.tap(find.text('Tạo đơn gửi hàng'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(service.sentSize, 'XL');
     expect(service.sentStorageHours, 72);
   });
 

@@ -1278,21 +1278,19 @@ class _LockerCardState extends State<_LockerCard> {
             initialBoxNumber: boxNumber,
           ),
         ),
-        // Ô vali XL chỉ để thuê giữ đồ, không gửi hàng C2C (CellType.XL).
-        onSend: isXl
-            ? null
-            : () => openOnTopOfSheet(
-                  sheetCtx,
-                  SendParcelPage(
-                    initialLockerId: _lockerId,
-                    initialLockerName: _lockerName,
-                    locationName: widget.storeName,
-                    // Giữ đúng ô khách vừa chọn trên sơ đồ.
-                    initialBoxId: boxId,
-                    initialBoxNumber: boxNumber,
-                    initialBoxSize: cell['size'] as String?,
-                  ),
-                ),
+        // Ô vali cũng nhận gửi hàng (F2-G18): giờ giữ vượt mức tính theo giá ô vali.
+        onSend: () => openOnTopOfSheet(
+          sheetCtx,
+          SendParcelPage(
+            initialLockerId: _lockerId,
+            initialLockerName: _lockerName,
+            locationName: widget.storeName,
+            // Giữ đúng ô khách vừa chọn trên sơ đồ.
+            initialBoxId: boxId,
+            initialBoxNumber: boxNumber,
+            initialBoxSize: isXl ? 'XL' : cell['size'] as String?,
+          ),
+        ),
       ),
     );
   }
@@ -2648,14 +2646,6 @@ class _BookingSheet extends StatelessWidget {
               ],
             ],
           ),
-          if (onSend == null) ...[
-            const SizedBox(height: 10),
-            Text(
-              context.l10n.lockerSuitcaseRentOnly,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: AislBrand.textMuted),
-            ),
-          ],
           const SizedBox(height: 12),
           TourAnchor(
             'locker-sheet-report',

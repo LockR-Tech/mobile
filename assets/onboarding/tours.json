@@ -574,7 +574,7 @@
     },
     {
       "id": "admin-storage",
-      "version": 5,
+      "version": 6,
       "order": 70,
       "roles": [
         "ADMIN"
@@ -631,6 +631,16 @@
         {
           "id": "admin-storage-handover",
           "anchor": "storage-first-handover",
+          "webRoute": "/admin/storage",
+          "platforms": [
+            "web"
+          ],
+          "placement": "left",
+          "optional": true
+        },
+        {
+          "id": "admin-storage-incident",
+          "anchor": "storage-first-incident",
           "webRoute": "/admin/storage",
           "platforms": [
             "web"
@@ -11108,7 +11118,7 @@
     },
     {
       "id": "kiosk-send-receiver",
-      "version": 1,
+      "version": 2,
       "order": 1061,
       "roles": [
         "CUSTOMER"
@@ -11806,7 +11816,7 @@
     },
     {
       "id": "customer-locker-booking",
-      "version": 1,
+      "version": 2,
       "order": 1150,
       "roles": [
         "CUSTOMER"
@@ -12199,7 +12209,7 @@
     },
     {
       "id": "customer-send-form",
-      "version": 2,
+      "version": 3,
       "order": 1220,
       "roles": [
         "CUSTOMER"
