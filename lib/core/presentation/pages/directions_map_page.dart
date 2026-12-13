@@ -1,16 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/presentation/map/app_base_tile_layer.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'package:smart_laundry_locker/core/presentation/map/polyline_codec.dart';
+import 'package:smart_laundry_locker/core/services/compass_service.dart';
 import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/pickup_geocoder.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
@@ -30,6 +33,8 @@ class DirectionsMapPage extends StatefulWidget {
     this.geocoder,
     this.httpClient,
     this.readPosition,
+    this.positionStream,
+    this.headingStream,
     super.key,
   }) : assert(
          destination != null || address != null,
@@ -42,10 +47,12 @@ class DirectionsMapPage extends StatefulWidget {
   final String? subtitle;
   final bool viewOnly;
 
-  /// Thay dịch vụ tra địa chỉ, gọi mạng và đọc GPS (test).
+  /// Thay dịch vụ tra địa chỉ, gọi mạng, đọc GPS và la bàn (test).
   final PickupGeocoder? geocoder;
   final http.Client? httpClient;
   final Future<LatLng?> Function()? readPosition;
+  final Stream<Position>? positionStream;
+  final Stream<double>? headingStream;
 
   @override
   State<DirectionsMapPage> createState() => _DirectionsMapPageState();
@@ -70,8 +77,17 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
   String? _hint;
 
   bool _isNavigating = false;
+  bool _followMe = false;
+  bool _rotateWithHeading = false;
   double? _remainingMeters;
+  double? _headingDegrees;
+  bool _hasCompassHeading = false;
+  double _mapRotationDeg = 0;
+  DateTime? _lastRouteFetchAt;
+  bool _rerouting = false;
+
   StreamSubscription<Position>? _positionSub;
+  StreamSubscription<double>? _headingSub;
 
   @override
   void initState() {
@@ -82,6 +98,7 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
   @override
   void dispose() {
     _positionSub?.cancel();
+    _headingSub?.cancel();
     if (widget.httpClient == null) _http.close();
     super.dispose();
   }
@@ -99,11 +116,16 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
     if (mounted && destination != null && !widget.viewOnly) {
       final me = await _currentLocation();
       if (!mounted) return;
-      setState(() => _me = me);
+      final remaining = me == null ? null : const Distance()(me, destination);
+      setState(() {
+        _me = me;
+        _remainingMeters = remaining;
+      });
       if (me != null) {
         await _fetchRoute(me, destination);
         if (!mounted) return;
         _fitBounds(me, destination);
+        _startLiveTracking();
       } else {
         setState(() => _hint = context.l10n.mapNoLocation);
       }
@@ -136,36 +158,212 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
     });
   }
 
+  /// Theo dõi vị trí & hướng xoay điện thoại liên tục ngay khi vào màn hình chỉ đường.
+  void _startLiveTracking() {
+    if (widget.viewOnly) return;
+
+    if (_positionSub == null &&
+        (widget.positionStream != null || widget.readPosition == null)) {
+      final posStream =
+          widget.positionStream ??
+          Geolocator.getPositionStream(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.bestForNavigation,
+              distanceFilter: 2,
+            ),
+          );
+      _positionSub = posStream.listen(
+        (pos) => _onPositionUpdate(
+          LatLng(pos.latitude, pos.longitude),
+          gpsHeading: pos.heading,
+          gpsSpeed: pos.speed,
+        ),
+        onError: (_) {},
+      );
+    }
+
+    if (_headingSub == null &&
+        (widget.headingStream != null || widget.readPosition == null)) {
+      final headStream = widget.headingStream ?? CompassService.headingStream();
+      _headingSub = headStream.listen(
+        _onHeadingUpdate,
+        onError: (_) {},
+      );
+    }
+  }
+
+  void _onPositionUpdate(
+    LatLng newMe, {
+    double? gpsHeading,
+    double? gpsSpeed,
+  }) {
+    final destination = _destination;
+    if (!mounted || destination == null) return;
+    const calc = Distance();
+    final remaining = calc(newMe, destination);
+
+    // Nếu cảm biến la bàn không có, dùng hướng di chuyển GPS khi đang đi.
+    double? nextHeading = _headingDegrees;
+    if (!_hasCompassHeading &&
+        gpsHeading != null &&
+        gpsHeading.isFinite &&
+        gpsHeading >= 0 &&
+        (gpsSpeed ?? 0) > 0.8) {
+      nextHeading = (gpsHeading % 360 + 360) % 360;
+    }
+
+    var trimmed = _routePoints;
+    var needReroute = false;
+    if (_routePoints.isNotEmpty) {
+      var closestIdx = 0;
+      var closestDist = double.infinity;
+      for (var i = 0; i < _routePoints.length; i++) {
+        final d = calc(newMe, _routePoints[i]);
+        if (d < closestDist) {
+          closestDist = d;
+          closestIdx = i;
+        }
+      }
+      if (closestDist <= 45) {
+        final startIdx = closestIdx == 0 ? 1 : closestIdx;
+        trimmed = startIdx < _routePoints.length
+            ? [newMe, ..._routePoints.sublist(startIdx)]
+            : [newMe, destination];
+      } else {
+        needReroute = true;
+      }
+    } else {
+      needReroute = true;
+    }
+
+    setState(() {
+      _me = newMe;
+      _remainingMeters = remaining;
+      _headingDegrees = nextHeading;
+      _routePoints = trimmed;
+    });
+
+    if (needReroute) {
+      _maybeReroute(newMe, destination);
+    }
+
+    if (_followMe) {
+      _moveCameraToMe(newMe);
+    }
+  }
+
+  void _onHeadingUpdate(double rawDeg) {
+    if (!mounted || !rawDeg.isFinite) return;
+    final deg = (rawDeg % 360 + 360) % 360;
+    final prev = _headingDegrees;
+    if (prev != null) {
+      final diff = ((deg - prev + 540) % 360) - 180;
+      if (diff.abs() < 1.2) return;
+    }
+    setState(() {
+      _hasCompassHeading = true;
+      _headingDegrees = deg;
+    });
+
+    if (_rotateWithHeading) {
+      if (_followMe && _me != null) {
+        _mapController.moveAndRotate(
+          _me!,
+          _mapController.camera.zoom.clamp(15.0, 18.5),
+          -deg,
+        );
+      } else {
+        _mapController.rotate(-deg);
+      }
+    }
+  }
+
+  Future<void> _maybeReroute(LatLng start, LatLng end) async {
+    if (_rerouting) return;
+    final now = DateTime.now();
+    if (_lastRouteFetchAt != null &&
+        now.difference(_lastRouteFetchAt!) < const Duration(seconds: 10)) {
+      return;
+    }
+    _rerouting = true;
+    try {
+      await _fetchRoute(start, end);
+    } finally {
+      _rerouting = false;
+    }
+  }
+
+  void _moveCameraToMe(LatLng pos) {
+    final zoom = _mapController.camera.zoom.clamp(15.5, 18.5);
+    if (_rotateWithHeading && _headingDegrees != null) {
+      _mapController.moveAndRotate(pos, zoom, -_headingDegrees!);
+    } else {
+      _mapController.move(pos, zoom);
+    }
+  }
+
+  void _toggleCompassRotation() {
+    final next = !_rotateWithHeading;
+    setState(() {
+      _rotateWithHeading = next;
+      if (next && _me != null) {
+        _followMe = true;
+      }
+    });
+    if (next) {
+      final target = _me;
+      final rot = _headingDegrees != null ? -_headingDegrees! : 0.0;
+      if (target != null) {
+        _mapController.moveAndRotate(
+          target,
+          _mapController.camera.zoom.clamp(15.5, 18.5),
+          rot,
+        );
+      } else {
+        _mapController.rotate(rot);
+      }
+    } else {
+      _mapController.rotate(0);
+    }
+  }
+
+  void _recenterOnMe() {
+    final target = _me ?? _destination;
+    if (target == null) return;
+    setState(() => _followMe = _me != null);
+    final zoom = _mapController.camera.zoom < 15.5 ? 16.0 : _mapController.camera.zoom;
+    if (_rotateWithHeading && _headingDegrees != null && _me != null) {
+      _mapController.moveAndRotate(_me!, zoom, -_headingDegrees!);
+    } else {
+      _mapController.move(target, zoom);
+    }
+  }
+
   void _startNavigation() {
     final destination = _destination;
     if (_me == null || destination == null) return;
+    _startLiveTracking();
+    final remaining = const Distance()(_me!, destination);
     setState(() {
       _isNavigating = true;
-      _remainingMeters = _distanceMeters;
+      _followMe = true;
+      _rotateWithHeading = true;
+      _remainingMeters = remaining;
     });
-    _mapController.move(_me!, 16);
-    _positionSub = Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        distanceFilter: 10,
-      ),
-    ).listen((pos) {
-      if (!mounted) return;
-      final newMe = LatLng(pos.latitude, pos.longitude);
-      const calc = Distance();
-      final remaining = calc(newMe, destination);
-      setState(() {
-        _me = newMe;
-        _remainingMeters = remaining;
-      });
-      _mapController.move(newMe, _mapController.camera.zoom.clamp(15.0, 18.0));
-    });
+    _mapController.moveAndRotate(
+      _me!,
+      16.5,
+      _headingDegrees != null ? -_headingDegrees! : 0,
+    );
   }
 
   void _stopNavigation() {
-    _positionSub?.cancel();
-    _positionSub = null;
-    setState(() => _isNavigating = false);
+    setState(() {
+      _isNavigating = false;
+      _followMe = false;
+      _rotateWithHeading = false;
+    });
+    _mapController.rotate(0);
     if (_me != null && _destination != null) _fitBounds(_me!, _destination!);
   }
 
@@ -249,6 +447,7 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
         _routePoints = points;
         _distanceMeters = (route['distance'] as num?)?.toDouble();
         _durationSeconds = (route['duration'] as num?)?.toDouble();
+        _lastRouteFetchAt = DateTime.now();
       });
       return true;
     } catch (_) {
@@ -286,6 +485,17 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
               initialZoom: _destination == null
                   ? 11
                   : (widget.viewOnly ? 16 : 14),
+              onPositionChanged: (camera, hasGesture) {
+                if (!mounted) return;
+                final rotChanged = (camera.rotation - _mapRotationDeg).abs() > 0.5;
+                final pauseFollow = hasGesture && _followMe;
+                if (rotChanged || pauseFollow) {
+                  setState(() {
+                    _mapRotationDeg = camera.rotation;
+                    if (pauseFollow) _followMe = false;
+                  });
+                }
+              },
             ),
             children: [
               appBaseTileLayer(),
@@ -304,21 +514,20 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
                   if (_me != null)
                     Marker(
                       point: _me!,
-                      width: 40,
-                      height: 40,
-                      child: const Icon(
-                        LucideIcons.navigation,
-                        color: Colors.blue,
-                        size: 28,
-                      ),
+                      width: 64,
+                      height: 64,
+                      // Giữ hướng theo Bắc địa lý để mũi tên xoay khớp hướng điện thoại.
+                      rotate: false,
+                      child: _UserHeadingPuck(headingDegrees: _headingDegrees),
                     ),
                   if (_destination != null)
                     Marker(
                       point: _destination!,
                       width: 40,
                       height: 40,
-                      // Mũi ghim chạm đúng toạ độ (mặc định là tâm hình ghim).
+                      // Mũi ghim chạm đúng toạ độ và luôn dựng thẳng khi bản đồ xoay.
                       alignment: Alignment.topCenter,
+                      rotate: true,
                       child: const Icon(
                         Icons.location_on,
                         color: Colors.red,
@@ -443,23 +652,63 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
               ),
             ),
 
-          // ── Re-center FAB ─────────────────────────────────────────────────
-          if ((_me ?? _destination) != null && !_isNavigating)
-            Positioned(
-              right: 14,
-              bottom: (widget.viewOnly ? 120 : 190) + bottomPad,
-              child: TourAnchor(
-                'directions-recenter',
-                child: _MapFab(
-                onTap: () => _mapController.move((_me ?? _destination)!, 16),
-                child: const Icon(
-                  LucideIcons.locate,
-                  color: AISLShadcnTheme.navyPrimary,
-                  size: 20,
+          // ── Zoom, Compass & Re-center FABs ──────────────────────────────────
+          Positioned(
+            right: 14,
+            bottom: (widget.viewOnly ? 120 : 196) + bottomPad,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MapZoomControls(
+                  controller: _mapController,
+                  minZoom: 3,
+                  maxZoom: 18.5,
+                  buttonSize: 44,
+                  gap: 10,
+                  keyPrefix: 'directions',
                 ),
-                ),
-              ),
+                if ((_me ?? _destination) != null) ...[
+                  const SizedBox(height: 10),
+                  if (_me != null && !widget.viewOnly) ...[
+                    Tooltip(
+                      message: _rotateWithHeading
+                          ? context.l10n.mapCompassNorth
+                          : context.l10n.mapCompassFollow,
+                      child: _MapFab(
+                        key: const ValueKey('directions-compass'),
+                        active: _rotateWithHeading,
+                        onTap: _toggleCompassRotation,
+                        child: Transform.rotate(
+                          angle: _mapRotationDeg * math.pi / 180,
+                          child: Icon(
+                            LucideIcons.compass,
+                            color: _rotateWithHeading
+                                ? Colors.white
+                                : AISLShadcnTheme.navyPrimary,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (!_isNavigating || !_followMe)
+                    TourAnchor(
+                      'directions-recenter',
+                      child: _MapFab(
+                        key: const ValueKey('directions-recenter'),
+                        onTap: _recenterOnMe,
+                        child: const Icon(
+                          LucideIcons.locate,
+                          color: AISLShadcnTheme.navyPrimary,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                ],
+              ],
             ),
+          ),
 
           // ── Bottom info card ───────────────────────────────────────────────
           Align(
@@ -519,9 +768,11 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
             _RouteInfoRow(
               icon: LucideIcons.navigation,
               iconColor: Colors.green,
-              text: _remainingMeters! >= 1000
-                  ? context.l10n.mapRemaining('${(_remainingMeters! / 1000).toStringAsFixed(1)} km')
-: context.l10n.mapRemaining('${_remainingMeters!.round()} m'),
+              text: _remainingMeters! <= 20
+                  ? context.l10n.mapArrived
+                  : (_remainingMeters! >= 1000
+                      ? context.l10n.mapRemaining('${(_remainingMeters! / 1000).toStringAsFixed(1)} km')
+                      : context.l10n.mapRemaining('${_remainingMeters!.round()} m')),
             )
           else if (_distanceMeters != null && _durationSeconds != null)
             _RouteInfoRow(
@@ -571,7 +822,7 @@ class _DirectionsMapPageState extends State<DirectionsMapPage> {
                 ),
                 const SizedBox(width: 8),
                 _MapFab(
-                  onTap: () => _mapController.move(_me!, 16),
+                  onTap: _recenterOnMe,
                   child: const Icon(
                     LucideIcons.locate,
                     color: AISLShadcnTheme.navyPrimary,
@@ -651,9 +902,15 @@ class _RouteInfoRow extends StatelessWidget {
 }
 
 class _MapFab extends StatelessWidget {
-  const _MapFab({required this.onTap, required this.child});
+  const _MapFab({
+    super.key,
+    required this.onTap,
+    required this.child,
+    this.active = false,
+  });
   final VoidCallback onTap;
   final Widget child;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -663,7 +920,7 @@ class _MapFab extends StatelessWidget {
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: active ? AISLShadcnTheme.navyPrimary : Colors.white,
           shape: BoxShape.circle,
           boxShadow: const [
             BoxShadow(
@@ -677,4 +934,98 @@ class _MapFab extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Chấm vị trí người dùng kèm nón/mũi tên xoay theo hướng thiết bị.
+class _UserHeadingPuck extends StatelessWidget {
+  const _UserHeadingPuck({required this.headingDegrees});
+
+  final double? headingDegrees;
+
+  @override
+  Widget build(BuildContext context) {
+    final angle = headingDegrees == null ? 0.0 : headingDegrees! * math.pi / 180;
+    return SizedBox(
+      key: const ValueKey('directions-user-puck'),
+      width: 64,
+      height: 64,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (headingDegrees != null)
+            Transform.rotate(
+              key: const ValueKey('directions-user-heading'),
+              angle: angle,
+              child: CustomPaint(
+                size: const Size(64, 64),
+                painter: _HeadingConePainter(),
+              ),
+            ),
+          Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: const Color(0x332563EB),
+              shape: BoxShape.circle,
+            ),
+          ),
+          Container(
+            width: 16,
+            height: 16,
+            decoration: BoxDecoration(
+              color: const Color(0xFF2563EB),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x44000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeadingConePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final rect = Rect.fromCircle(center: center, radius: size.width / 2);
+    final conePaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF2563EB).withValues(alpha: 0.45),
+          const Color(0xFF2563EB).withValues(alpha: 0.0),
+        ],
+      ).createShader(rect);
+
+    // Hình quạt hướng lên trên (hướng Bắc khi angle = 0), góc mở ~54 độ.
+    const startAngle = -math.pi / 2 - 0.47;
+    const sweepAngle = 0.94;
+    final path = Path()
+      ..moveTo(center.dx, center.dy)
+      ..arcTo(rect, startAngle, sweepAngle, false)
+      ..close();
+    canvas.drawPath(path, conePaint);
+
+    // Mũi tam giác nhỏ chỉ hướng rõ nét ngay trên viền chấm xanh.
+    final arrowPaint = Paint()..color = const Color(0xFF1D4ED8);
+    final tip = Offset(center.dx, center.dy - 14);
+    final left = Offset(center.dx - 4.5, center.dy - 7);
+    final right = Offset(center.dx + 4.5, center.dy - 7);
+    final arrow = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(right.dx, right.dy)
+      ..lineTo(left.dx, left.dy)
+      ..close();
+    canvas.drawPath(arrow, arrowPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -75,6 +75,18 @@ void main() {
         LockerOpsService.forceOpenBody(reason: 'Kiểm tra', note: '  ', attachments: const []),
         {'reason': 'Kiểm tra'},
       );
+      expect(
+        LockerOpsService.forceOpenBody(
+          reason: 'Mở ô mới',
+          reportId: 42,
+          relocateTarget: true,
+        ),
+        {
+          'reason': 'Mở ô mới',
+          'reportId': 42,
+          'relocateTarget': true,
+        },
+      );
     });
   });
 

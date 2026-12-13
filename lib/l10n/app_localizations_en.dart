@@ -1189,6 +1189,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t draw a route. Check your connection and try again.';
 
   @override
+  String get mapCompassFollow => 'Rotate map with phone heading';
+
+  @override
+  String get mapCompassNorth => 'Lock North up';
+
+  @override
+  String get mapArrived => 'You have arrived near the destination';
+
+  @override
   String get mediaBadResponse =>
       'The image server returned invalid data, please try again';
 
@@ -17101,4 +17110,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ddCounterReceiver =>
       'The pickup deadline passed, so a technician is taking the items to the locker\'s store counter. Lock.R will tell you when they arrive; bring the phone whose number is on the order so staff can verify you.';
+
+  @override
+  String get ordNewBoxOpenedAt => 'New box opened for items';
+
+  @override
+  String get techHomeForceOpenNewBoxBtn => 'Emergency open new box';
+
+  @override
+  String techHomeForceOpenNewBoxCardTitle(Object box) {
+    return 'Open new box $box to place items';
+  }
+
+  @override
+  String get techHomeForceOpenNewBoxCardHint =>
+      'Emergency-open the new box to put the customer\'s items inside before confirming relocation.';
+
+  @override
+  String techHomeForceOpenNewBoxOpened(Object box) {
+    return 'New box $box opened';
+  }
+
+  @override
+  String techHomeForceOpenNewBoxTitle(Object box) {
+    return 'Emergency open new box $box';
+  }
+
+  @override
+  String techHomeForceOpenNewBoxHintWithTicket(Object id) {
+    return 'The new box is opened with the Master command to place relocated items. Reason, note and photos are logged on ticket RPT-$id.';
+  }
+
+  @override
+  String get techHomeForceOpenNewBoxHint =>
+      'The new box is opened with the Master command to place relocated items and logged in access history.';
+
+  @override
+  String get techHomeForceOpenReasonRelocate =>
+      'Open new box to place relocated items';
+
+  @override
+  String get tagEmergencyOpen => '[EMERGENCY OPEN]';
+
+  @override
+  String get tagEmergencyOpenNewBox => '[EMERGENCY OPEN NEW BOX]';
+
+  @override
+  String get techRecErrTargetBoxSame =>
+      'Destination box must be different from the incident box.';
+
+  @override
+  String get techRecErrForceOpenBoxMismatch =>
+      'This ticket only allows opening the reported box — use Inspect Locker for other boxes.';
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:smart_laundry_locker/core/presentation/map/app_base_tile_layer.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/notifications/infrastructure/services/realtime_notification_service.dart';
 import 'package:smart_laundry_locker/features/locker/domain/entities/locker_location.dart';
@@ -32,6 +33,8 @@ class LockerDetailMapPage extends StatefulWidget {
 
 class _LockerDetailMapPageState extends State<LockerDetailMapPage> {
   late final DraggableScrollableController _draggableScrollableController;
+  final MapController _mapController = MapController();
+  bool _mapExpanded = false;
   late final LockerOpsService _service = widget.service ?? LockerOpsService();
 
   List<LockerCellGroupCount>? _cellGroups;
@@ -218,6 +221,7 @@ class _LockerDetailMapPageState extends State<LockerDetailMapPage> {
     final mapStack = Stack(
       children: [
         FlutterMap(
+          mapController: _mapController,
           options: MapOptions(
             initialCenter: widget.location.coordinate,
             initialZoom: 15.0,
@@ -243,7 +247,20 @@ class _LockerDetailMapPageState extends State<LockerDetailMapPage> {
             ),
           ],
         ),
-        DraggableScrollableSheet(
+        Positioned(
+          right: 12,
+          top: _mapExpanded ? MediaQuery.of(context).padding.top + 12 : 12,
+          child: MapZoomControls(
+            controller: _mapController,
+            minZoom: 3.0,
+            maxZoom: 18.0,
+            expanded: _mapExpanded,
+            onExpand: () => setState(() => _mapExpanded = !_mapExpanded),
+            keyPrefix: 'locker-detail',
+          ),
+        ),
+        if (!_mapExpanded)
+          DraggableScrollableSheet(
           controller: _draggableScrollableController,
           initialChildSize: 0.45,
           minChildSize: 0.15,
@@ -272,12 +289,13 @@ class _LockerDetailMapPageState extends State<LockerDetailMapPage> {
     return Scaffold(
       body: Column(
         children: [
-          BrandHeroHeader(
-            art: HeroArt.locker,
-            title: widget.location.name,
-            subtitle: context.l10n.lockerDetailSubtitle,
-            onBack: () => Navigator.of(context).pop(),
-          ),
+          if (!_mapExpanded)
+            BrandHeroHeader(
+              art: HeroArt.locker,
+              title: widget.location.name,
+              subtitle: context.l10n.lockerDetailSubtitle,
+              onBack: () => Navigator.of(context).pop(),
+            ),
           Expanded(child: mapStack),
         ],
       ),

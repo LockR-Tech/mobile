@@ -19,6 +19,7 @@ const _englishToVietnamese = <String, String>{
   '[ADDITIONAL INFO]': '[BỔ SUNG THÔNG TIN]',
   '[REPORTED AGAIN]': '[BÁO LẠI]',
   '[ISSUE NOT CONFIRMED]': '[KHÔNG XÁC NHẬN SỰ CỐ]',
+  '[EMERGENCY OPEN NEW BOX]': '[MỞ KHẨN CẤP Ô MỚI]',
   '[EMERGENCY OPEN]': '[MỞ KHẨN CẤP]',
   '[ISSUE RESOLVED]': '[ĐÃ XỬ LÝ SỰ CỐ]',
   'MOVED THE PARCEL TO BOX': 'ĐIỀU CHUYỂN HÀNG SANG Ô',

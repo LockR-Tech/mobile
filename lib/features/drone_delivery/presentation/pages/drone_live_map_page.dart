@@ -18,6 +18,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/presentation/widget
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_marker.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_base_tile_layer.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 /// Live map theo dõi drone real-time cho NGƯỜI NHẬN (Phase 2).
@@ -395,18 +396,32 @@ class _DroneLiveMapPageState extends ConsumerState<DroneLiveMapPage>
           Positioned(
             right: 12,
             bottom: MediaQuery.of(context).padding.bottom + 250,
-            child: TourAnchor(
-              'drone-map-follow',
-              child: _MapFab(
-              icon: _followDrone ? LucideIcons.locateFixed : LucideIcons.locate,
-              onTap: () {
-                setState(() => _followDrone = !_followDrone);
-                final target = showLive && _latest != null
-                    ? LatLng(_latest!.lat, _latest!.lng)
-                    : dronePoint;
-                if (_followDrone && target != null) _moveCamera(target);
-              },
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MapZoomControls(
+                  controller: _mapController,
+                  minZoom: 3,
+                  maxZoom: 18.5,
+                  buttonSize: 44,
+                  gap: 10,
+                  keyPrefix: 'drone-live',
+                ),
+                const SizedBox(height: 10),
+                TourAnchor(
+                  'drone-map-follow',
+                  child: _MapFab(
+                  icon: _followDrone ? LucideIcons.locateFixed : LucideIcons.locate,
+                  onTap: () {
+                    setState(() => _followDrone = !_followDrone);
+                    final target = showLive && _latest != null
+                        ? LatLng(_latest!.lat, _latest!.lng)
+                        : dronePoint;
+                    if (_followDrone && target != null) _moveCamera(target);
+                  },
+                  ),
+                ),
+              ],
             ),
           ),
 

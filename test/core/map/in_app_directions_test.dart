@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
@@ -51,6 +54,8 @@ void main() {
     PickupGeocoder? geocoder,
     http.Response Function(Uri url)? onRoute,
     Future<LatLng?> Function()? readPosition,
+    Stream<Position>? positionStream,
+    Stream<double>? headingStream,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -65,6 +70,8 @@ void main() {
             return (onRoute ?? (_) => _route())(request.url);
           }),
           readPosition: readPosition ?? () async => _toi,
+          positionStream: positionStream,
+          headingStream: headingStream,
         ),
       ),
     );
@@ -72,6 +79,19 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
+
+  Position fakePos(double lat, double lng, {double heading = 0, double speed = 0}) => Position(
+        longitude: lng,
+        latitude: lat,
+        timestamp: DateTime(2026, 12, 13),
+        accuracy: 5,
+        altitude: 0,
+        altitudeAccuracy: 0,
+        heading: heading,
+        headingAccuracy: 0,
+        speed: speed,
+        speedAccuracy: 0,
+      );
 
   group('DirectionsMapPage', () {
     testWidgets('vẽ đường trong app, không có nút mở app bản đồ khác', (tester) async {
@@ -209,6 +229,62 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: SizedBox()));
       await tester.pump(const Duration(seconds: 2));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('quay điện thoại cập nhật hướng mũi tên và xoay bản đồ khi bật la bàn', (tester) async {
+      final headingCtrl = StreamController<double>.broadcast();
+      addTearDown(headingCtrl.close);
+
+      await pumpPage(
+        tester,
+        destination: _tu,
+        headingStream: headingCtrl.stream,
+      );
+
+      headingCtrl.add(90);
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final headingRotate = tester.widget<Transform>(
+        find.byKey(const ValueKey('directions-user-heading')),
+      );
+      expect(
+        headingRotate.transform.getRotation().row0.x,
+        closeTo(math.cos(math.pi / 2), 1e-4),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('directions-compass')));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      headingCtrl.add(180);
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final updatedRotate = tester.widget<Transform>(
+        find.byKey(const ValueKey('directions-user-heading')),
+      );
+      expect(
+        updatedRotate.transform.getRotation().row0.x,
+        closeTo(math.cos(math.pi), 1e-4),
+      );
+    });
+
+    testWidgets('di chuyển cập nhật vị trí người dùng và quãng đường còn lại', (tester) async {
+      final posCtrl = StreamController<Position>.broadcast();
+      addTearDown(posCtrl.close);
+
+      await pumpPage(
+        tester,
+        destination: _tu,
+        positionStream: posCtrl.stream,
+      );
+
+      await tester.tap(find.text('Bắt đầu dẫn đường'));
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Di chuyển đến sát điểm đến (cách ~10m)
+      posCtrl.add(fakePos(_tu.latitude + 0.00005, _tu.longitude));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text('Bạn đã tới gần điểm đến'), findsOneWidget);
     });
   });
 

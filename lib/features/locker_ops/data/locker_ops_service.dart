@@ -1149,6 +1149,7 @@ class LockerOpsService {
     String? note,
     List<Map<String, dynamic>>? attachments,
     int? reportId,
+    bool relocateTarget = false,
   }) async => ForceOpenResult.fromResponse(
     await _map(
       'POST',
@@ -1158,6 +1159,7 @@ class LockerOpsService {
         note: note,
         attachments: attachments,
         reportId: reportId,
+        relocateTarget: relocateTarget,
       ),
     ),
   );
@@ -1169,6 +1171,7 @@ class LockerOpsService {
     String? note,
     List<Map<String, dynamic>>? attachments,
     int? reportId,
+    bool relocateTarget = false,
   }) {
     final r = reason?.trim();
     final n = note?.trim();
@@ -1178,6 +1181,7 @@ class LockerOpsService {
       if (attachments != null && attachments.isNotEmpty)
         'attachments': attachments,
       if (reportId != null) 'reportId': reportId,
+      if (relocateTarget) 'relocateTarget': true,
     };
     return body.isEmpty ? null : body;
   }
@@ -1989,6 +1993,7 @@ class LockerOpsService {
     'REPORT_OPEN': L10n.current.techRecErrReportOpen,
     'TARGET_BOX_REQUIRED': L10n.current.techRecErrTargetBoxRequired,
     'TARGET_BOX_NOT_AVAILABLE': L10n.current.techRecErrTargetBoxUnavailable,
+    'TARGET_BOX_SAME_AS_INCIDENT': L10n.current.techRecErrTargetBoxSame,
     'BOX_NOT_FAULT': L10n.current.techRecErrBoxNotFault,
     'HANDOVER_OTP_REQUIRED': L10n.current.techRecErrHandoverOtpRequired,
     'HANDOVER_OTP_UNAVAILABLE': L10n.current.techRecErrHandoverOtpUnavailable,
@@ -1999,6 +2004,8 @@ class LockerOpsService {
         L10n.current.techRecErrForceOpenReportRequired,
     'FORCE_OPEN_REPORT_MISMATCH':
         L10n.current.techRecErrForceOpenReportMismatch,
+    'FORCE_OPEN_REPORT_BOX_MISMATCH':
+        L10n.current.techRecErrForceOpenBoxMismatch,
     'DRONE_REPORT_REQUIRED': L10n.current.techRecErrDroneReportRequired,
     'DEVICE_NOT_PAIRED': L10n.current.techRecErrDeviceNotPaired,
     'DEVICE_NOT_IN_SCOPE': L10n.current.techRecErrDeviceNotInScope,

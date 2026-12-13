@@ -1256,6 +1256,8 @@ class _UserRepairLogsSection extends StatelessWidget {
     '[TIẾN ĐỘ SỬA CHỮA]' => L10n.current.tagRepairProgress,
     '[BỔ SUNG THÔNG TIN]' => L10n.current.tagAdditionalInfo,
     '[XÁC NHẬN HIỆN TRƯỜNG]' => L10n.current.tagSceneConfirm,
+    '[MỞ KHẨN CẤP Ô MỚI]' => L10n.current.tagEmergencyOpenNewBox,
+    '[MỞ KHẨN CẤP]' => L10n.current.tagEmergencyOpen,
     _ => tag,
   };
 
@@ -1310,6 +1312,14 @@ class _UserRepairLogsSection extends StatelessWidget {
       tag = '[TIẾN ĐỘ SỬA CHỮA]';
       tagBg = const Color(0xFFE0F2FE);
       tagFg = const Color(0xFF0369A1);
+    } else if (upperTag.contains('MỞ KHẨN CẤP Ô MỚI') || upperTag.contains('EMERGENCY OPEN NEW BOX')) {
+      tag = '[MỞ KHẨN CẤP Ô MỚI]';
+      tagBg = const Color(0xFFCCFBF1);
+      tagFg = const Color(0xFF0F766E);
+    } else if (upperTag.contains('MỞ KHẨN CẤP') || upperTag.contains('EMERGENCY OPEN')) {
+      tag = '[MỞ KHẨN CẤP]';
+      tagBg = const Color(0xFFFFEDD5);
+      tagFg = const Color(0xFFC2410C);
     } else if (upperTag.contains('ĐIỀU CHUYỂN')) {
       tagBg = const Color(0xFFE0F2FE);
       tagFg = const Color(0xFF0369A1);

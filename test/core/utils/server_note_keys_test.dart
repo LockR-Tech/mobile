@@ -9,6 +9,10 @@ void main() {
       contains('[ĐIỀU CHUYỂN Ô]'),
     );
     expect(
+      serverNoteKeys('[EMERGENCY OPEN NEW BOX] Box #5 — Box opened'),
+      contains('[MỞ KHẨN CẤP Ô MỚI]'),
+    );
+    expect(
       serverNoteKeys(
         '[SEALED TO HUB] Sealed the items (Seal code: S1) and sent to the Hub for storage.',
       ),
