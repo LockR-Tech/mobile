@@ -2192,6 +2192,24 @@ abstract class AppLocalizations {
   /// **'Chưa vẽ được đường đi. Kiểm tra mạng rồi thử lại.'**
   String get mapRouteFailed;
 
+  /// No description provided for @mapCompassFollow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoay bản đồ theo hướng điện thoại'**
+  String get mapCompassFollow;
+
+  /// No description provided for @mapCompassNorth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khoá hướng Bắc lên trên'**
+  String get mapCompassNorth;
+
+  /// No description provided for @mapArrived.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã tới gần điểm đến'**
+  String get mapArrived;
+
   /// No description provided for @mediaBadResponse.
   ///
   /// In vi, this message translates to:
@@ -28290,6 +28308,84 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đơn đã quá hạn lấy tại tủ nên kỹ thuật viên mang đồ về quầy cửa hàng của tủ. Lock.R sẽ báo khi đồ đã tới quầy; khi tới nhận, mang theo điện thoại có số đã ghi trên đơn để nhân viên đối chiếu.'**
   String get ddCounterReceiver;
+
+  /// No description provided for @ordNewBoxOpenedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thời gian mở ô mới bỏ đồ'**
+  String get ordNewBoxOpenedAt;
+
+  /// No description provided for @techHomeForceOpenNewBoxBtn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khẩn cấp ô mới'**
+  String get techHomeForceOpenNewBoxBtn;
+
+  /// No description provided for @techHomeForceOpenNewBoxCardTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô mới {box} để bỏ đồ'**
+  String techHomeForceOpenNewBoxCardTitle(Object box);
+
+  /// No description provided for @techHomeForceOpenNewBoxCardHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khẩn cấp ô mới để bỏ đồ của khách vào trước khi xác nhận điều chuyển.'**
+  String get techHomeForceOpenNewBoxCardHint;
+
+  /// No description provided for @techHomeForceOpenNewBoxOpened.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mở ô mới {box}'**
+  String techHomeForceOpenNewBoxOpened(Object box);
+
+  /// No description provided for @techHomeForceOpenNewBoxTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khẩn cấp ô mới {box}'**
+  String techHomeForceOpenNewBoxTitle(Object box);
+
+  /// No description provided for @techHomeForceOpenNewBoxHintWithTicket.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô mới được mở bằng lệnh Master để bỏ đồ điều chuyển. Lý do, ghi chú và ảnh được lưu vào nhật ký phiếu RPT-{id}.'**
+  String techHomeForceOpenNewBoxHintWithTicket(Object id);
+
+  /// No description provided for @techHomeForceOpenNewBoxHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô mới được mở bằng lệnh Master để bỏ đồ điều chuyển và ghi vào nhật ký truy cập.'**
+  String get techHomeForceOpenNewBoxHint;
+
+  /// No description provided for @techHomeForceOpenReasonRelocate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô mới để bỏ hàng điều chuyển'**
+  String get techHomeForceOpenReasonRelocate;
+
+  /// No description provided for @tagEmergencyOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'[MỞ KHẨN CẤP]'**
+  String get tagEmergencyOpen;
+
+  /// No description provided for @tagEmergencyOpenNewBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'[MỞ KHẨN CẤP Ô MỚI]'**
+  String get tagEmergencyOpenNewBox;
+
+  /// No description provided for @techRecErrTargetBoxSame.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô đích phải khác ô gặp sự cố.'**
+  String get techRecErrTargetBoxSame;
+
+  /// No description provided for @techRecErrForceOpenBoxMismatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiếu chỉ cho mở ô đã báo — ô khác hãy mở ở Kiểm tra tủ.'**
+  String get techRecErrForceOpenBoxMismatch;
 }
 
 class _AppLocalizationsDelegate

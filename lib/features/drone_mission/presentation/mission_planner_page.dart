@@ -14,6 +14,7 @@ import '../domain/mission_item.dart';
 import 'widgets/waypoint_edit_sheet.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_base_tile_layer.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 /// Mission Planner — Flight Plan editor (Mảng 1). Draw waypoints on a map, set
@@ -584,6 +585,15 @@ class _MissionPlannerPageState extends State<MissionPlannerPage> {
             bottom: 150,
             child: TourAnchor('drone-mp-map-tools', child: Column(
               children: [
+                MapZoomControls(
+                  controller: _map,
+                  minZoom: 3,
+                  maxZoom: 18.5,
+                  buttonSize: 44,
+                  gap: 10,
+                  keyPrefix: 'mission-planner',
+                ),
+                const SizedBox(height: 10),
                 _MapFab(
                   icon: _located ? LucideIcons.locateFixed : LucideIcons.locate,
                   onTap: _locate,

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:smart_laundry_locker/core/presentation/map/app_base_tile_layer.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -265,6 +266,18 @@ class _LocationPickerState extends State<LocationPicker> {
                     ),
                   ),
               ],
+            ),
+          ),
+
+          // Zoom controls
+          Positioned(
+            right: 16,
+            bottom: 96,
+            child: MapZoomControls(
+              controller: _mapController,
+              minZoom: 3,
+              maxZoom: 18.5,
+              keyPrefix: 'location-picker',
             ),
           ),
 

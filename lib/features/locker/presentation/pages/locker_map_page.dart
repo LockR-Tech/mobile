@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:smart_laundry_locker/core/presentation/map/app_base_tile_layer.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/features/locker/domain/entities/locker_location.dart';
 import 'package:smart_laundry_locker/features/locker/presentation/pages/locker_detail_map_page.dart';
@@ -269,6 +270,18 @@ class _LockerMapPageState extends ConsumerState<LockerMapPage>
       mapBody = Stack(
         children: [
           TourAnchor('locker-map-view', child: innerMap),
+          Positioned(
+            top: 16,
+            right: 16,
+            child: MapZoomControls(
+              controller: _mapController,
+              minZoom: 3.0,
+              maxZoom: 18.0,
+              buttonSize: 42,
+              gap: 8,
+              keyPrefix: 'locker-map',
+            ),
+          ),
           Positioned(
             bottom: 24,
             right: 16,

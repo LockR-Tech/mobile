@@ -8,6 +8,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/pickup_geocoder.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_base_tile_layer.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 /// Lấy vị trí hiện tại của thiết bị; null khi GPS tắt hoặc bị từ chối quyền (kèm lý do).
@@ -396,6 +397,17 @@ class _PickupLocationPickerPageState extends State<PickupLocationPickerPage> {
                   )
                 else
                   const ColoredBox(color: Color(0xFFE2E8F0)),
+                if (widget.showMap)
+                  Positioned(
+                    right: 12,
+                    top: 12,
+                    child: MapZoomControls(
+                      controller: _mapController,
+                      minZoom: 3,
+                      maxZoom: 18.5,
+                      keyPrefix: 'pickup',
+                    ),
+                  ),
                 Positioned(
                   right: 12,
                   bottom: 12,

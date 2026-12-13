@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/presentation/map/app_base_tile_layer.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/locker_maps.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -158,33 +159,9 @@ class CounterPickupPage extends StatelessWidget {
             if (point != null)
               TourAnchor(
                 'counter-pickup-map',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    height: 220,
-                    child: FlutterMap(
-                      options: MapOptions(
-                        initialCenter: point,
-                        initialZoom: 16,
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
-                        ),
-                      ),
-                      children: [
-                        appBaseTileLayer(),
-                        MarkerLayer(
-                          markers: [
-                            Marker(
-                              point: point,
-                              width: 44,
-                              height: 44,
-                              child: const Icon(LucideIcons.store, color: Color(0xFF2563EB), size: 34),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                child: _CounterPickupMapCard(
+                  point: point,
+                  title: place?.name ?? l10n.ordPickupAtCounter,
                 ),
               ),
             if (point != null) const SizedBox(height: 14),
@@ -260,6 +237,152 @@ class CounterPickupPage extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CounterPickupMapCard extends StatefulWidget {
+  const _CounterPickupMapCard({
+    required this.point,
+    required this.title,
+  });
+
+  final LatLng point;
+  final String title;
+
+  @override
+  State<_CounterPickupMapCard> createState() => _CounterPickupMapCardState();
+}
+
+class _CounterPickupMapCardState extends State<_CounterPickupMapCard> {
+  final MapController _controller = MapController();
+
+  void _openFullscreen() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => _CounterPickupFullscreenMap(
+          point: widget.point,
+          title: widget.title,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        height: 220,
+        child: Stack(
+          children: [
+            FlutterMap(
+              mapController: _controller,
+              options: MapOptions(
+                initialCenter: widget.point,
+                initialZoom: 16,
+                minZoom: 3,
+                maxZoom: 18.5,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
+                ),
+              ),
+              children: [
+                appBaseTileLayer(),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: widget.point,
+                      width: 44,
+                      height: 44,
+                      child: const Icon(LucideIcons.store, color: Color(0xFF2563EB), size: 34),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Positioned(
+              right: 8,
+              top: 8,
+              child: MapZoomControls(
+                controller: _controller,
+                minZoom: 3,
+                maxZoom: 18.5,
+                buttonSize: 36,
+                gap: 6,
+                onExpand: _openFullscreen,
+                keyPrefix: 'counter-pickup',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CounterPickupFullscreenMap extends StatefulWidget {
+  const _CounterPickupFullscreenMap({
+    required this.point,
+    required this.title,
+  });
+
+  final LatLng point;
+  final String title;
+
+  @override
+  State<_CounterPickupFullscreenMap> createState() =>
+      _CounterPickupFullscreenMapState();
+}
+
+class _CounterPickupFullscreenMapState
+    extends State<_CounterPickupFullscreenMap> {
+  final MapController _controller = MapController();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: Stack(
+        children: [
+          FlutterMap(
+            mapController: _controller,
+            options: MapOptions(
+              initialCenter: widget.point,
+              initialZoom: 16,
+              minZoom: 3,
+              maxZoom: 18.5,
+            ),
+            children: [
+              appBaseTileLayer(),
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: widget.point,
+                    width: 44,
+                    height: 44,
+                    child: const Icon(LucideIcons.store, color: Color(0xFF2563EB), size: 34),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Positioned(
+            right: 14,
+            bottom: MediaQuery.of(context).padding.bottom + 24,
+            child: MapZoomControls(
+              controller: _controller,
+              minZoom: 3,
+              maxZoom: 18.5,
+              buttonSize: 44,
+              gap: 10,
+              onExpand: () => Navigator.of(context).pop(),
+              expanded: true,
+              keyPrefix: 'counter-pickup-full',
+            ),
+          ),
+        ],
       ),
     );
   }

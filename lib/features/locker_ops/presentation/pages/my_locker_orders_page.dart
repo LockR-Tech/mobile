@@ -3713,6 +3713,7 @@ class _IncidentRelocationInfo {
   final String? oldBoxNumber;
   final String? newBoxNumber;
   final String? oldBoxOpenedTime;
+  final String? newBoxOpenedTime;
   final String? relocatedTime;
   final String? technician;
   final String? initialPin;
@@ -3726,6 +3727,7 @@ class _IncidentRelocationInfo {
     this.oldBoxNumber,
     this.newBoxNumber,
     this.oldBoxOpenedTime,
+    this.newBoxOpenedTime,
     this.relocatedTime,
     this.technician,
     this.initialPin,
@@ -3755,6 +3757,7 @@ class _IncidentRelocationInfo {
     String? oldBox;
     String? newBox;
     String? oldOpenedTime;
+    String? newOpenedTime;
     String? relTime;
     String? tech;
     final photoUrls = <String>{};
@@ -3800,6 +3803,11 @@ class _IncidentRelocationInfo {
         if (mOld != null && (oldBox == null || oldBox.isEmpty)) {
           oldBox = mOld;
         }
+      } else if (upper.contains('MỞ KHẨN CẤP Ô MỚI')) {
+        if (newOpenedTime == null && dtStr.isNotEmpty) {
+          newOpenedTime = dtStr;
+        }
+        newBox ??= firstBoxNumber(note);
       } else {
         // Ghi chú hiện trường / kiểm tra mở ô cũ
         if (oldOpenedTime == null && dtStr.isNotEmpty) {
@@ -3823,6 +3831,7 @@ class _IncidentRelocationInfo {
       oldBoxNumber: oldBox,
       newBoxNumber: newBox,
       oldBoxOpenedTime: oldOpenedTime,
+      newBoxOpenedTime: newOpenedTime,
       relocatedTime: relTime,
       technician: tech ??
           (report?['assignedToTechnicianName'] ??
@@ -3854,6 +3863,7 @@ class _OrderRelocationCard extends StatelessWidget {
     final newBox = relocation.newBoxNumber ?? '—';
     final tech = relocation.technician ?? context.l10n.ordTechInCharge;
     final oldTime = relocation.oldBoxOpenedTime;
+    final newOpenedTime = relocation.newBoxOpenedTime;
     final newTime = relocation.relocatedTime;
     final photos = relocation.photoUrls;
 
@@ -4071,6 +4081,15 @@ class _OrderRelocationCard extends StatelessWidget {
                     label: context.l10n.ordOldBoxCheckedAt,
                     value: oldTime,
                     valueColor: const Color(0xFFB45309),
+                  ),
+                  const Divider(height: 10, color: Color(0xFFF1F5F9)),
+                ],
+                if (newOpenedTime != null && newOpenedTime.isNotEmpty) ...[
+                  _detailRow(
+                    icon: LucideIcons.doorOpen,
+                    label: context.l10n.ordNewBoxOpenedAt,
+                    value: newOpenedTime,
+                    valueColor: const Color(0xFF0F766E),
                   ),
                   const Divider(height: 10, color: Color(0xFFF1F5F9)),
                 ],
@@ -5184,6 +5203,13 @@ class _DetailSheet extends StatelessWidget {
                     value: relocation.oldBoxOpenedTime!,
                     valueColor: const Color(0xFFB45309),
                   ),
+                if (relocation.newBoxOpenedTime != null && relocation.newBoxOpenedTime!.isNotEmpty)
+                  OpsInfoRow(
+                    icon: LucideIcons.doorOpen,
+                    label: context.l10n.ordNewBoxOpenedAt,
+                    value: relocation.newBoxOpenedTime!,
+                    valueColor: const Color(0xFF0F766E),
+                  ),
                 if (relocation.relocatedTime != null && relocation.relocatedTime!.isNotEmpty)
                   OpsInfoRow(
                     icon: LucideIcons.checkCheck,
@@ -6198,6 +6224,18 @@ class _OrderIncidentResolutionSectionState
         bg: const Color(0xFFDCFCE7),
         fg: const Color(0xFF15803D),
         icon: LucideIcons.circleCheck,
+      );
+    } else if (upperTag.contains('MỞ KHẨN CẤP Ô MỚI')) {
+      return (
+        bg: const Color(0xFFCCFBF1),
+        fg: const Color(0xFF0F766E),
+        icon: LucideIcons.doorOpen,
+      );
+    } else if (upperTag.contains('MỞ KHẨN CẤP')) {
+      return (
+        bg: const Color(0xFFFFEDD5),
+        fg: const Color(0xFFC2410C),
+        icon: LucideIcons.lockOpen,
       );
     } else if (upperTag.contains('ĐIỀU CHUYỂN')) {
       return (

@@ -16,6 +16,7 @@ import 'flight_data_controller.dart';
 import 'widgets/attitude_indicator.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_base_tile_layer.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/presentation/map/map_zoom_controls.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 /// Flight Data — live MAVLink telemetry & control (Mảng 2). Connects to a real
@@ -326,6 +327,16 @@ class _FlightDataPageState extends State<FlightDataPage> {
               _topBar(topPad, t),
               _safetyBanner(topPad),
               _hudPanel(topPad, t),
+              Positioned(
+                right: 12,
+                top: topPad + 112,
+                child: MapZoomControls(
+                  controller: _map,
+                  minZoom: 3,
+                  maxZoom: 18.5,
+                  keyPrefix: 'flight-data',
+                ),
+              ),
               Align(alignment: Alignment.bottomCenter, child: TourAnchor('drone-fd-commands', child: _commandBar(t))),
             ],
           );

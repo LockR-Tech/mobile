@@ -1177,6 +1177,15 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa vẽ được đường đi. Kiểm tra mạng rồi thử lại.';
 
   @override
+  String get mapCompassFollow => 'Xoay bản đồ theo hướng điện thoại';
+
+  @override
+  String get mapCompassNorth => 'Khoá hướng Bắc lên trên';
+
+  @override
+  String get mapArrived => 'Bạn đã tới gần điểm đến';
+
+  @override
   String get mediaBadResponse =>
       'Máy chủ ảnh trả về dữ liệu không hợp lệ, vui lòng thử lại';
 
@@ -16719,4 +16728,55 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get ddCounterReceiver =>
       'Đơn đã quá hạn lấy tại tủ nên kỹ thuật viên mang đồ về quầy cửa hàng của tủ. Lock.R sẽ báo khi đồ đã tới quầy; khi tới nhận, mang theo điện thoại có số đã ghi trên đơn để nhân viên đối chiếu.';
+
+  @override
+  String get ordNewBoxOpenedAt => 'Thời gian mở ô mới bỏ đồ';
+
+  @override
+  String get techHomeForceOpenNewBoxBtn => 'Mở khẩn cấp ô mới';
+
+  @override
+  String techHomeForceOpenNewBoxCardTitle(Object box) {
+    return 'Mở ô mới $box để bỏ đồ';
+  }
+
+  @override
+  String get techHomeForceOpenNewBoxCardHint =>
+      'Mở khẩn cấp ô mới để bỏ đồ của khách vào trước khi xác nhận điều chuyển.';
+
+  @override
+  String techHomeForceOpenNewBoxOpened(Object box) {
+    return 'Đã mở ô mới $box';
+  }
+
+  @override
+  String techHomeForceOpenNewBoxTitle(Object box) {
+    return 'Mở khẩn cấp ô mới $box';
+  }
+
+  @override
+  String techHomeForceOpenNewBoxHintWithTicket(Object id) {
+    return 'Ô mới được mở bằng lệnh Master để bỏ đồ điều chuyển. Lý do, ghi chú và ảnh được lưu vào nhật ký phiếu RPT-$id.';
+  }
+
+  @override
+  String get techHomeForceOpenNewBoxHint =>
+      'Ô mới được mở bằng lệnh Master để bỏ đồ điều chuyển và ghi vào nhật ký truy cập.';
+
+  @override
+  String get techHomeForceOpenReasonRelocate =>
+      'Mở ô mới để bỏ hàng điều chuyển';
+
+  @override
+  String get tagEmergencyOpen => '[MỞ KHẨN CẤP]';
+
+  @override
+  String get tagEmergencyOpenNewBox => '[MỞ KHẨN CẤP Ô MỚI]';
+
+  @override
+  String get techRecErrTargetBoxSame => 'Ô đích phải khác ô gặp sự cố.';
+
+  @override
+  String get techRecErrForceOpenBoxMismatch =>
+      'Phiếu chỉ cho mở ô đã báo — ô khác hãy mở ở Kiểm tra tủ.';
 }

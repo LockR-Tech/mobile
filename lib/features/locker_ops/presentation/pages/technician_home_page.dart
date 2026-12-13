@@ -8175,6 +8175,14 @@ class _ReportLogsSectionState extends State<_ReportLogsSection> {
       } else if (currentUpper.contains('HIỆN TRƯỜNG') || currentUpper.contains('KIỂM TRA')) {
         tagBg = const Color(0xFFE0F2FE);
         tagFg = const Color(0xFF0369A1);
+      } else if (currentUpper.contains('MỞ KHẨN CẤP Ô MỚI')) {
+        tag = context.l10n.tagEmergencyOpenNewBox;
+        tagBg = const Color(0xFFCCFBF1);
+        tagFg = const Color(0xFF0F766E);
+      } else if (currentUpper.contains('MỞ KHẨN CẤP')) {
+        tag = context.l10n.tagEmergencyOpen;
+        tagBg = const Color(0xFFFFEDD5);
+        tagFg = const Color(0xFFC2410C);
       } else if (currentUpper.contains('ĐIỀU CHUYỂN')) {
         tagBg = const Color(0xFFE0F2FE);
         tagFg = const Color(0xFF0369A1);
@@ -9539,7 +9547,9 @@ class _BoxIncidentResolutionSheetState
   // Không tra được đơn trong ô (mạng/5xx) — KHÔNG coi như ô trống.
   String? _orderLookupError;
   bool _lockBox = false; // Toggle khóa ô tủ hay giữ hoạt động
-  bool _openingBox = false; // Loading mở khẩn cấp
+  bool _openingBox = false; // Loading mở khẩn cấp ô sự cố
+  bool _openingTargetBox = false; // Loading mở khẩn cấp ô mới (điều chuyển)
+  final Set<int> _openedTargetBoxIds = {};
 
   final _ktvNotesCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
@@ -9625,6 +9635,14 @@ class _BoxIncidentResolutionSheetState
     if (_selectedBoxId == null) return null;
     for (final c in widget.cells) {
       if (_asInt(c['id']) == _selectedBoxId) return c;
+    }
+    return null;
+  }
+
+  Map<String, dynamic>? get _targetCell {
+    if (_targetBoxId == null) return null;
+    for (final c in widget.cells) {
+      if (_asInt(c['id']) == _targetBoxId) return c;
     }
     return null;
   }
@@ -9743,6 +9761,50 @@ class _BoxIncidentResolutionSheetState
       }
     } finally {
       if (mounted) setState(() => _openingBox = false);
+    }
+  }
+
+  Future<void> _forceOpenTargetBox() async {
+    final targetBoxId = _targetBoxId;
+    if (targetBoxId == null || _openingTargetBox) return;
+    final boxNum = _targetCell?['boxNumber'] ?? targetBoxId;
+    final reportId = _asInt(widget.report['id']);
+    final input = await _promptForceOpen(
+      context,
+      boxLabel: context.l10n.boxHash('$boxNum'),
+      reportId: reportId,
+      isRelocateTarget: true,
+    );
+    if (input == null || !mounted) return;
+    setState(() => _openingTargetBox = true);
+    try {
+      final result = await widget.service.forceOpenBox(
+        targetBoxId,
+        reason: input.reason,
+        note: input.note,
+        attachments: input.attachments,
+        reportId: reportId,
+        relocateTarget: true,
+      );
+      if (!mounted) return;
+      if (result.accepted) {
+        setState(() => _openedTargetBoxIds.add(targetBoxId));
+      }
+      _showForceOpenSnack(
+        success: result.accepted,
+        message: result.accepted
+            ? _forceOpenSuccessText(result, context.l10n.techHomeBoxLabelLower('$boxNum'))
+            : context.l10n.techHomeOpenBoxError(result.failureMessage),
+      );
+    } catch (e) {
+      if (mounted) {
+        _showForceOpenSnack(
+          success: false,
+          message: context.l10n.techHomeOpenBoxError(LockerOpsService.errorMessage(e)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingTargetBox = false);
     }
   }
 
@@ -10293,24 +10355,123 @@ class _BoxIncidentResolutionSheetState
                               style: const TextStyle(
                                   color: Color(0xFFDC2626), fontSize: 12),
                             )
-                          : DropdownButtonFormField<int>(
-                              value: _targetBoxId,
-                              decoration: InputDecoration(
-                                labelText: context.l10n.techHomePickTargetBox,
-                                isDense: true,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                DropdownButtonFormField<int>(
+                                  value: _targetBoxId,
+                                  decoration: InputDecoration(
+                                    labelText: context.l10n.techHomePickTargetBox,
+                                    isDense: true,
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  items: avTargets.map((t) {
+                                    return DropdownMenuItem<int>(
+                                      value: _asInt(t['id']),
+                                      child: Text(
+                                          context.l10n.techHomeTargetBoxOption('${t['boxNumber']}', '${t['cellType'] ?? 'STANDARD'}')),
+                                    );
+                                  }).toList(),
+                                  onChanged: (val) =>
+                                      setState(() => _targetBoxId = val),
                                 ),
-                              ),
-                              items: avTargets.map((t) {
-                                return DropdownMenuItem<int>(
-                                  value: _asInt(t['id']),
-                                  child: Text(
-                                      context.l10n.techHomeTargetBoxOption('${t['boxNumber']}', '${t['cellType'] ?? 'STANDARD'}')),
-                                );
-                              }).toList(),
-                              onChanged: (val) =>
-                                  setState(() => _targetBoxId = val),
+                                if (_targetBoxId != null) ...[
+                                  const SizedBox(height: 8),
+                                  Builder(
+                                    builder: (context) {
+                                      final boxNum = _targetCell?['boxNumber'] ?? _targetBoxId;
+                                      final boxHash = context.l10n.boxHash('$boxNum');
+                                      final isOpened = _openedTargetBoxIds.contains(_targetBoxId);
+                                      return Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: isOpened
+                                              ? const Color(0xFFF0FDF4)
+                                              : const Color(0xFFF0F9FF),
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: isOpened
+                                                ? const Color(0xFFBBF7D0)
+                                                : const Color(0xFFBAE6FD),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Icon(
+                                                  isOpened
+                                                      ? Icons.check_circle_outline
+                                                      : Icons.lock_open_outlined,
+                                                  size: 18,
+                                                  color: isOpened
+                                                      ? const Color(0xFF16A34A)
+                                                      : const Color(0xFF0284C7),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    isOpened
+                                                        ? context.l10n.techHomeForceOpenNewBoxOpened(boxHash)
+                                                        : context.l10n.techHomeForceOpenNewBoxCardTitle(boxHash),
+                                                    style: TextStyle(
+                                                      fontSize: 12.5,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: isOpened
+                                                          ? const Color(0xFF166534)
+                                                          : const Color(0xFF0369A1),
+                                                    ),
+                                                  ),
+                                                ),
+                                                OutlinedButton.icon(
+                                                  onPressed: _openingTargetBox ? null : _forceOpenTargetBox,
+                                                  style: OutlinedButton.styleFrom(
+                                                    foregroundColor: const Color(0xFFEA580C),
+                                                    side: const BorderSide(color: Color(0xFFEA580C)),
+                                                    padding: const EdgeInsets.symmetric(
+                                                        horizontal: 10, vertical: 6),
+                                                    minimumSize: const Size(0, 32),
+                                                  ),
+                                                  icon: _openingTargetBox
+                                                      ? const SizedBox(
+                                                          width: 13,
+                                                          height: 13,
+                                                          child: CircularProgressIndicator(
+                                                            strokeWidth: 2,
+                                                            color: Color(0xFFEA580C),
+                                                          ),
+                                                        )
+                                                      : const Icon(Icons.lock_open, size: 14),
+                                                  label: Text(
+                                                    _openingTargetBox
+                                                        ? context.l10n.enumOpening
+                                                        : context.l10n.techHomeForceOpenNewBoxBtn,
+                                                    style: const TextStyle(
+                                                        fontSize: 11.5, fontWeight: FontWeight.bold),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              context.l10n.techHomeForceOpenNewBoxCardHint,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: isOpened
+                                                    ? const Color(0xFF15803D)
+                                                    : const Color(0xFF075985),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ],
                             ),
                     ),
                   ],
@@ -10909,8 +11070,12 @@ Future<_ForceOpenInput?> _promptForceOpen(
   BuildContext context, {
   required String boxLabel,
   int? reportId,
+  bool isRelocateTarget = false,
 }) {
-  var selected = _forceOpenReasons.first;
+  final reasons = isRelocateTarget
+      ? [L10n.current.techHomeForceOpenReasonRelocate, ..._forceOpenReasons]
+      : _forceOpenReasons;
+  var selected = reasons.first;
   final otherCtrl = TextEditingController();
   final noteCtrl = TextEditingController();
   final photos = PhotoPickerController(maxPhotos: _staffPhotosPerRequest);
@@ -10932,7 +11097,9 @@ Future<_ForceOpenInput?> _promptForceOpen(
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  context.l10n.techHomeForceOpenTitle(boxLabel),
+                  isRelocateTarget
+                      ? context.l10n.techHomeForceOpenNewBoxTitle(boxLabel)
+                      : context.l10n.techHomeForceOpenTitle(boxLabel),
                   style: const TextStyle(fontSize: 16),
                 ),
               ),
@@ -10944,9 +11111,13 @@ Future<_ForceOpenInput?> _promptForceOpen(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  reportId != null
-                      ? context.l10n.techHomeForceOpenHintWithTicket(reportId)
-                      : context.l10n.techHomeForceOpenHint,
+                  isRelocateTarget
+                      ? (reportId != null
+                          ? context.l10n.techHomeForceOpenNewBoxHintWithTicket(reportId)
+                          : context.l10n.techHomeForceOpenNewBoxHint)
+                      : (reportId != null
+                          ? context.l10n.techHomeForceOpenHintWithTicket(reportId)
+                          : context.l10n.techHomeForceOpenHint),
                   style: const TextStyle(fontSize: 12.5, color: opsMutedText),
                 ),
                 const SizedBox(height: 12),
@@ -10964,7 +11135,7 @@ Future<_ForceOpenInput?> _promptForceOpen(
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   items: [
-                    for (final r in [..._forceOpenReasons, _forceOpenOtherReason])
+                    for (final r in [...reasons, _forceOpenOtherReason])
                       DropdownMenuItem(
                         value: r,
                         child: Text(r, style: const TextStyle(fontSize: 12)),
