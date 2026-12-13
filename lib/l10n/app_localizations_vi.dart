@@ -3390,11 +3390,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sendCellTypesNote =>
-      'Gửi hàng dùng ô thường hoặc ô vali (XL). Phí gửi như nhau; giữ quá số giờ đã gồm thì giờ thêm tính theo giá thuê của loại ô (ô vali theo giá ô vali). Hãy chắc kiện hàng vừa ô trước khi tạo đơn.';
+      'Gửi hàng dùng ô thường hoặc ô vali (XL). Ô vali có phí gửi riêng, đắt hơn ô thường; giữ quá số giờ đã gồm thì giờ thêm tính theo giá thuê của loại ô (ô vali theo giá ô vali). Hãy chắc kiện hàng vừa ô trước khi tạo đơn.';
 
   @override
-  String sendXlExtraRate(String price) {
-    return 'Giờ thêm $price/giờ';
+  String sendXlFeeAndRate(String fee, String price) {
+    return 'Phí gửi $fee · giờ thêm $price/giờ';
   }
 
   @override

@@ -3444,11 +3444,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendCellTypesNote =>
-      'Parcels can use standard or suitcase (XL) compartments. The sending fee is the same; storage beyond the included hours is charged at the rental rate of the compartment type (suitcase compartments at the suitcase rate). Make sure your parcel fits before creating the order.';
+      'Parcels can use standard or suitcase (XL) compartments. Suitcase compartments have their own, higher sending fee; storage beyond the included hours is charged at the rental rate of the compartment type (suitcase compartments at the suitcase rate). Make sure your parcel fits before creating the order.';
 
   @override
-  String sendXlExtraRate(String price) {
-    return 'Extra hours $price/h';
+  String sendXlFeeAndRate(String fee, String price) {
+    return 'Sending fee $fee · extra hours $price/h';
   }
 
   @override

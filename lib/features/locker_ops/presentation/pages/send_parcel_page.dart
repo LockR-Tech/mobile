@@ -862,7 +862,8 @@ class _SendParcelPageState extends State<SendParcelPage>
     final maxHours = config.sendStorageMaxHours;
     final currentHours = config.clampSendStorageHours(_storageHours);
     final extraHours = currentHours - included;
-    final extraFee = config.sendStoragePriceFor(currentHours, _cellType) - config.sendBaseFee;
+    final baseFee = config.sendBaseFeeFor(_cellType);
+    final extraFee = config.sendStoragePriceFor(currentHours, _cellType) - baseFee;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -928,7 +929,7 @@ class _SendParcelPageState extends State<SendParcelPage>
                   extraHours,
                   fmtPrice(extraFee),
                 )
-              : context.l10n.sendStorageIncluded(included, fmtPrice(config.sendBaseFee)),
+              : context.l10n.sendStorageIncluded(included, fmtPrice(baseFee)),
           style: const TextStyle(fontSize: 12, color: opsMutedText, height: 1.4),
         ),
       ],
@@ -1245,7 +1246,8 @@ class _SendParcelPageState extends State<SendParcelPage>
               if (isXl) ...[
                 const SizedBox(height: 2),
                 Text(
-                  context.l10n.sendXlExtraRate(
+                  context.l10n.sendXlFeeAndRate(
+                    fmtPrice(businessConfig.sendBaseFeeXl),
                     fmtPrice(businessConfig.rentalRateFor('XL')),
                   ),
                   style: const TextStyle(fontSize: 11, color: opsMutedText),
@@ -1309,7 +1311,7 @@ class _SendParcelPageState extends State<SendParcelPage>
                   children: [
                     Flexible(
                       child: Text(
-                        context.l10n.sendFeePerParcel(fmtPrice(businessConfig.sendBaseFee)),
+                        context.l10n.sendFeePerParcel(fmtPrice(businessConfig.sendBaseFeeFor(_cellType))),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,

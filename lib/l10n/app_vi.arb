@@ -1637,10 +1637,13 @@
   "sendCreateAndGetPin": "Tạo đơn gửi hàng",
   "sendLoadingLockers": "Đang tải danh sách tủ...",
   "sendIntro": "Gửi hàng qua tủ 2 bước: (1) Bạn mở ô 1 lần để bỏ hàng rồi xác nhận → (2) Hệ thống cấp OTP mới gửi người nhận qua email/app; sau đó bạn chỉ xem được chi tiết đơn.",
-  "sendCellTypesNote": "Gửi hàng dùng ô thường hoặc ô vali (XL). Phí gửi như nhau; giữ quá số giờ đã gồm thì giờ thêm tính theo giá thuê của loại ô (ô vali theo giá ô vali). Hãy chắc kiện hàng vừa ô trước khi tạo đơn.",
-  "sendXlExtraRate": "Giờ thêm {price}/giờ",
-  "@sendXlExtraRate": {
+  "sendCellTypesNote": "Gửi hàng dùng ô thường hoặc ô vali (XL). Ô vali có phí gửi riêng, đắt hơn ô thường; giữ quá số giờ đã gồm thì giờ thêm tính theo giá thuê của loại ô (ô vali theo giá ô vali). Hãy chắc kiện hàng vừa ô trước khi tạo đơn.",
+  "sendXlFeeAndRate": "Phí gửi {fee} · giờ thêm {price}/giờ",
+  "@sendXlFeeAndRate": {
     "placeholders": {
+      "fee": {
+        "type": "String"
+      },
       "price": {
         "type": "String"
       }

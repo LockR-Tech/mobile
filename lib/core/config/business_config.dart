@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart';
 class BusinessConfig {
   const BusinessConfig({
     required this.sendBaseFee,
+    required this.sendBaseFeeXl,
     required this.droneDeliveryFee,
     required this.rentalRateStandard,
     required this.rentalRateXl,
@@ -81,8 +82,11 @@ class BusinessConfig {
   });
 
   // ---- Scope `order` ----
-  /// Phí mỗi đơn gửi hàng (VND).
+  /// Phí mỗi đơn gửi hàng vào ô thường (VND).
   final int sendBaseFee;
+
+  /// Phí mỗi đơn gửi hàng vào ô vali XL (VND) — riêng, đắt hơn ô thường (F2-G18).
+  final int sendBaseFeeXl;
 
   /// Phí mỗi đơn giao bằng drone (VND).
   final int droneDeliveryFee;
@@ -261,6 +265,7 @@ class BusinessConfig {
 
   static const _defaults = BusinessConfig(
     sendBaseFee: 15000,
+    sendBaseFeeXl: 30000,
     droneDeliveryFee: 15000,
     rentalRateStandard: 5000,
     rentalRateXl: 10000,
@@ -370,6 +375,7 @@ class BusinessConfig {
 
     return BusinessConfig(
       sendBaseFee: _int(o['app.order.send-base-fee'], d.sendBaseFee),
+      sendBaseFeeXl: _int(o['app.order.send-base-fee-xl'], d.sendBaseFeeXl),
       droneDeliveryFee: _int(o['app.order.drone-delivery-fee'], d.droneDeliveryFee),
       rentalRateStandard: _int(o['app.order.rental-rate-standard'], d.rentalRateStandard),
       rentalRateXl: _int(o['app.order.rental-rate-xl'], d.rentalRateXl),
@@ -626,11 +632,15 @@ class BusinessConfig {
   bool isPaymentMethodEnabled(String method) =>
       enabledPaymentMethods.contains(method.toUpperCase());
 
+  /// Phí gửi gốc theo loại ô: ô vali `XL` có phí riêng, đắt hơn ô thường (F2-G18).
+  int sendBaseFeeFor(String cellType) =>
+      cellType.toUpperCase() == 'XL' ? sendBaseFeeXl : sendBaseFee;
+
   /// Giá đơn gửi hàng giữ [hours] giờ — cùng công thức `OrderRules.sendStoragePrice` ở server: phí gửi
-  /// đã gồm [sendPickupHoursLimit] giờ (như nhau mọi loại ô), giờ vượt tính theo giá thuê của
-  /// [cellType] — ô vali `XL` theo giá ô vali, còn lại như ô STANDARD (F2-G18).
+  /// của loại ô đã gồm [sendPickupHoursLimit] giờ, giờ vượt tính theo giá thuê của [cellType] —
+  /// ô vali `XL` theo phí gửi và giá thuê ô vali, còn lại như ô STANDARD (F2-G18).
   int sendStoragePriceFor(int hours, [String cellType = 'STANDARD']) =>
-      sendBaseFee + rentalPriceFor(cellType, hours - sendPickupHoursLimit);
+      sendBaseFeeFor(cellType) + rentalPriceFor(cellType, hours - sendPickupHoursLimit);
 
   /// Kéo số giờ giữ hàng gửi về trong [sendPickupHoursLimit, sendStorageMaxHours].
   int clampSendStorageHours(num hours) =>
@@ -648,6 +658,7 @@ class BusinessConfig {
   Map<String, Map<String, dynamic>> toPublicMaps() => {
     'order': {
       'app.order.send-base-fee': sendBaseFee,
+      'app.order.send-base-fee-xl': sendBaseFeeXl,
       'app.order.drone-delivery-fee': droneDeliveryFee,
       'app.order.rental-rate-standard': rentalRateStandard,
       'app.order.rental-rate-xl': rentalRateXl,

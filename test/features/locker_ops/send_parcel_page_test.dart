@@ -686,6 +686,7 @@ void main() {
       BusinessConfig.fromPublicMaps(
         order: {
           'app.order.send-base-fee': 15000,
+          'app.order.send-base-fee-xl': 30000,
           'app.order.send-pickup-hours-limit': 48,
           'app.order.send-storage-max-hours': 168,
           'app.order.send-storage-quick-hours': '48,72,168',
@@ -713,16 +714,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Giờ thêm ${fmtPrice(10000)}/giờ'), findsOneWidget);
+    expect(find.text('Phí gửi ${fmtPrice(30000)} · giờ thêm ${fmtPrice(10000)}/giờ'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('send-size-XL')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('send-storage-72')));
     await tester.pumpAndSettle();
 
-    // 15.000 + 24 giờ vượt ở ô vali (trần ngày 80.000) = 95.000; ô thường chỉ 55.000.
-    expect(config.sendStoragePriceFor(72, 'XL'), 95000);
+    // Ô vali: phí gửi riêng 30.000 + 24 giờ vượt ở giá ô vali (trần ngày 80.000) = 110.000;
+    // ô thường: 15.000 + 40.000 = 55.000.
+    expect(config.sendStoragePriceFor(72, 'XL'), 110000);
     expect(config.sendStoragePriceFor(72), 55000);
-    expect(find.text(fmtPrice(95000)), findsWidgets);
+    expect(find.text(fmtPrice(110000)), findsWidgets);
 
     await tester.enterText(find.byType(TextFormField).first, '0909000000');
     await tester.enterText(find.byKey(const ValueKey('send-receiver-email')), 'nhan@example.com');
