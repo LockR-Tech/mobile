@@ -583,4 +583,52 @@ void main() {
     expect(find.text('Cất ba lô'), findsOneWidget);
     await drainToasts(tester);
   });
+
+  testWidgets('cuộn lên rồi cuộn xuống không làm mất trạng thái bật dùng điểm thưởng', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 760));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final service = _FakeRentLockerOpsService()
+      ..loyaltyEnabled = true
+      ..balance = 500;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: RentLockerPage(
+          initialLockerId: 5,
+          initialLockerName: 'Tủ demo',
+          initialCellType: 'STANDARD',
+          service: service,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final scrollable = find.byType(Scrollable).first;
+    final toggleFinder = find.byKey(const ValueKey('loyalty-redeem-switch'));
+    await tester.dragUntilVisible(toggleFinder, scrollable, const Offset(0, -250));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Switch>(toggleFinder).value, isFalse);
+    expect(service.previewTotals, hasLength(1));
+
+    await tester.tap(toggleFinder);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(toggleFinder).value, isTrue);
+
+    // Cuộn lên đỉnh màn hình để khuất hoàn toàn khối điểm thưởng, rồi cuộn xuống lại.
+    await tester.drag(scrollable, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(toggleFinder, scrollable, const Offset(0, -250));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Switch>(toggleFinder).value, isTrue);
+    expect(
+      service.previewTotals,
+      hasLength(1),
+      reason: 'Không được tháo widget và gọi lại redeem-preview khi cuộn',
+    );
+    await drainToasts(tester);
+  });
 }

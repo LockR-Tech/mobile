@@ -431,7 +431,10 @@ class LoyaltyRedeemToggle extends StatefulWidget {
   State<LoyaltyRedeemToggle> createState() => _LoyaltyRedeemToggleState();
 }
 
-class _LoyaltyRedeemToggleState extends State<LoyaltyRedeemToggle> {
+class _LoyaltyRedeemToggleState extends State<LoyaltyRedeemToggle>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   LockerOpsService? _ownService;
   LoyaltyRedeemPreview? _preview;
   bool _loading = true;
@@ -517,6 +520,7 @@ class _LoyaltyRedeemToggleState extends State<LoyaltyRedeemToggle> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final preview = _preview;
     if (preview == null) {
       // Chưa có số liệu (đang tải lần đầu hoặc máy chủ chưa hỗ trợ): không

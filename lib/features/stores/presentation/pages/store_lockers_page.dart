@@ -867,7 +867,9 @@ class _LockerCardState extends State<_LockerCard> {
     final cells = _currentCells;
     final totalCells =
         (_layout?['totalCells'] as num?)?.toInt() ?? cells.length;
-    final available = cells.where((c) => c['status'] == 'AVAILABLE').length;
+    final available = cells
+        .where((c) => LockerLayoutHelper.status(c) == 'AVAILABLE')
+        .length;
 
     final statusStr = _statusStr;
     final bool isDisconnected = _online == false || statusStr == 'DISCONNECTED';
@@ -1301,7 +1303,8 @@ class _LockerCardState extends State<_LockerCard> {
   bool _cellStillAvailable(int? boxId) {
     final match =
         _currentCells.where((c) => (c['id'] as num?)?.toInt() == boxId);
-    return match.isEmpty || match.first['status'] == 'AVAILABLE';
+    return match.isEmpty ||
+        LockerLayoutHelper.status(match.first) == 'AVAILABLE';
   }
 }
 
@@ -1381,7 +1384,7 @@ class _CellGrid extends StatelessWidget {
   static const double _gap = 6;
 
   VoidCallback? _tapFor(Map<String, dynamic> cell) =>
-      switch ((cell['status'] as String?)?.toUpperCase()) {
+      switch (LockerLayoutHelper.status(cell)) {
         'AVAILABLE' => () => onCellTap(cell),
         'FAULT' || 'PENDING_CHECK' => () => onFaultTap(cell),
         _ => null,
@@ -1575,11 +1578,13 @@ class _GridLegend extends StatelessWidget {
             label: context.l10n.lockerScreen7,
             icon: LucideIcons.monitor,
           ),
-          _LegendChip(color: _CellPalette.available, label: context.l10n.commonEmpty),
-          _LegendChip(color: _CellPalette.occupied, label: context.l10n.commonInUseShort),
+          _LegendChip(color: _CellPalette.available, label: context.l10n.cellAvailable),
           _LegendChip(color: _CellPalette.reserved, label: context.l10n.commonReservedShort),
+          _LegendChip(color: _CellPalette.occupied, label: context.l10n.commonInUseShort),
+          _LegendChip(color: _CellPalette.pendingCheck, label: context.l10n.cellAwaitingTechCheck),
           _LegendChip(color: _CellPalette.fault, label: context.l10n.lockerFaultBroken),
-          _LegendChip(color: _CellPalette.cleaning, label: context.l10n.enumMaintenance),
+          _LegendChip(color: _CellPalette.cleaning, label: context.l10n.cellCleaning),
+          _LegendChip(color: _CellPalette.outOfService, label: context.l10n.cellOutOfService),
           _LegendChip(
             color: _CellPalette.drone,
             label: 'Drone',
@@ -2115,11 +2120,13 @@ class _LegendChip extends StatelessWidget {
 // ── Cell Tile ─────────────────────────────────────────────────────────────────
 
 abstract class _CellPalette {
-  static const Color available = AislBrand.cyan;
-  static const Color occupied = Color(0xFFCBD5E1);
-  static const Color reserved = Color(0xFFFBBF24);
-  static const Color fault = Color(0xFFEF4444);
-  static const Color cleaning = Color(0xFF60A5FA);
+  static const Color available = Color(0xFF16A34A);
+  static const Color occupied = Color(0xFFD97706);
+  static const Color reserved = Color(0xFF7C3AED);
+  static const Color fault = Color(0xFFDC2626);
+  static const Color pendingCheck = Color(0xFFEA580C);
+  static const Color cleaning = Color(0xFF0891B2);
+  static const Color outOfService = Color(0xFF6B7280);
   // Ô drone: tím indigo — phân biệt rõ với ô thường dù status AVAILABLE
   static const Color drone = Color(0xFF6366F1);
 }
@@ -2129,7 +2136,7 @@ class _CellTile extends StatelessWidget {
   final Map<String, dynamic> cell;
   final VoidCallback? onTap;
 
-  String get _status => ((cell['status'] as String?) ?? '').toUpperCase();
+  String get _status => LockerLayoutHelper.status(cell);
   int? get _boxNumber => (cell['boxNumber'] as num?)?.toInt();
 
   // Loại ô lấy đúng `cellType` backend trả: XL = ô vali (thuê giữ đồ), DRONE =
@@ -2140,75 +2147,19 @@ class _CellTile extends StatelessWidget {
   bool get _isAvailable => _status == 'AVAILABLE';
   bool get _isFault => _status == 'FAULT';
   bool get _isPendingCheck => _status == 'PENDING_CHECK';
-  bool get _isCleaning => _status == 'CLEANING';
 
-  bool get _isDoorOpen =>
-      cell['doorOpen'] == true ||
-      ((cell['hwState'] as String?)?.toUpperCase() == 'OPEN');
+  bool get _isDoorOpen => LockerLayoutHelper.isDoorOpen(cell);
 
-  Gradient get _bgGradient {
-    // Ô drone chỉ tô tím khi còn nhận đơn. Đã có đơn giữ ô (RESERVED/OCCUPIED)
-    // hoặc ô đang hỏng/bảo trì thì theo màu trạng thái như mọi ô khác.
-    if (_isDrone && _isAvailable) {
-      return const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF818CF8), Color(0xFF4F46E5)],
-      );
-    }
-    return switch (_status) {
-      'AVAILABLE' => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [AislBrand.cyan.withValues(alpha: 0.8), AislBrand.cyan],
-      ),
-      'OCCUPIED' || 'IN_USE' => const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFF1F5F9), Color(0xFFCBD5E1)],
-      ),
-      // Ô drone đã có đơn: xám, không phân biệt đang giữ chỗ hay đã có hàng.
-      'RESERVED' when _isDrone => const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFF1F5F9), Color(0xFFCBD5E1)],
-      ),
-      'RESERVED' => const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
-      ),
-      'FAULT' => const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFCA5A5), Color(0xFFDC2626)],
-      ),
-      'PENDING_CHECK' => const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFDBA74), Color(0xFFEA580C)],
-      ),
-      'CLEANING' => const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF93C5FD), Color(0xFF3B82F6)],
-      ),
-      _ => const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFE5E7EB), Color(0xFF9CA3AF)],
-      ),
-    };
-  }
+  Gradient get _bgGradient => LockerLayoutHelper.bgGradient(cell);
 
-  bool get _isGreyedOut =>
-      _status == 'OCCUPIED' ||
-      _status == 'IN_USE' ||
-      (_isDrone && _status == 'RESERVED');
+  bool get _isLightMuted =>
+      _status == 'OUT_OF_SERVICE' ||
+      _status == 'MAINTENANCE' ||
+      _status == 'OFFLINE';
 
   Color get _fg {
-    if (_isGreyedOut) {
-      return const Color(0xFF64748B);
+    if (_isLightMuted) {
+      return const Color(0xFF334155);
     }
     return Colors.white;
   }
@@ -2324,26 +2275,7 @@ class _CellTile extends StatelessWidget {
         : (isXl ? LucideIcons.luggage : LucideIcons.box);
     final iconSize = _isDrone ? 20.0 : (isXl ? 20.0 : 16.0);
 
-    final String statusText;
-    if (_isFault) {
-      statusText = L10n.current.commonBroken;
-    } else if (_isPendingCheck) {
-      statusText = L10n.current.lockerPendingCheck;
-    } else if (_isCleaning) {
-      statusText = L10n.current.lockerCleaning;
-    } else if (_status == 'OUT_OF_SERVICE') {
-      statusText = L10n.current.cellOutOfService;
-    } else if (_status == 'OCCUPIED' || _status == 'IN_USE') {
-      statusText = L10n.current.commonInUseShort;
-    } else if (_status == 'RESERVED') {
-      statusText = L10n.current.commonReservedShort;
-    } else if (_isDrone && _isAvailable) {
-      statusText = L10n.current.lockerDroneReceive;
-    } else if (_isAvailable) {
-      statusText = L10n.current.lockerReady;
-    } else {
-      statusText = _status;
-    }
+    final statusText = LockerLayoutHelper.statusLabel(cell);
 
     final boxEmoji = isXl ? ' 🧳' : '';
 

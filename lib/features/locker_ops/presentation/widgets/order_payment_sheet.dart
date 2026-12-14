@@ -124,13 +124,22 @@ class _SepayPaymentSheetState extends State<_SepayPaymentSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            context.l10n.payTransferAmount(fmtPrice(widget.controller.amount)),
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 17,
-              color: opsDark,
-            ),
+          ListenableBuilder(
+            listenable: widget.controller,
+            builder: (context, _) {
+              final displayAmount =
+                  widget.controller.remainingAmount ??
+                  widget.controller.transfer?.amount ??
+                  widget.controller.amount;
+              return Text(
+                context.l10n.payTransferAmount(fmtPrice(displayAmount)),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                  color: opsDark,
+                ),
+              );
+            },
           ),
           const SizedBox(height: 2),
           Text(

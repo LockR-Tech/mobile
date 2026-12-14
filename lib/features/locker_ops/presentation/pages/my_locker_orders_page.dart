@@ -1582,20 +1582,25 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   }
 
   /// "Đổi mã PIN": cấp PIN mới, PIN cũ hết hiệu lực.
-  Future<void> _resetPin(Map<String, dynamic> order) async {
+  Future<void> _resetPin(
+    Map<String, dynamic> order, {
+    void Function(Map<String, dynamic> updated)? onSynced,
+  }) async {
     final orderId = _asInt(order['id']);
     if (orderId == null) return;
     final isSend = _isSend(order);
     final status = (order['status'] as String? ?? '').toUpperCase();
+    if (isSend && status == 'STORING') {
+      _snack(context.l10n.ordPinChangeNotSupported);
+      return;
+    }
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text(context.l10n.ordChangePinQuestion),
         content: Text(
-          isSend && status == 'STORING'
-              ? context.l10n.ordChangePinReceiver
-              : context.l10n.ordChangePinNow,
+          context.l10n.ordChangePinNow,
           style: const TextStyle(fontSize: 14, height: 1.4),
         ),
         actions: [
@@ -1614,11 +1619,18 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
     try {
       final res = await _service.resetPin(orderId);
       final pin = res['pinCode']?.toString();
+      if (mounted && res.isNotEmpty) {
+        final idx = _orders.indexWhere((o) => _asInt(o['id']) == orderId);
+        if (idx != -1) {
+          final merged = {..._orders[idx], ...res};
+          setState(() => _orders[idx] = merged);
+          onSynced?.call(merged);
+        } else {
+          onSynced?.call({...order, ...res});
+        }
+      }
       _snack(
-        // Hàng đã vào tủ: mã mới chỉ gửi tới email người nhận, người gửi không xem được (F2-G14).
-        isSend && status == 'STORING'
-            ? L10n.current.ordPinChangedSentToReceiver
-            : pin == null || pin.isEmpty
+        pin == null || pin.isEmpty
             ? L10n.current.ordPinChangedSeeDetail
             : L10n.current.ordPinChangedNew(pin),
       );
@@ -1671,6 +1683,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   }
 
   Future<void> _openDetail(Map<String, dynamic> order) async {
+    var latestOrder = order;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (ctx) => _MyLockerOrderDetailPage(
@@ -1679,7 +1692,27 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
           onRefreshOrder: () async {
             await _load();
             final id = _asInt(order['id']);
-            return _orders.where((o) => _asInt(o['id']) == id).firstOrNull;
+            final refreshed = _orders
+                .where((o) => _asInt(o['id']) == id)
+                .firstOrNull;
+            if (refreshed != null) latestOrder = refreshed;
+            return refreshed;
+          },
+          onOrderUpdated: (updated) {
+            latestOrder = updated;
+            final id = _asInt(updated['id']);
+            if (id != null && mounted) {
+              final idx = _orders.indexWhere((o) => _asInt(o['id']) == id);
+              if (idx != -1) {
+                setState(() => _orders[idx] = updated);
+              }
+            }
+          },
+          onBoxesLoaded: (lockerId, boxes) {
+            _lockerBoxesMap[lockerId] = {
+              ...?_lockerBoxesMap[lockerId],
+              ...boxes,
+            };
           },
           incidentReportForOrder: _incidentReportForOrder,
           lockerNameOf: _lockerNameOf,
@@ -1688,6 +1721,10 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
               _lockersMap[_asInt(order['sourceLockerId'])]?['name']
                   ?.toString() ??
               order['sourceLockerName']?.toString(),
+          boxNumberOf: (int? lockerId, int? boxId) =>
+              (lockerId == null || boxId == null)
+              ? null
+              : _lockerBoxesMap[lockerId]?[boxId],
           sendBoxNumber:
               _lockerBoxesMap[_asInt(order['lockerId'])]?[_asInt(
                 order['sendBoxId'],
@@ -1743,11 +1780,10 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
           },
           onEndRental: (id) async {
             Navigator.pop(ctx);
-            await _showRentalCompletionGuide(order);
+            await _showRentalCompletionGuide(latestOrder);
           },
           onExtend: (id) async {
-            final latest =
-                _orders.where((o) => _asInt(o['id']) == id).firstOrNull ?? order;
+            final latest = latestOrder;
             Navigator.pop(ctx);
             if ('${latest['type']}'.toUpperCase() == 'SEND') {
               await _extendSendDialog(latest);
@@ -1758,11 +1794,9 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
           // Báo lỗi / ủy quyền / đổi PIN làm ngay trên trang chi tiết (hộp thoại mở
           // chồng lên), trang chi tiết tự tải lại sau đó — không đóng về danh sách.
           onReport: (boxId) async {
-            final orderId = _asInt(order['id']);
+            final orderId = _asInt(latestOrder['id']);
             if (orderId == null) return;
-            final latest =
-                _orders.where((o) => _asInt(o['id']) == orderId).firstOrNull ??
-                    order;
+            final latest = latestOrder;
             // Đồ đã trong ô và ô đang có phiếu mở ⇒ mở phiếu đó, không báo trùng.
             // Đơn chưa có đồ vẫn báo qua server: server tự huỷ đơn để khách đặt ô khác.
             final status = (latest['status'] as String? ?? '').toUpperCase();
@@ -1783,44 +1817,38 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
             );
           },
           onCancel: (id) async {
+            final target = latestOrder;
             Navigator.pop(ctx);
-            if ('${order['type']}'.toUpperCase() == 'DRONE_DELIVERY') {
-              await _cancelDroneOrder(order, id);
+            if ('${target['type']}'.toUpperCase() == 'DRONE_DELIVERY') {
+              await _cancelDroneOrder(target, id);
               return;
             }
-            if (!await _confirmCancelOrder(order)) return;
+            if (!await _confirmCancelOrder(target)) return;
             await _runAction(() => _service.cancelOrder(id), L10n.current.ordCancelled);
-            final lockerId = order['lockerId'] ?? order['locker']?['id'];
+            final lockerId = target['lockerId'] ?? target['locker']?['id'];
             AppEventBus.instance.emit(LockerLayoutUpdatedEvent(
               lockerId: lockerId?.toString(),
             ));
             AppEventBus.instance.emit(OrderChangedEvent(orderId: id.toString()));
           },
-          onDirections: () => _openLockerDirections(order),
+          onDirections: () => _openLockerDirections(latestOrder),
           onPay: (id) async {
-            final latest =
-                _orders.where((o) => _asInt(o['id']) == id).firstOrNull ?? order;
+            final latest = latestOrder;
             Navigator.pop(ctx);
             await _payDialog(latest);
           },
           onPayOvertime: (id, fee) async {
-            final latest =
-                _orders.where((o) => _asInt(o['id']) == id).firstOrNull ?? order;
+            final latest = latestOrder;
             Navigator.pop(ctx);
             await _payOvertimeFlow(latest, fee);
           },
           onPayAndComplete: (id) async {
-            final latest =
-                _orders.where((o) => _asInt(o['id']) == id).firstOrNull ?? order;
+            final latest = latestOrder;
             Navigator.pop(ctx);
             await _payAndCompleteFlow(latest);
           },
           onOpenLocker: () {
-            final id = _asInt(order['id']);
-            final latest = id == null
-                ? order
-                : _orders.where((o) => _asInt(o['id']) == id).firstOrNull ??
-                    order;
+            final latest = latestOrder;
             Navigator.pop(ctx);
             _openLockerFlow(latest);
           },
@@ -1829,20 +1857,15 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
             context.go(AppRouter.droneDeliveryTracking, extra: '$id');
           },
           onResetPin: () async {
-            final id = _asInt(order['id']);
-            final latest = id == null
-                ? order
-                : _orders.where((o) => _asInt(o['id']) == id).firstOrNull ??
-                    order;
-            await _resetPin(latest);
+            await _resetPin(
+              latestOrder,
+              onSynced: (updated) {
+                latestOrder = updated;
+              },
+            );
           },
           onReceiverEmail: () async {
-            final id = _asInt(order['id']);
-            final latest = id == null
-                ? order
-                : _orders.where((o) => _asInt(o['id']) == id).firstOrNull ??
-                    order;
-            await _receiverEmail(latest);
+            await _receiverEmail(latestOrder);
           },
           onChanged: _load,
         ),
@@ -3155,6 +3178,7 @@ class _FaultOrderBanner extends StatelessWidget {
   const _FaultOrderBanner({
     required this.report,
     required this.boxLabel,
+    this.newBoxNumber,
     this.itemsInside = false,
     this.accessBlocked = true,
     this.movedToCurrentBox = false,
@@ -3174,6 +3198,7 @@ class _FaultOrderBanner extends StatelessWidget {
   /// vẫn mở ô bằng mã PIN được.
   final bool accessBlocked;
   final String boxLabel;
+  final String? newBoxNumber;
   final List<Map<String, dynamic>> logs;
   final VoidCallback? onViewReport;
 
@@ -3187,17 +3212,20 @@ class _FaultOrderBanner extends StatelessWidget {
 
     // Kiểm tra xem đơn hàng đã được KTV điều chuyển sang ô mới an toàn chưa
     bool isRelocated = movedToCurrentBox;
-    String? newBoxNum = movedToCurrentBox
-        ? RegExp(r'\d+').firstMatch(boxLabel)?.group(0)
-        : null;
+    final explicitNewBox = newBoxNumber?.trim();
+    String? newBoxNum = (explicitNewBox != null && explicitNewBox.isNotEmpty)
+        ? explicitNewBox
+        : (movedToCurrentBox
+              ? RegExp(r'\d+').firstMatch(boxLabel)?.group(0)
+              : null);
     String? oldBoxNum = report['boxNumber']?.toString();
 
-    for (final log in movedToCurrentBox ? const <Map<String, dynamic>>[] : logs) {
+    for (final log in logs) {
       final note = (log['note'] ?? '').toString();
       final upper = serverNoteKeys(note);
       if (upper.contains('ĐIỀU CHUYỂN') || upper.contains('RELOCATE')) {
         isRelocated = true;
-        newBoxNum = relocatedBoxNumber(note) ?? newBoxNum;
+        newBoxNum ??= relocatedBoxNumber(note);
         final mOld = lockedOrFirstBoxNumber(note);
         if (mOld != null && (oldBoxNum == null || oldBoxNum.isEmpty)) {
           oldBoxNum = mOld;
@@ -3750,6 +3778,8 @@ class _IncidentRelocationInfo {
     required Map<String, dynamic> order,
     Map<String, dynamic>? report,
     List<Map<String, dynamic>> logs = const [],
+    int? sendBoxNumber,
+    int? receiveBoxNumber,
   }) {
     bool isRelocated = false;
     String? oldBox;
@@ -3811,11 +3841,53 @@ class _IncidentRelocationInfo {
       }
     }
 
-    if (newBox == null && order['sendBoxNumber'] != null) {
-      newBox = order['sendBoxNumber'].toString();
+    final milestones = order['milestones'];
+    if (milestones is List) {
+      for (final raw in milestones) {
+        if (raw is! Map) continue;
+        final code = (raw['code'] ?? '').toString().toUpperCase();
+        if (code != 'BOX_RELOCATED') continue;
+        isRelocated = true;
+        final label = (raw['label'] ?? raw['title'] ?? '').toString();
+        newBox ??= relocatedBoxNumber(label) ?? firstBoxNumber(label);
+        if (relTime == null) {
+          final at = raw['occurredAt'] ?? raw['createdAt'] ?? raw['timestamp'];
+          final dtStr = _fmtSec(at);
+          if (dtStr.isNotEmpty) relTime = dtStr;
+        }
+      }
     }
-    if (newBox == null && order['receiveBoxNumber'] != null) {
-      newBox = order['receiveBoxNumber'].toString();
+
+    final statusUpper = (order['status'] ?? '').toString().toUpperCase();
+    final pickupPhase =
+        statusUpper == 'WAITING_PICKUP' ||
+        statusUpper == 'IN_TRANSIT' ||
+        statusUpper == 'DELIVERING' ||
+        statusUpper == 'RETURNED' ||
+        statusUpper == 'COMPLETED';
+    final candidates = <String?>[
+      if (pickupPhase) ...[
+        order['receiveBoxNumber']?.toString(),
+        receiveBoxNumber?.toString(),
+        order['sendBoxNumber']?.toString(),
+        sendBoxNumber?.toString(),
+        order['boxNumber']?.toString(),
+      ] else ...[
+        order['sendBoxNumber']?.toString(),
+        sendBoxNumber?.toString(),
+        order['receiveBoxNumber']?.toString(),
+        receiveBoxNumber?.toString(),
+        order['boxNumber']?.toString(),
+      ],
+    ];
+    if (newBox == null || newBox.isEmpty) {
+      for (final candidate in candidates) {
+        final c = candidate?.trim();
+        if (c == null || c.isEmpty) continue;
+        if (oldBox != null && oldBox.isNotEmpty && c == oldBox) continue;
+        newBox = c;
+        break;
+      }
     }
 
     return _IncidentRelocationInfo(
@@ -4229,7 +4301,10 @@ class _MyLockerOrderDetailPage extends StatefulWidget {
     required this.incidentReportForOrder,
     required this.lockerNameOf,
     required this.lockerOf,
+    this.onOrderUpdated,
+    this.onBoxesLoaded,
     this.sourceLockerName,
+    this.boxNumberOf,
     this.sendBoxNumber,
     this.receiveBoxNumber,
     required this.onReorder,
@@ -4256,7 +4331,10 @@ class _MyLockerOrderDetailPage extends StatefulWidget {
   final Map<String, dynamic>? Function(Map<String, dynamic> order) incidentReportForOrder;
   final String? Function(Map<String, dynamic> order) lockerNameOf;
   final Map<String, dynamic>? Function(Map<String, dynamic> order) lockerOf;
+  final void Function(Map<String, dynamic> order)? onOrderUpdated;
+  final void Function(int lockerId, Map<int, int> boxes)? onBoxesLoaded;
   final String? sourceLockerName;
+  final int? Function(int? lockerId, int? boxId)? boxNumberOf;
   final int? sendBoxNumber;
   final int? receiveBoxNumber;
   final void Function(int orderId) onReorder;
@@ -4285,12 +4363,15 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
     with LiveOrderRefresh {
   late Map<String, dynamic> _currentOrder = widget.order;
   bool _refreshing = false;
+  final Map<int, Map<int, int>> _fetchedBoxes = {};
+  final Set<int> _fetchingLockers = {};
 
   // Trước đây chỉ làm mới khi bấm nút / kéo xuống: đơn đổi ở kiosk (bỏ hàng, người nhận lấy, kết thúc thuê)
   // mà trang vẫn hiện trạng thái cũ. Nay tự tải lại khi server báo đơn đổi và định kỳ khi đơn còn chạy.
   @override
   void initState() {
     super.initState();
+    _ensureBoxNumbersLoaded();
     startLiveOrder();
   }
 
@@ -4303,6 +4384,57 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
   @override
   Map<String, dynamic>? get liveOrder => _currentOrder;
 
+  int? _resolveBoxNumber(int? lockerId, int? boxId) {
+    if (lockerId == null || boxId == null) return null;
+    return widget.boxNumberOf?.call(lockerId, boxId) ??
+        _fetchedBoxes[lockerId]?[boxId];
+  }
+
+  void _ensureBoxNumbersLoaded() {
+    final sendLockerId = _asInt(_currentOrder['lockerId']);
+    final sendBoxId = _asInt(_currentOrder['sendBoxId']);
+    if (sendLockerId != null &&
+        sendBoxId != null &&
+        _resolveBoxNumber(sendLockerId, sendBoxId) == null) {
+      _loadLockerBoxes(sendLockerId);
+    }
+
+    final receiveLockerId = _asInt(
+      _currentOrder['destinationLockerId'] ?? _currentOrder['lockerId'],
+    );
+    final receiveBoxId = _asInt(_currentOrder['receiveBoxId']);
+    if (receiveLockerId != null &&
+        receiveBoxId != null &&
+        _resolveBoxNumber(receiveLockerId, receiveBoxId) == null) {
+      _loadLockerBoxes(receiveLockerId);
+    }
+  }
+
+  Future<void> _loadLockerBoxes(int lockerId) async {
+    if (!_fetchingLockers.add(lockerId)) return;
+    try {
+      final layout = await widget.service.layout(lockerId);
+      final cells = layout['cells'];
+      if (cells is! List || !mounted) return;
+      final map = <int, int>{};
+      for (final raw in cells) {
+        if (raw is! Map) continue;
+        final id = _asInt(raw['id']);
+        final numVal = _asInt(raw['boxNumber']);
+        if (id != null && numVal != null) {
+          map[id] = numVal;
+        }
+      }
+      if (!mounted || map.isEmpty) return;
+      widget.onBoxesLoaded?.call(lockerId, map);
+      setState(() => _fetchedBoxes[lockerId] = map);
+    } catch (_) {
+      // Thử lại ở lần làm mới tiếp theo nếu mạng tạm lỗi.
+    } finally {
+      _fetchingLockers.remove(lockerId);
+    }
+  }
+
   /// Tải lại ngầm chỉ đơn này (không tải lại cả danh sách); giữ các trường danh sách đã ghép sẵn.
   @override
   Future<void> loadLiveOrder() async {
@@ -4310,7 +4442,10 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
     if (id == null) return;
     final fresh = await widget.service.order(id);
     if (!mounted || fresh.isEmpty || _asInt(_currentOrder['id']) != id) return;
-    setState(() => _currentOrder = {..._currentOrder, ...fresh});
+    final merged = {..._currentOrder, ...fresh};
+    setState(() => _currentOrder = merged);
+    widget.onOrderUpdated?.call(merged);
+    _ensureBoxNumbersLoaded();
   }
 
   Future<void> _refresh() async {
@@ -4320,6 +4455,8 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
       final updated = await widget.onRefreshOrder();
       if (mounted && updated != null) {
         setState(() => _currentOrder = updated);
+        widget.onOrderUpdated?.call(updated);
+        _ensureBoxNumbersLoaded();
       }
     } catch (_) {
     } finally {
@@ -4333,6 +4470,26 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
   @override
   Widget build(BuildContext context) {
     final faultReport = widget.incidentReportForOrder(_currentOrder);
+    final sendLockerId = _asInt(_currentOrder['lockerId']);
+    final sendBoxId = _asInt(_currentOrder['sendBoxId']);
+    final receiveLockerId = _asInt(
+      _currentOrder['destinationLockerId'] ?? _currentOrder['lockerId'],
+    );
+    final receiveBoxId = _asInt(_currentOrder['receiveBoxId']);
+    final resolvedSendBoxNumber =
+        _resolveBoxNumber(sendLockerId, sendBoxId) ??
+        _asInt(_currentOrder['sendBoxNumber'] ?? _currentOrder['boxNumber']) ??
+        (sendBoxId == _asInt(widget.order['sendBoxId'])
+            ? widget.sendBoxNumber
+            : null);
+    final resolvedReceiveBoxNumber =
+        _resolveBoxNumber(receiveLockerId, receiveBoxId) ??
+        _asInt(
+          _currentOrder['receiveBoxNumber'] ?? _currentOrder['boxNumber'],
+        ) ??
+        (receiveBoxId == _asInt(widget.order['receiveBoxId'])
+            ? widget.receiveBoxNumber
+            : null);
     final orderCode = _currentOrder['orderCode']?.toString();
     final displayTitle = (orderCode != null && orderCode.isNotEmpty)
         ? '#$orderCode'
@@ -4383,8 +4540,8 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
               lockerName: widget.lockerNameOf(_currentOrder),
               locker: widget.lockerOf(_currentOrder),
               sourceLockerName: widget.sourceLockerName,
-              sendBoxNumber: widget.sendBoxNumber,
-              receiveBoxNumber: widget.receiveBoxNumber,
+              sendBoxNumber: resolvedSendBoxNumber,
+              receiveBoxNumber: resolvedReceiveBoxNumber,
               onReorder: widget.onReorder,
               onConfirmDrop: widget.onConfirmDrop,
               onComplete: widget.onComplete,
@@ -4546,22 +4703,41 @@ class _DetailSheet extends StatelessWidget {
         canUsePickupActions &&
         (rawStatus == 'RETURNED' ||
             (rawStatus == 'STORING' && !isRental && !isHandedOverSend));
-    final boxLabel = _orderBoxLabel(
+    // Trích xuất toàn bộ hồ sơ điều chuyển ô kỹ thuật (nếu có) trước khi dựng nhãn ô cho các nút thao tác.
+    final relocation = _IncidentRelocationInfo.extract(
+      order: order,
+      report: faultReport,
+      logs: faultLogs,
       sendBoxNumber: sendBoxNumber,
       receiveBoxNumber: receiveBoxNumber,
+    );
+    final relocatedBoxInt = relocation.isRelocated
+        ? int.tryParse((relocation.newBoxNumber ?? '').trim())
+        : null;
+    final oldBoxInt = relocation.isRelocated
+        ? int.tryParse((relocation.oldBoxNumber ?? '').trim())
+        : null;
+    final effectiveSendBoxNumber =
+        relocatedBoxInt != null &&
+                (sendBoxNumber == null ||
+                    (oldBoxInt != null && sendBoxNumber == oldBoxInt))
+            ? relocatedBoxInt
+            : sendBoxNumber;
+    final effectiveReceiveBoxNumber =
+        relocatedBoxInt != null &&
+                (receiveBoxNumber == null ||
+                    (oldBoxInt != null && receiveBoxNumber == oldBoxInt))
+            ? relocatedBoxInt
+            : receiveBoxNumber;
+    final boxLabel = _orderBoxLabel(
+      sendBoxNumber: effectiveSendBoxNumber,
+      receiveBoxNumber: effectiveReceiveBoxNumber,
       isPickupPhase: isPickupPhase,
     );
     final rawAddress = locker?['address']?.toString().trim();
     final lockerAddress = (rawAddress == null || rawAddress.isEmpty)
         ? null
         : rawAddress;
-
-    // Trích xuất toàn bộ hồ sơ điều chuyển ô kỹ thuật (nếu có)
-    final relocation = _IncidentRelocationInfo.extract(
-      order: order,
-      report: faultReport,
-      logs: faultLogs,
-    );
 
     // Đơn gửi hàng thanh toán xong chuyển thẳng tới người nhận (không còn nút Chia sẻ mã hay OTP);
     // chỉ đơn giao drone mới còn nút chia sẻ mã.
@@ -4570,7 +4746,7 @@ class _DetailSheet extends StatelessWidget {
             order,
             lockerName: lockerName,
             lockerAddress: lockerAddress,
-            boxNumber: receiveBoxNumber ?? sendBoxNumber,
+            boxNumber: effectiveReceiveBoxNumber ?? effectiveSendBoxNumber,
           )
         : null;
 
@@ -4876,11 +5052,18 @@ class _DetailSheet extends StatelessWidget {
         ),
       ],
       if (onResetPin != null &&
-          !isDroneDelivery &&
+          !boxIncident &&
           '${order['pinCode'] ?? ''}'.isNotEmpty &&
-          (rawStatus == 'INITIALIZED' ||
-              rawStatus == 'STORING' ||
-              rawStatus == 'RETURNED'))
+          (isDroneDelivery
+              ? (isSelfRecipient &&
+                  !isDelegated &&
+                  rawStatus == 'STORING' &&
+                  '${order['deliveryStage'] ?? ''}'.toUpperCase() ==
+                      'READY_FOR_PICKUP')
+              : (!(type == 'SEND' && rawStatus == 'STORING') &&
+                  (rawStatus == 'INITIALIZED' ||
+                      rawStatus == 'STORING' ||
+                      rawStatus == 'RETURNED'))))
         TourAnchor(
           'order-act-pin',
           child: OpsSheetAction(
@@ -5006,6 +5189,7 @@ class _DetailSheet extends StatelessWidget {
           _FaultOrderBanner(
             report: faultReport!,
             boxLabel: boxLabel,
+            newBoxNumber: relocation.newBoxNumber,
             itemsInside: isPickupPhase,
             accessBlocked: boxIncident,
             movedToCurrentBox: _reportOnOtherBox(faultReport!, order),
@@ -5168,7 +5352,12 @@ class _DetailSheet extends StatelessWidget {
                 OpsInfoRow(
                   icon: LucideIcons.grid3x3,
                   label: context.l10n.ordNewBox,
-                  value: context.l10n.ordNewBoxValue(relocation.newBoxNumber ?? sendBoxNumber ?? '—'),
+                  value: context.l10n.ordNewBoxValue(
+                    relocation.newBoxNumber ??
+                        effectiveSendBoxNumber ??
+                        effectiveReceiveBoxNumber ??
+                        '—',
+                  ),
                   valueColor: const Color(0xFF15803D),
                 ),
                 OpsInfoRow(
@@ -5478,7 +5667,10 @@ class _DetailSheet extends StatelessWidget {
                       const Icon(LucideIcons.keyRound, size: 14, color: Color(0xFF15803D)),
                       const SizedBox(width: 6),
                       Text(
-                        context.l10n.ordNewBoxPinUpper(relocation.newBoxNumber ?? '4'),
+                        context.l10n.ordNewBoxPinUpper(
+                          relocation.newBoxNumber ??
+                              '${effectiveSendBoxNumber ?? effectiveReceiveBoxNumber ?? '—'}',
+                        ),
                         style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,

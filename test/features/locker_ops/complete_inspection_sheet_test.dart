@@ -196,7 +196,7 @@ void main() {
       tester,
       find.byKey(const ValueKey('inspection-fault-box')),
     );
-    await tester.tap(find.text('Ô #2 · Có đồ').last);
+    await tester.tap(find.text('Ô #2 · Đang dùng').last);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.widgetWithText(TextField, 'Mô tả sự cố (tuỳ chọn)'),

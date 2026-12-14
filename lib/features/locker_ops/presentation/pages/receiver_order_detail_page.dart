@@ -217,6 +217,50 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
     if (mounted) await _load();
   }
 
+  Future<void> _resetPin() async {
+    final orderId = _detail.order.id;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(context.l10n.ordChangePinQuestion),
+        content: Text(
+          context.l10n.ordChangePinNow,
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(context.l10n.ordChangeCode),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    try {
+      final res = await _service.resetPin(orderId);
+      final pin = res['pinCode']?.toString();
+      if (!mounted) return;
+      SmartDialog.showToast(
+        pin == null || pin.isEmpty
+            ? L10n.current.ordPinChangedSeeDetail
+            : L10n.current.ordPinChangedNew(pin),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      SmartDialog.showToast(
+        LockerOpsService.isEndpointUnavailable(e)
+            ? L10n.current.ordPinChangeNotSupported
+            : LockerOpsService.errorMessage(e),
+      );
+    }
+  }
+
   void _trackDrone() {
     final router = GoRouter.maybeOf(context);
     if (router == null) return;
@@ -298,7 +342,7 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
           children: [
             TourAnchor('recv-detail-code', child: _pickupCodeBlock(delegate)),
             const SizedBox(height: 12),
-            if (o.canUnlockWithCode)
+            if (o.canUnlockWithCode) ...[
               TourAnchor(
                 'recv-detail-unlock',
                 child: OpsSheetAction(
@@ -308,6 +352,12 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
                 onTap: _unlock,
                 ),
               ),
+              OpsSheetAction(
+                label: context.l10n.ordChangePin,
+                icon: LucideIcons.keyRound,
+                onTap: _resetPin,
+              ),
+            ],
             if (hasLocation && !finished)
               TourAnchor(
                 'recv-detail-directions',

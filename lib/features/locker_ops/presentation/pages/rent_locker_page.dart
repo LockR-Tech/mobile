@@ -724,9 +724,14 @@ class _RentLockerPageState extends State<RentLockerPage>
       );
     }
     final config = businessConfig;
-    return ListView(
+    // Không dùng ListView: ô mã giảm giá, điểm thưởng giữ lựa chọn trong state của mình,
+    // cuộn khuất mà bị tháo ra là mất và tự load lại.
+    return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.all(16),
-      children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         OpsBanner(
           text: context.l10n.rentIntro,
           icon: LucideIcons.lockKeyhole,
@@ -851,6 +856,7 @@ class _RentLockerPageState extends State<RentLockerPage>
           ),
         ),
       ].animate(interval: 40.ms).fadeIn(duration: 250.ms).slideY(begin: 0.06),
+      ),
     );
   }
 
