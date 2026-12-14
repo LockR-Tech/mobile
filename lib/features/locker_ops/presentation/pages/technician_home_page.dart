@@ -158,7 +158,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   // Bộ điều khiển rớt mạng thì máy chủ không có tin nào để đẩy (online tính
   // theo nhịp tim) ⇒ tab Kiểm tra tủ hỏi lại định kỳ khi đang mở.
   Timer? _inspectPollTimer;
+  Duration? _activeInspectPollInterval;
   static const _inspectPollInterval = Duration(seconds: 30);
+  static const _inspectDisconnectedPollInterval = Duration(seconds: 10);
 
   List<Map<String, dynamic>> get _lockerOptions => _lockers
       .where((locker) => _asInt(locker['id']) != null)
@@ -202,6 +204,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         // Socket nối lại / app mở lại từ nền ⇒ tin lúc đó đã mất: tải ngầm mọi
         // tab (Sự cố, Của tôi, Lịch, Thiết bị, Thu hồi), sơ đồ tủ đang xem và
         // phiếu đang mở.
+        _syncInspectPolling();
         _scheduleSilentLoad();
         final selected = _selectedLockerId;
         if (selected != null) _scheduleBoxRefresh(selected);
@@ -523,14 +526,27 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
 
   /// Chỉ hỏi lại định kỳ khi tab Kiểm tra tủ hoặc Thiết bị IoT đang mở: trạng
   /// thái trực tuyến (OFFLINE) server tính lúc đọc, không có tin đẩy khi tủ rớt mạng.
+  /// Khi socket đang mất kết nối thì rút ngắn nhịp xuống 10s để đồng bộ nhanh.
   void _syncInspectPolling() {
     final onInspect = _tabs.index == 0 || _tabs.index == _devicesTabIndex;
-    if (onInspect && _inspectPollTimer == null) {
-      _inspectPollTimer = Timer.periodic(_inspectPollInterval, (_) => _pollInspect());
-    } else if (!onInspect && _inspectPollTimer != null) {
-      _inspectPollTimer!.cancel();
+    if (!onInspect) {
+      _inspectPollTimer?.cancel();
       _inspectPollTimer = null;
+      _activeInspectPollInterval = null;
+      return;
     }
+    final desired = RealtimeNotificationService.instance.connected
+        ? _inspectPollInterval
+        : _inspectDisconnectedPollInterval;
+    if (_inspectPollTimer != null && _activeInspectPollInterval == desired) {
+      return;
+    }
+    _inspectPollTimer?.cancel();
+    _activeInspectPollInterval = desired;
+    _inspectPollTimer = Timer.periodic(desired, (_) {
+      _syncInspectPolling();
+      _pollInspect();
+    });
   }
 
   /// Tab Thiết bị IoT (chỉ số trong [_tabs]).
@@ -569,27 +585,40 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     if (selected != null) await _refreshBoxes({selected});
   }
 
-  /// Ô của các tủ [lockerIds] vừa đổi: tải ngầm sơ đồ và cảm biến cửa của tủ
-  /// đang xem (không xoá lưới trong lúc tải) cùng danh sách ô lỗi và ô bất thường.
+  /// Ô của các tủ [lockerIds] vừa đổi: tải ngầm sơ đồ, tóm tắt tủ và cảm biến
+  /// cửa của tủ đang xem (không xoá lưới trong lúc tải) cùng danh sách ô lỗi và ô bất thường.
   Future<void> _refreshBoxes(Set<int> lockerIds) async {
     final selected = _selectedLockerId;
     final refreshSelected = selected != null && lockerIds.contains(selected);
+    final refreshLockers = lockerIds.isNotEmpty;
     try {
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         _service.faults(),
         _service.boxAnomalies(),
+        if (refreshLockers) _service.lockers(),
+        if (refreshLockers) _service.myLockers(),
         if (refreshSelected) _service.layout(selected),
       ]);
       if (!mounted) return;
-      final faults = results[0] as List<Map<String, dynamic>>;
-      final anomalies = results[1] as List<Map<String, dynamic>>;
+      var idx = 0;
+      final faults = results[idx++] as List<Map<String, dynamic>>;
+      final anomalies = results[idx++] as List<Map<String, dynamic>>;
+      final lockers = refreshLockers
+          ? results[idx++] as List<Map<String, dynamic>>
+          : null;
+      final myLockers = refreshLockers
+          ? results[idx++] as List<Map<String, dynamic>>
+          : null;
+      final layoutResult = refreshSelected
+          ? results[idx++] as Map<String, dynamic>
+          : null;
       setState(() {
         _faults = faults.where((f) => !_isDroneFault(f)).toList();
         _anomalies = anomalies.where((a) => !_isDroneAnomaly(a)).toList();
-        if (results.length > 2 && _selectedLockerId == selected) {
-          _layout = LockerLayoutHelper.enrichLayout(
-            results[2] as Map<String, dynamic>,
-          );
+        if (lockers != null) _lockers = lockers;
+        if (myLockers != null) _myLockers = myLockers;
+        if (layoutResult != null && _selectedLockerId == selected) {
+          _layout = LockerLayoutHelper.enrichLayout(layoutResult);
         }
       });
     } catch (_) {

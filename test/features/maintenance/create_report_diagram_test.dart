@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:smart_laundry_locker/features/notifications/infrastructure/services/realtime_notification_service.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/pages/create_report_page.dart';
 
 import '../../helpers/test_helpers.dart';
@@ -10,6 +12,7 @@ class _FakeReportLockerService extends LockerOpsService {
   _FakeReportLockerService(this.cells) : super(dio: createMockDio().dio);
 
   final List<Map<String, dynamic>> cells;
+  int layoutCalls = 0;
 
   @override
   Future<List<Map<String, dynamic>>> lockers({bool all = false}) async => [
@@ -17,11 +20,14 @@ class _FakeReportLockerService extends LockerOpsService {
   ];
 
   @override
-  Future<Map<String, dynamic>> layout(int lockerId) async => {
-    'id': lockerId,
-    'status': 'ACTIVE',
-    'cells': cells,
-  };
+  Future<Map<String, dynamic>> layout(int lockerId) async {
+    layoutCalls += 1;
+    return {
+      'id': lockerId,
+      'status': 'ACTIVE',
+      'cells': cells,
+    };
+  }
 }
 
 Widget _wrapPage(LockerOpsService service) => MaterialApp(
@@ -222,5 +228,25 @@ void main() {
 
     expect(box1Rect.left, lessThan(box2Rect.left));
     expect(box3Rect.top, greaterThan(box1Rect.bottom));
+  });
+
+  testWidgets('màn báo sự cố tải lại sơ đồ khi có sự kiện lockerAvailability hoặc RealtimeResync', (
+    tester,
+  ) async {
+    final service = _FakeReportLockerService([
+      {'id': 401, 'boxNumber': 1, 'cellType': 'STANDARD', 'status': 'AVAILABLE'},
+    ]);
+
+    await tester.pumpWidget(_wrapPage(service));
+    await tester.pumpAndSettle();
+    expect(service.layoutCalls, 1);
+
+    RealtimeNotificationService.instance.debugEmitLockerAvailability(1);
+    await tester.pumpAndSettle();
+    expect(service.layoutCalls, 2);
+
+    AppEventBus.instance.emit(RealtimeResyncEvent());
+    await tester.pumpAndSettle();
+    expect(service.layoutCalls, 3);
   });
 }

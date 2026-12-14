@@ -149,6 +149,13 @@ class RealtimeNotificationService {
   StompUnsubscribe? _unsubscribeMaintenance;
   String? _connectedToken;
 
+  /// True while the underlying STOMP client has an active connection.
+  bool get connected => _client?.connected == true;
+
+  @visibleForTesting
+  void debugEmitLockerAvailability(int lockerId) =>
+      _availabilityController.add(lockerId);
+
   /// Đã có ít nhất một lần kết nối kể từ lúc đăng nhập ⇒ lần kết nối sau là
   /// nối lại, tin trong lúc rớt đã mất ⇒ xin các màn tải lại.
   bool _hadConnection = false;

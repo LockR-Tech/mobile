@@ -102,25 +102,47 @@ class _StoreLockerGridPageState extends State<StoreLockerGridPage> {
   bool _loading = true;
   String? _error;
   StreamSubscription<AppEvent>? _eventSub;
+  StreamSubscription<int>? _availabilitySub;
+  Timer? _fallbackTimer;
 
   @override
   void initState() {
     super.initState();
     _load();
-    // Admin sửa/tắt tủ hoặc sửa cửa hàng ⇒ tải lại danh sách tủ (ngầm).
+    // Admin sửa/tắt tủ, cửa hàng, đơn, hoặc vừa nối lại socket ⇒ tải lại danh sách tủ (ngầm).
     _eventSub = AppEventBus.instance.events.listen((event) {
-      if (mounted &&
-          !_loading &&
-          event is CatalogChangedEvent &&
-          (event.isLocker || event.isStore)) {
+      if (!mounted || _loading) return;
+      if ((event is CatalogChangedEvent && (event.isLocker || event.isStore)) ||
+          event is LockerLayoutUpdatedEvent ||
+          event is OrderChangedEvent ||
+          event is RealtimeResyncEvent) {
         _load(silent: true);
       }
+    });
+    _availabilitySub = RealtimeNotificationService.instance.lockerAvailability
+        .listen((lockerId) {
+      if (!mounted || _loading) return;
+      final matches =
+          widget.lockerId == lockerId ||
+          _lockers.any((l) => (l['id'] as num?)?.toInt() == lockerId);
+      if (matches) {
+        _load(silent: true);
+      }
+    });
+    // Khi socket chưa kết nối được ⇒ hỏi ngầm mỗi 15s để giữ số ô trống luôn đúng.
+    _fallbackTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!mounted || _loading || RealtimeNotificationService.instance.connected) {
+        return;
+      }
+      _load(silent: true);
     });
   }
 
   @override
   void dispose() {
     _eventSub?.cancel();
+    _availabilitySub?.cancel();
+    _fallbackTimer?.cancel();
     super.dispose();
   }
 
@@ -781,26 +803,29 @@ class _LockerCardState extends State<_LockerCard> {
     return fromList is bool ? fromList : null;
   }
 
+  Timer? _fallbackTimer;
+
   @override
   void initState() {
     super.initState();
     if (widget.initiallyExpanded) {
       _expanded = true;
       _loadLayout();
+      _syncFallbackTimer();
     }
     _busSub = AppEventBus.instance.events.listen((event) {
       if (!mounted) return;
       if (event is LockerLayoutUpdatedEvent) {
         if (event.lockerId == null || event.lockerId == _lockerId.toString()) {
           if (_expanded) {
-            _loadLayout(force: true);
+            _loadLayout(force: true, silent: true);
           } else {
             setState(() => _layout = null);
           }
         }
-      } else if (event is OrderChangedEvent) {
+      } else if (event is OrderChangedEvent || event is RealtimeResyncEvent) {
         if (_expanded) {
-          _loadLayout(force: true);
+          _loadLayout(force: true, silent: true);
         } else {
           setState(() => _layout = null);
         }
@@ -818,10 +843,25 @@ class _LockerCardState extends State<_LockerCard> {
     });
   }
 
+  void _syncFallbackTimer() {
+    _fallbackTimer?.cancel();
+    _fallbackTimer = null;
+    if (!_expanded) return;
+    _fallbackTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (!mounted ||
+          !_expanded ||
+          RealtimeNotificationService.instance.connected) {
+        return;
+      }
+      _loadLayout(force: true, silent: true);
+    });
+  }
+
   @override
   void dispose() {
     _busSub?.cancel();
     _availabilitySub?.cancel();
+    _fallbackTimer?.cancel();
     super.dispose();
   }
 
@@ -858,6 +898,7 @@ class _LockerCardState extends State<_LockerCard> {
 
   void _toggle() {
     setState(() => _expanded = !_expanded);
+    _syncFallbackTimer();
     // Mở lại thẻ thì tải lại để thấy ô vừa có người đặt.
     if (_expanded) _loadLayout(force: true);
   }

@@ -6,6 +6,7 @@ import 'package:smart_laundry_locker/core/media/media.dart';
 import 'package:smart_laundry_locker/core/network/api_client.dart';
 import 'package:smart_laundry_locker/core/theme/shadcn_theme.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
+import 'package:smart_laundry_locker/features/notifications/infrastructure/services/realtime_notification_service.dart';
 import 'package:smart_laundry_locker/features/locker/domain/utils/locker_layout_helper.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/locker_picker.dart';
@@ -139,33 +140,50 @@ class _CreateReportPageState extends State<CreateReportPage> {
       _loadLockerAddressOptions();
     }
 
-    // Lắng nghe sự kiện đồng bộ thời gian thực từ EventBus
+    // Lắng nghe sự kiện đồng bộ thời gian thực từ EventBus + STOMP lockerAvailability
     _busSub = AppEventBus.instance.events.listen((event) {
       if (!mounted) return;
+      final currentId = _currentLockerId;
+      if (currentId == null || currentId.isEmpty) return;
       if (event is LockerLayoutUpdatedEvent) {
-        final currentId = _currentLockerId;
         if (event.lockerId == null || event.lockerId == currentId) {
-          if (currentId != null && currentId.isNotEmpty) {
-            _loadBoxesForLocker(currentId);
-          }
+          _loadBoxesForLocker(currentId, silent: true);
         }
+      } else if (event is OrderChangedEvent || event is RealtimeResyncEvent) {
+        _loadBoxesForLocker(currentId, silent: true);
+      }
+    });
+    _availabilitySub = RealtimeNotificationService.instance.lockerAvailability
+        .listen((lockerId) {
+      if (!mounted) return;
+      final currentId = _currentLockerId;
+      if (currentId != null && currentId == lockerId.toString()) {
+        _loadBoxesForLocker(currentId, silent: true);
       }
     });
   }
 
+  StreamSubscription<int>? _availabilitySub;
+
   @override
   void dispose() {
     _busSub?.cancel();
+    _availabilitySub?.cancel();
     _titleController.dispose();
     _descriptionController.dispose();
     _provider?.dispose();
     super.dispose();
   }
 
-  Future<void> _loadBoxesForLocker(String lockerId) async {
+  Future<void> _loadBoxesForLocker(
+    String lockerId, {
+    bool silent = false,
+  }) async {
     final parsedId = int.tryParse(lockerId);
     if (parsedId == null) return;
-    setState(() => _isLoadingBoxes = true);
+    if (!silent) {
+      setState(() => _isLoadingBoxes = true);
+    }
     try {
       final data = await _service.layout(parsedId);
       if (!mounted || _selectedLockerId != parsedId) return;
@@ -182,7 +200,7 @@ class _CreateReportPageState extends State<CreateReportPage> {
     } catch (_) {
       // Không tải được sơ đồ ô: vẫn báo được sự cố cấp tủ (ô là tuỳ chọn).
     } finally {
-      if (mounted) setState(() => _isLoadingBoxes = false);
+      if (!silent && mounted) setState(() => _isLoadingBoxes = false);
     }
   }
 
