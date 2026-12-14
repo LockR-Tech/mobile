@@ -22,14 +22,15 @@ const opsSurface = AISLShadcnTheme.navySurface; // #F6F8FB
 const opsBorder = Color(0xFFE2E8F0);
 const opsMutedText = Color(0xFF64748B);
 
-Color statusColor(String? status) => switch (status) {
+Color statusColor(String? status) => switch (status?.trim().toUpperCase()) {
   'AVAILABLE' => const Color(0xFF16A34A),
-  'RESERVED' => const Color(0xFF2563EB),
-  'OCCUPIED' => const Color(0xFFEA580C),
+  'RESERVED' || 'BOOKED' => const Color(0xFF7C3AED),
+  'OCCUPIED' || 'IN_USE' || 'RENTED' => const Color(0xFFD97706),
   'FAULT' => const Color(0xFFDC2626),
   'PENDING_CHECK' => const Color(0xFFEA580C),
   'OUT_OF_SERVICE' => const Color(0xFF6B7280),
   'CLEANING' => const Color(0xFF0891B2),
+  'OFFLINE' || 'MAINTENANCE' => const Color(0xFF6B7280),
   'INITIALIZED' => const Color(0xFF2563EB),
   'AWAITING_DISPATCH' => const Color(0xFF2563EB),
   'ACCEPTED' => const Color(0xFF7C3AED),
@@ -57,12 +58,12 @@ Color statusColor(String? status) => switch (status) {
   _ => const Color(0xFF475569),
 };
 
-String statusLabel(String? status) => switch (status) {
+String statusLabel(String? status) => switch (status?.trim().toUpperCase()) {
   'ACTIVE' => L10n.current.commonStatusActive,
-  'MAINTENANCE' => L10n.current.lockerStatusMaintenance,
+  'MAINTENANCE' || 'OFFLINE' => L10n.current.lockerStatusMaintenance,
   'AVAILABLE' => L10n.current.cellAvailable,
-  'RESERVED' => L10n.current.cellReservedHeld,
-  'OCCUPIED' => L10n.current.cellOccupied,
+  'RESERVED' || 'BOOKED' => L10n.current.commonReservedShort,
+  'OCCUPIED' || 'IN_USE' || 'RENTED' => L10n.current.commonInUseShort,
   'FAULT' => L10n.current.commonBroken,
   'PENDING_CHECK' => L10n.current.cellAwaitingTechCheck,
   'OUT_OF_SERVICE' => L10n.current.cellOutOfService,

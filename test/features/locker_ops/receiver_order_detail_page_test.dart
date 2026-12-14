@@ -75,6 +75,14 @@ class _FakeService extends LockerOpsService {
     if (next is Map<String, dynamic>) return next;
     throw next;
   }
+
+  int resetPinCalls = 0;
+
+  @override
+  Future<Map<String, dynamic>> resetPin(int orderId) async {
+    resetPinCalls++;
+    return {'id': orderId, 'pinCode': '999000'};
+  }
 }
 
 DioException _http(int status, {String? code}) {
@@ -363,4 +371,78 @@ void main() {
       expect(find.text('50 giờ'), findsOneWidget);
     },
   );
+
+  testWidgets('người nhận đơn SEND thấy nút Đổi mã PIN và cập nhật được PIN mới', (
+    tester,
+  ) async {
+    final service = _FakeService([
+      _fullDetail(),
+      _fullDetail(overrides: {'pickupPin': '999000', 'qrToken': 'LLQR.new'}),
+    ]);
+    await _pump(tester, service);
+
+    await tester.ensureVisible(find.text('Đổi mã PIN'));
+    expect(find.text('Đổi mã PIN'), findsOneWidget);
+
+    await tester.tap(find.text('Đổi mã PIN'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Đổi mã'));
+    await tester.pumpAndSettle();
+
+    expect(service.resetPinCalls, 1);
+    expect(
+      tester.widget<AccessCredentials>(find.byType(AccessCredentials)).pin,
+      '999000',
+    );
+    await drainToasts(tester);
+  });
+
+  testWidgets('người nhận đơn DRONE_DELIVERY khi hàng đã vào ô thấy nút Đổi mã PIN và cập nhật được PIN mới', (
+    tester,
+  ) async {
+    final droneReady = _fullDetail(
+      overrides: {
+        'id': 91,
+        'orderCode': 'ORD-91',
+        'type': 'DRONE_DELIVERY',
+        'status': 'STORING',
+        'deliveryStage': 'READY_FOR_PICKUP',
+        'readyForPickup': true,
+        'pickupPin': '246810',
+        'qrToken': 'LLQR.drone',
+      },
+    );
+    final service = _FakeService([
+      droneReady,
+      {...droneReady, 'pickupPin': '999000', 'qrToken': 'LLQR.drone.new'},
+    ]);
+    await _pump(
+      tester,
+      service,
+      listItem: {
+        ..._listItem,
+        'id': 91,
+        'orderCode': 'ORD-91',
+        'type': 'DRONE_DELIVERY',
+        'deliveryStage': 'READY_FOR_PICKUP',
+      },
+    );
+
+    await tester.ensureVisible(find.text('Đổi mã PIN'));
+    expect(find.text('Đổi mã PIN'), findsOneWidget);
+
+    await tester.tap(find.text('Đổi mã PIN'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Đổi mã'));
+    await tester.pumpAndSettle();
+
+    expect(service.resetPinCalls, 1);
+    expect(
+      tester.widget<AccessCredentials>(find.byType(AccessCredentials)).pin,
+      '999000',
+    );
+    await drainToasts(tester);
+  });
 }

@@ -46,7 +46,16 @@ void main() {
       relocatedBoxNumber('[ĐIỀU CHUYỂN Ô] Đã chuyển đơn hàng X sang ô #5.'),
       '5',
     );
+    expect(
+      relocatedBoxNumber('[ĐIỀU CHUYỂN Ô] Đã chuyển đơn hàng X sang ô số 5.'),
+      '5',
+    );
+    expect(
+      relocatedBoxNumber('KTV đã chuyển qua ô #4'),
+      '4',
+    );
     expect(relocatedBoxNumber('[BOX RELOCATED] Moved order X to box #5.'), '5');
+    expect(relocatedBoxNumber('Moved to compartment 7'), '7');
     expect(
       lockedOrFirstBoxNumber('Đã chuyển đồ sang ô #5 và khóa bảo trì ô #3'),
       '3',

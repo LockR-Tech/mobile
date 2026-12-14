@@ -242,7 +242,7 @@ void main() {
     },
   );
 
-  testWidgets('đổi mã PIN hỏi xác nhận rồi gọi POST /reset-pin', (
+  testWidgets('đơn gửi STORING ẩn Đổi mã PIN với người gửi; người nhận ở Hàng chờ nhận đổi được PIN', (
     tester,
   ) async {
     final service = _FakeService();
@@ -250,6 +250,16 @@ void main() {
 
     await tester.tap(find.text('Tủ kiểm thử'));
     await tester.pumpAndSettle();
+    expect(find.text('Đổi mã PIN'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Hàng chờ nhận'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('#ORD-90'));
+    await tester.pumpAndSettle();
+
     await tester.ensureVisible(find.text('Đổi mã PIN'));
     await tester.tap(find.text('Đổi mã PIN'));
     await tester.pumpAndSettle();
@@ -258,12 +268,7 @@ void main() {
     await tester.tap(find.text('Đổi mã'));
     await tester.pumpAndSettle();
     expect(service.resetPinCalls, 1);
-    // F2-G14: đơn gửi hàng đang trong tủ — mã mới chỉ gửi cho người nhận, không hiện cho người gửi.
-    expect(
-      find.text('Đã đổi mã — mã mới đã gửi tới email người nhận.'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('111222'), findsNothing);
+    expect(find.textContaining('111222'), findsWidgets);
     await drainToasts(tester);
   });
 

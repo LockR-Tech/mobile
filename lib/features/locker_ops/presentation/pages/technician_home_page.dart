@@ -587,7 +587,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
         _faults = faults.where((f) => !_isDroneFault(f)).toList();
         _anomalies = anomalies.where((a) => !_isDroneAnomaly(a)).toList();
         if (results.length > 2 && _selectedLockerId == selected) {
-          _layout = results[2] as Map<String, dynamic>;
+          _layout = LockerLayoutHelper.enrichLayout(
+            results[2] as Map<String, dynamic>,
+          );
         }
       });
     } catch (_) {
@@ -614,7 +616,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
     try {
       final layout = await _service.layout(lockerId);
       if (!mounted || _selectedLockerId != lockerId) return;
-      setState(() => _layout = layout);
+      setState(() => _layout = LockerLayoutHelper.enrichLayout(layout));
       // Box-health phần cứng (GAP 2) — không có dữ liệu cảm biến thì card tự báo.
       try {
         final health = await _service.boxHealth(lockerId);
@@ -3369,8 +3371,13 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   }
 
   Widget _cellTile(Map<String, dynamic> cell, {bool isTall = false}) {
-    final color = statusColor(cell['status'] as String?);
-    final type = cell['cellType'] as String? ?? 'STANDARD';
+    final normalizedStatus = LockerLayoutHelper.status(cell);
+    final isDrone = LockerLayoutHelper.isDrone(cell);
+    final isDoorOpen = LockerLayoutHelper.isDoorOpen(cell);
+    final color = (isDrone && normalizedStatus == 'AVAILABLE')
+        ? const Color(0xFF4F46E5)
+        : statusColor(normalizedStatus);
+    final type = LockerLayoutHelper.cellType(cell);
     return Padding(
       padding: const EdgeInsets.all(3),
       child: Material(
@@ -3432,12 +3439,19 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       ),
                     ),
                     const SizedBox(width: 3.5),
-                    Text(
-                      statusLabel(cell['status'] as String?),
-                      style: TextStyle(
-                        fontSize: isTall ? 11 : 10,
-                        fontWeight: FontWeight.w700,
-                        color: color,
+                    Flexible(
+                      child: Text(
+                        LockerLayoutHelper.statusLabel({
+                          ...cell,
+                          'status': normalizedStatus,
+                        }),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: isTall ? 11 : 10,
+                          fontWeight: FontWeight.w700,
+                          color: color,
+                        ),
                       ),
                     ),
                   ],
@@ -3452,6 +3466,31 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                     fontWeight: FontWeight.w500,
                   ),
                 ),
+                if (isDoorOpen) ...[
+                  const SizedBox(height: 3),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEF3C7),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: const Color(0xFFF59E0B),
+                        width: 0.7,
+                      ),
+                    ),
+                    child: Text(
+                      context.l10n.techHomeDoorOpenShort,
+                      style: const TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                  ),
+                ],
                 if (isTall && type.toUpperCase() == 'XL') ...[
                   const SizedBox(height: 8),
                   Container(
@@ -3485,7 +3524,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
   Future<void> _cellActions(Map<String, dynamic> cell) async {
     final boxId = _asInt(cell['id']);
     if (boxId == null) return;
-    final status = cell['status'] as String? ?? 'AVAILABLE';
+    final status = LockerLayoutHelper.status(cell);
     final color = statusColor(status);
     final reason = cell['faultReason'] as String?;
     final openReportId = status == 'FAULT' || status == 'PENDING_CHECK'

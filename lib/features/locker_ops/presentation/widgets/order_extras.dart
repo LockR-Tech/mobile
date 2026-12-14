@@ -58,7 +58,10 @@ class PromoCodeField extends StatefulWidget {
   State<PromoCodeField> createState() => _PromoCodeFieldState();
 }
 
-class _PromoCodeFieldState extends State<PromoCodeField> {
+class _PromoCodeFieldState extends State<PromoCodeField>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   LockerOpsService? _ownService;
   bool _loading = false;
   String? _appliedCode;
@@ -191,6 +194,7 @@ class _PromoCodeFieldState extends State<PromoCodeField> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (_appliedCode != null) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

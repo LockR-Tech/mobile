@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/features/locker/domain/utils/locker_layout_helper.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart'
+    as ops;
 import 'package:smart_laundry_locker/features/stores/domain/entities/store.dart';
 
 void main() {
@@ -75,10 +77,42 @@ void main() {
     });
   });
 
-  test('nhãn trạng thái ô không lộ mã thô (màn thử mở ô qua Bluetooth)', () {
+  test('nhãn trạng thái ô đồng bộ giữa khách (LockerLayoutHelper) và KTV (ops_widgets)', () {
     expect(LockerLayoutHelper.statusLabel({'status': 'OUT_OF_SERVICE'}), 'Ngưng dùng');
     expect(LockerLayoutHelper.statusLabel({'status': 'FAULT'}), 'Hỏng');
     expect(LockerLayoutHelper.statusLabel({'cellType': 'DRONE', 'status': 'AVAILABLE'}), 'Nhận Drone');
+
+    for (final st in const [
+      'AVAILABLE',
+      'RESERVED',
+      'OCCUPIED',
+      'FAULT',
+      'PENDING_CHECK',
+      'OUT_OF_SERVICE',
+      'CLEANING',
+    ]) {
+      expect(
+        LockerLayoutHelper.statusLabel({'status': st}),
+        ops.statusLabel(st),
+        reason: 'Nhãn của $st phải giống nhau giữa khách và KTV',
+      );
+      expect(
+        LockerLayoutHelper.statusColor(st),
+        ops.statusColor(st),
+        reason: 'Màu của $st phải giống nhau giữa khách và KTV',
+      );
+    }
+
+    // Ô tắt cờ hoạt động (active=false) vẫn ra OUT_OF_SERVICE ngay cả khi chưa qua enrichCells.
+    expect(
+      LockerLayoutHelper.statusLabel({'status': 'AVAILABLE', 'active': false}),
+      'Ngưng dùng',
+    );
+    // Ô drone đang ngưng dùng / chờ kiểm tra không bị hiện là Nhận Drone.
+    expect(
+      LockerLayoutHelper.statusLabel({'cellType': 'DRONE', 'status': 'OUT_OF_SERVICE'}),
+      'Ngưng dùng',
+    );
   });
 
   test('Store.hasLocation loại toạ độ NaN / ngoài phạm vi', () {

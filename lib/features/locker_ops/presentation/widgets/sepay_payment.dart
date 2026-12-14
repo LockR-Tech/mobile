@@ -273,7 +273,11 @@ class SepayQrSection extends StatelessWidget {
           return AppPaymentStatusView(
             type: PaymentStatusType.success,
             title: context.l10n.paymentSuccessExclaim,
-            amountText: fmtPrice(transfer?.amount ?? controller.amount),
+            amountText: fmtPrice(
+              controller.remainingAmount ??
+                  transfer?.amount ??
+                  controller.amount,
+            ),
             message:
                 context.l10n.sepayReceivedUpdating,
             iconSize: 100,

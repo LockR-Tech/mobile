@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 
 /// Helper chuẩn hoá và đồng bộ sơ đồ tủ vật lý, phân loại ô và trạng thái cửa/hệ thống
@@ -127,9 +126,17 @@ class LockerLayoutHelper {
         ((cell['hwState'] as String?)?.toUpperCase() == 'OPEN');
   }
 
-  /// Trạng thái hoạt động của ô
+  /// Trạng thái hoạt động của ô đã chuẩn hoá (xử lý ô inactive + đồng nhất alias).
   static String status(Map<String, dynamic> cell) {
-    return ((cell['status'] as String?) ?? 'AVAILABLE').toUpperCase();
+    final raw = ((cell['status'] as String?) ?? 'AVAILABLE').trim().toUpperCase();
+    if (cell['active'] == false && raw == 'AVAILABLE') {
+      return 'OUT_OF_SERVICE';
+    }
+    return switch (raw) {
+      'IN_USE' || 'RENTED' || 'STORING' => 'OCCUPIED',
+      'BOOKED' => 'RESERVED',
+      _ => raw,
+    };
   }
 
   /// Nhãn loại ô cho người dùng
@@ -139,18 +146,21 @@ class LockerLayoutHelper {
     return L10n.current.cellTypeStandard;
   }
 
-  /// Nhãn trạng thái hiển thị
+  /// Nhãn trạng thái hiển thị (đồng bộ giữa màn khách, KTV và Kiosk)
   static String statusLabel(Map<String, dynamic> cell) {
     final st = status(cell);
     return switch (st) {
-      'AVAILABLE' => isDrone(cell) ? L10n.current.lockerDroneReceive : L10n.current.lockerReady,
-      'OCCUPIED' || 'IN_USE' => L10n.current.commonInUseShort,
+      'AVAILABLE' => isDrone(cell)
+          ? L10n.current.lockerDroneReceive
+          : L10n.current.cellAvailable,
+      'OCCUPIED' => L10n.current.commonInUseShort,
       'RESERVED' => L10n.current.commonReservedShort,
       'FAULT' => L10n.current.commonBroken,
       // Khách báo sự cố: tạm ngưng nhận đơn mới, chờ KTV kiểm tra.
-      'PENDING_CHECK' => L10n.current.lockerPendingCheck,
-      'CLEANING' => L10n.current.enumMaintenance,
+      'PENDING_CHECK' => L10n.current.cellAwaitingTechCheck,
+      'CLEANING' => L10n.current.cellCleaning,
       'OUT_OF_SERVICE' => L10n.current.cellOutOfService,
+      'MAINTENANCE' || 'OFFLINE' => L10n.current.enumMaintenance,
       _ => st,
     };
   }
@@ -162,16 +172,17 @@ class LockerLayoutHelper {
     return LucideIcons.box;
   }
 
-  /// Màu trạng thái chính
+  /// Màu trạng thái chính (đồng bộ giữa màn khách, KTV và Kiosk)
   static Color statusColor(String? statusStr) {
-    return switch (statusStr?.toUpperCase()) {
-      'AVAILABLE' => AislBrand.cyan,
-      'OCCUPIED' || 'IN_USE' => const Color(0xFF64748B),
-      'RESERVED' => const Color(0xFFD97706),
+    return switch (statusStr?.trim().toUpperCase()) {
+      'AVAILABLE' => const Color(0xFF16A34A),
+      'OCCUPIED' || 'IN_USE' || 'RENTED' || 'STORING' => const Color(0xFFD97706),
+      'RESERVED' || 'BOOKED' => const Color(0xFF7C3AED),
       'FAULT' => const Color(0xFFDC2626),
       'PENDING_CHECK' => const Color(0xFFEA580C),
-      'CLEANING' => const Color(0xFF3B82F6),
-      _ => const Color(0xFF94A3B8),
+      'CLEANING' => const Color(0xFF0891B2),
+      'OUT_OF_SERVICE' || 'MAINTENANCE' || 'OFFLINE' => const Color(0xFF6B7280),
+      _ => const Color(0xFF6B7280),
     };
   }
 
@@ -192,27 +203,22 @@ class LockerLayoutHelper {
       'AVAILABLE' when xl => const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF06B6D4), Color(0xFF0284C7)],
+          colors: [Color(0xFF22C55E), Color(0xFF15803D)],
         ),
       'AVAILABLE' => const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF0EA5E9), Color(0xFF0284C7)],
+          colors: [Color(0xFF22C55E), Color(0xFF16A34A)],
         ),
-      'OCCUPIED' || 'IN_USE' => const LinearGradient(
+      'OCCUPIED' => const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFF1F5F9), Color(0xFFCBD5E1)],
-        ),
-      'RESERVED' when drone => const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFF1F5F9), Color(0xFFCBD5E1)],
+          colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
         ),
       'RESERVED' => const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
+          colors: [Color(0xFFA78BFA), Color(0xFF7C3AED)],
         ),
       'FAULT' => const LinearGradient(
           begin: Alignment.topLeft,
@@ -227,7 +233,12 @@ class LockerLayoutHelper {
       'CLEANING' => const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF93C5FD), Color(0xFF3B82F6)],
+          colors: [Color(0xFF22D3EE), Color(0xFF0891B2)],
+        ),
+      'OUT_OF_SERVICE' || 'MAINTENANCE' || 'OFFLINE' => const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE5E7EB), Color(0xFF9CA3AF)],
         ),
       _ => const LinearGradient(
           begin: Alignment.topLeft,

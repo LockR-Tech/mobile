@@ -1394,6 +1394,179 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppBar, '#ORD-41'), findsOneWidget);
   });
+
+  testWidgets('order detail shows relocated new box number in banner, card, and PIN row', (tester) async {
+    final service = _FakeRelocatedOrderLockerOpsService();
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: MyLockerOrdersPage(
+            service: service,
+            initialOrderId: 91,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(AppBar, '#ORD-20261214-6YQAOI'), findsOneWidget);
+    expect(find.textContaining('Ô số 3'), findsWidgets);
+    expect(find.textContaining('#3'), findsWidgets);
+    expect(find.textContaining('#—'), findsNothing);
+    expect(find.textContaining('(#—)'), findsNothing);
+  });
+
+  testWidgets('order detail resolves new box number from locker layout after live refresh even without milestone/log box number', (tester) async {
+    final service = _FakeRelocatedOrderLockerOpsService(
+      withMilestone: false,
+      staleInitialBoxId: true,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: MyLockerOrdersPage(
+            service: service,
+            initialOrderId: 91,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tải lại từ nút reload để kích hoạt cập nhật sendBoxId 906 -> 903.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(IconButton),
+      ).last,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Ô số 3'), findsWidgets);
+    expect(find.textContaining('#3'), findsWidgets);
+    expect(find.textContaining('#—'), findsNothing);
+    expect(find.textContaining('(#—)'), findsNothing);
+  });
+
+  testWidgets('relocated storing rental shows new box on return/open button and completion guide uses new box & PIN', (tester) async {
+    final service = _FakeRelocatedOrderLockerOpsService(
+      status: 'STORING',
+      withMilestone: true,
+      staleInitialBoxId: true,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: MyLockerOrdersPage(
+            service: service,
+            initialOrderId: 91,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Kể cả khi sendBoxId ban đầu chưa kịp cập nhật, milestone điều chuyển đã phải đổi nhãn nút sang Ô số 3.
+    expect(find.text('Mở Ô số 3 để trả tủ & lấy đồ'), findsOneWidget);
+    expect(find.text('Mở Ô số 6 để trả tủ & lấy đồ'), findsNothing);
+
+    // Làm mới để cập nhật sendBoxId 906 -> 903 & PIN -> 591406, rồi bấm "Kết thúc thuê & lấy đồ".
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(IconButton),
+      ).last,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mở Ô số 3 để trả tủ & lấy đồ'), findsOneWidget);
+    await tester.ensureVisible(find.text('Kết thúc thuê & lấy đồ'));
+    await tester.tap(find.text('Kết thúc thuê & lấy đồ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mở ô số 3 trên điện thoại (GPS/QR)'), findsOneWidget);
+    expect(find.text('Mở ô số 6 trên điện thoại (GPS/QR)'), findsNothing);
+    expect(
+      tester.widget<AccessCredentials>(find.byType(AccessCredentials)).pin,
+      '591406',
+    );
+  });
+
+  testWidgets('sender SEND order hides change PIN after drop-off in STORING but allows it in INITIALIZED', (tester) async {
+    final storingService = _FakePaidDropOrderLockerOpsService();
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: MyLockerOrdersPage(service: storingService),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // ORD-62 là đơn SEND đang STORING (đã bỏ hàng cho người nhận) ⇒ ẩn nút Đổi mã PIN.
+    await tester.tap(find.text('Tủ kiểm thử').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Đổi mã PIN'), findsNothing);
+
+    Navigator.of(
+      tester.element(find.textContaining('đã được bàn giao cho người nhận')),
+    ).pop();
+    await tester.pumpAndSettle();
+
+    // ORD-61 là đơn SEND còn INITIALIZED (chưa bỏ hàng) ⇒ vẫn có nút Đổi mã PIN cho người gửi.
+    await tester.tap(find.text('Tủ kiểm thử').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Đổi mã PIN'));
+    expect(find.text('Đổi mã PIN'), findsOneWidget);
+  });
+
+  testWidgets('relocated rental order keeps new box on button after customer resets PIN', (tester) async {
+    final service = _FakeRelocatedOrderLockerOpsService(
+      status: 'STORING',
+      withMilestone: true,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 844)),
+          child: MyLockerOrdersPage(
+            service: service,
+            initialOrderId: 91,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Đổi mã PIN'));
+    await tester.tap(find.text('Đổi mã PIN'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Đổi mã'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mở Ô số 3 để trả tủ & lấy đồ'), findsOneWidget);
+    expect(find.text('Mở Ô số 6 để trả tủ & lấy đồ'), findsNothing);
+    expect(
+      tester.widget<AccessCredentials>(find.byType(AccessCredentials)).pin,
+      '777888',
+    );
+    await drainToasts(tester);
+  });
 }
 
 class _FakePaymentsOrderLockerOpsService extends LockerOpsService {
@@ -1618,5 +1791,110 @@ class _FakeFreeOrderLockerOpsService extends LockerOpsService {
 
   @override
   Future<List<Map<String, dynamic>>> myReports() async => const [];
+}
+
+class _FakeRelocatedOrderLockerOpsService extends LockerOpsService {
+  _FakeRelocatedOrderLockerOpsService({
+    this.status = 'INITIALIZED',
+    this.withMilestone = true,
+    this.staleInitialBoxId = false,
+  }) : super(dio: createMockDio().dio);
+
+  final String status;
+  final bool withMilestone;
+  final bool staleInitialBoxId;
+  int _ordersCalls = 0;
+  String _currentPin = '591406';
+
+  Map<String, dynamic> _buildOrder({
+    required int sendBoxId,
+    required String pinCode,
+  }) => {
+    'id': 91,
+    'type': 'RENTAL',
+    'status': status,
+    'paymentStatus': 'PAID',
+    'totalPrice': 10000,
+    'pickupDeadline': DateTime.now()
+        .toUtc()
+        .add(const Duration(hours: 4))
+        .toIso8601String()
+        .split('.')
+        .first,
+    'lockerId': 9,
+    'sendBoxId': sendBoxId,
+    'pinCode': pinCode,
+    'orderCode': 'ORD-20261214-6YQAOI',
+    'createdAt': '2026-12-14T02:00:00',
+    if (withMilestone)
+      'milestones': [
+        {
+          'code': 'BOX_RELOCATED',
+          'label': 'KTV chuyển đồ sang ô 3',
+          'occurredAt': '2026-12-14T03:05:26',
+        },
+      ],
+  };
+
+  @override
+  Future<List<Map<String, dynamic>>> myOrders() async {
+    _ordersCalls++;
+    final stale = staleInitialBoxId && _ordersCalls == 1;
+    return [
+      _buildOrder(
+        sendBoxId: stale ? 906 : 903,
+        pinCode: stale ? '111111' : _currentPin,
+      ),
+    ];
+  }
+
+  @override
+  Future<Map<String, dynamic>> order(int orderId) async =>
+      _buildOrder(sendBoxId: 903, pinCode: _currentPin);
+
+  @override
+  Future<Map<String, dynamic>> resetPin(int orderId) async {
+    _currentPin = '777888';
+    return _buildOrder(sendBoxId: 903, pinCode: _currentPin);
+  }
+
+  @override
+  Future<Map<String, dynamic>> locker(int lockerId) async => {
+    'id': lockerId,
+    'name': 'Tủ TU01',
+    'code': 'TU01',
+  };
+
+  @override
+  Future<Map<String, dynamic>> layout(int lockerId) async => {
+    'cells': [
+      {'id': 906, 'boxNumber': 6},
+      {'id': 903, 'boxNumber': 3},
+    ],
+  };
+
+  @override
+  Future<List<Map<String, dynamic>>> myReports() async => [
+    {
+      'id': 125,
+      'lockerId': 9,
+      'boxId': 906,
+      'boxNumber': 6,
+      'orderId': 91,
+      'status': 'RESOLVED',
+      'assignedToUserId': 17,
+      'description': 'Báo sự cố ô số 6',
+    },
+  ];
+
+  @override
+  Future<List<Map<String, dynamic>>> userReportLogs(int reportId) async => [
+    {
+      'id': 1,
+      'note': '[ĐIỀU CHUYỂN Ô] KTV đã chuyển đơn sang ô mới',
+      'createdAt': '2026-12-14T03:05:26',
+      'actorUserId': 17,
+    },
+  ];
 }
 

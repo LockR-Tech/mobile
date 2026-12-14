@@ -949,9 +949,14 @@ class _SendParcelPageState extends State<SendParcelPage>
     }
     return Form(
       key: _formKey,
-      child: ListView(
+      // Không dùng ListView: ô mã giảm giá, điểm thưởng giữ lựa chọn trong state của mình,
+      // cuộn khuất mà bị tháo ra là mất và tự load lại.
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.all(16),
-        children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           const _SendStepper(active: 0),
           const SizedBox(height: 16),
           OpsBanner(
@@ -1111,6 +1116,7 @@ class _SendParcelPageState extends State<SendParcelPage>
             ),
           ),
         ].animate(interval: 40.ms).fadeIn(duration: 250.ms).slideY(begin: 0.06),
+        ),
       ),
     );
   }

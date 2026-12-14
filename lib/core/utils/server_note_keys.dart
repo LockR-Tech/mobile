@@ -51,9 +51,9 @@ String serverNoteKeys(String note) {
   return extra.isEmpty ? upper : '$upper |$extra';
 }
 
-/// Ô mới trong ghi chú điều chuyển: "sang ô #5" / "to box #5".
+/// Ô mới trong ghi chú điều chuyển: "sang ô #5" / "sang ô số 5" / "to box #5".
 String? relocatedBoxNumber(String note) => RegExp(
-  r'(?:sang ô|to box) #?(\d+)',
+  r'(?:sang|qua|vào|tới|đến|to)\s+(?:ô(?:\s+số)?|box|compartment)\s*#?(\d+)',
   caseSensitive: false,
 ).firstMatch(note)?.group(1);
 
