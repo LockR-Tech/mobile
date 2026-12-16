@@ -92,6 +92,91 @@ void main() {
     expect(refreshed, 1);
   });
 
+  group('F1-G30 drone dừng bất thường — KTV được báo việc', () {
+    Map<String, dynamic> incident(String status, {String offer = 'OFFERED'}) => {
+      'id': 5,
+      'incidentCode': 'DPI-5',
+      'orderCode': 'ORD-5',
+      'droneCode': 'DRN-1',
+      'incidentKind': 'DRONE_STALLED',
+      'recoveryStatus': status,
+      'parcelStatus': 'DROP_REPORTED',
+      'reason': 'Drone DRN-1 đứng yên một chỗ 11 phút giữa chuyến',
+      'gpsSource': 'LAST_TELEMETRY',
+      'dropLatitude': 10.8,
+      'dropLongitude': 106.7,
+      'recoveryOfferRadiusM': 5000,
+      'recoveryOffers': [
+        {'technicianId': 77, 'technicianType': 'LOCKER_TECHNICIAN', 'distanceM': 1500, 'status': offer},
+        {'technicianId': 88, 'technicianType': 'DRONE_TECHNICIAN', 'distanceM': 2600, 'status': 'OFFERED'},
+      ],
+      'evidence': const [],
+    };
+
+    Future<({DioAdapter adapter})> pumpDetail(
+      WidgetTester tester,
+      Map<String, dynamic> first,
+    ) async {
+      mockSecureStorage({
+        'access_token': makeFakeJwt(sub: '77', roles: ['LOCKER_TECHNICIAN']),
+      });
+      final mock = createMockDio();
+      mock.adapter.onGet(
+        '/api/locker-technician/drone-recoveries/5',
+        (server) => server.reply(200, apiOk(first)),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: DroneRecoveryDetail(
+              incidentId: 5,
+              service: LockerOpsService(dio: mock.dio),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return (adapter: mock.adapter);
+    }
+
+    testWidgets('thấy khoảng cách của mình + nút Nhận việc; bấm ⇒ gọi claim, sang bước Bắt đầu tìm kiếm',
+        (tester) async {
+      final mock = await pumpDetail(tester, incident('OFFERED'));
+
+      expect(find.text('Bạn cách drone khoảng 1.5 km'), findsOneWidget);
+      expect(find.textContaining('bán kính 5 km'), findsOneWidget);
+      expect(find.text('Mở chỉ đường tới chỗ drone dừng'), findsWidgets);
+      expect(find.textContaining('vị trí cuối cùng drone gửi'), findsOneWidget);
+      expect(find.text('Bắt đầu tìm kiếm'), findsNothing);
+
+      var claimed = 0;
+      mock.adapter.onPost(
+        '/api/locker-technician/drone-recoveries/5/claim',
+        (server) {
+          claimed++;
+          return server.reply(200, apiOk(incident('ACCEPTED', offer: 'CLAIMED')));
+        },
+      );
+      mock.adapter.onGet(
+        '/api/locker-technician/drone-recoveries/5',
+        (server) => server.reply(200, apiOk(incident('ACCEPTED', offer: 'CLAIMED'))),
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('drone-recovery-claim')));
+      await tester.tap(find.byKey(const ValueKey('drone-recovery-claim')));
+      await tester.pumpAndSettle();
+
+      expect(claimed, greaterThanOrEqualTo(1));
+      expect(find.byKey(const ValueKey('drone-recovery-claim')), findsNothing);
+      expect(find.text('Bắt đầu tìm kiếm'), findsOneWidget);
+    });
+
+    testWidgets('lời báo của mình đã bị rút (người khác nhận) ⇒ không có nút Nhận việc', (tester) async {
+      await pumpDetail(tester, incident('OFFERED', offer: 'WITHDRAWN'));
+
+      expect(find.byKey(const ValueKey('drone-recovery-claim')), findsNothing);
+    });
+  });
+
   testWidgets('tiếng Anh: hàng đợi thu hồi trống và nút thử lại', (tester) async {
     L10n.load(L10n.en);
     addTearDown(() => L10n.load(L10n.vi));

@@ -96,6 +96,10 @@ String? _droneTechnicianLocation(
     // KTV drone được giao thu hồi kiện rơi / được báo trạm cần mang kiện tới ⇒ tab Sự cố.
     case 'DRONE_PARCEL_RECOVERY_ASSIGNED':
     case 'DRONE_PARCEL_RECOVERY_STATION':
+    // F1-G30: được báo việc quanh chỗ drone dừng bất thường / việc đã có người nhận / mình đã nhận.
+    case 'DRONE_PARCEL_RECOVERY_OFFERED':
+    case 'DRONE_PARCEL_RECOVERY_OFFER_WITHDRAWN':
+    case 'DRONE_PARCEL_RECOVERY_CLAIMED':
       return maintenanceHomeLocation(tab: 'incidents');
   }
   if (droneDispatchTypes.contains(type) ||
