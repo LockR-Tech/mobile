@@ -395,6 +395,11 @@ class LockerOpsService {
   Future<Map<String, dynamic>> assessOvertime(int orderId) =>
       _map('POST', '/api/orders/$orderId/assess-overtime');
 
+  /// F2-G19 — người nhận chốt phí quá hạn tính tới lúc này để trả trên app; trả chi tiết đơn nhận
+  /// (`amountDue` = số phải chuyển).
+  Future<Map<String, dynamic>> receiverAssessOvertime(int orderId) =>
+      _map('POST', '/api/orders/incoming/$orderId/assess-overtime');
+
   Future<Map<String, dynamic>> cancelOrder(int orderId) =>
       _map('PUT', '/api/orders/$orderId/cancel');
 

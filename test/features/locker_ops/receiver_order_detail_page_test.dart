@@ -78,6 +78,16 @@ class _FakeService extends LockerOpsService {
 
   int resetPinCalls = 0;
 
+  /// F2-G19 — người nhận chốt phí quá hạn.
+  int assessCalls = 0;
+  Map<String, dynamic>? assessed;
+
+  @override
+  Future<Map<String, dynamic>> receiverAssessOvertime(int orderId) async {
+    assessCalls++;
+    return assessed ?? {};
+  }
+
   @override
   Future<Map<String, dynamic>> resetPin(int orderId) async {
     resetPinCalls++;
@@ -341,6 +351,63 @@ void main() {
 
     expect(find.text('Xem lại hành trình drone'), findsOneWidget);
     expect(find.text('Theo dõi drone'), findsNothing);
+  });
+
+  group('F2-G19 phí quá hạn', () {
+    const overdue = {
+      'overdue': true,
+      'overtimeFee': 2500,
+      'amountDue': 0,
+      'accessBlockReason': 'OVERTIME_FEE_UNPAID',
+    };
+
+    testWidgets('mã bị chặn vì phí quá hạn ⇒ nút trả phí thay nút mở ô', (
+      tester,
+    ) async {
+      await _pump(tester, _FakeService([_fullDetail(overrides: overdue)]));
+
+      expect(find.textContaining('Trả phí quá hạn ('), findsOneWidget);
+      expect(find.text('Mở ô số 2 lấy hàng'), findsNothing);
+      expect(find.textContaining('trả phí quá hạn'), findsOneWidget);
+      // Đổi mã PIN vẫn còn.
+      expect(find.text('Đổi mã PIN'), findsOneWidget);
+    });
+
+    testWidgets('bấm trả phí ⇒ chốt phí rồi hỏi lại số tiền trước khi trả', (
+      tester,
+    ) async {
+      final service = _FakeService([_fullDetail(overrides: overdue)])
+        ..assessed = _fullDetail(
+          overrides: {...overdue, 'amountDue': 2500},
+        );
+      await _pump(tester, service);
+
+      await tester.ensureVisible(find.textContaining('Trả phí quá hạn ('));
+      await tester.tap(find.textContaining('Trả phí quá hạn ('));
+      await tester.pumpAndSettle();
+
+      expect(service.assessCalls, 1);
+      expect(find.text('Trả phí quá hạn'), findsOneWidget);
+      expect(find.textContaining('15 phút'), findsOneWidget);
+
+      await tester.tap(find.text('Hủy').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Trả phí quá hạn'), findsNothing);
+    });
+
+    testWidgets('quá hạn nhưng phí đã trả ⇒ vẫn là nút mở ô', (tester) async {
+      await _pump(
+        tester,
+        _FakeService([
+          _fullDetail(
+            overrides: {'overdue': true, 'overtimeFee': 2500, 'amountDue': 0},
+          ),
+        ]),
+      );
+
+      expect(find.textContaining('Trả phí quá hạn ('), findsNothing);
+      expect(find.text('Mở ô số 2 lấy hàng'), findsOneWidget);
+    });
   });
 
   testWidgets('đơn nhận không hiện nút gửi lại thông tin qua email', (tester) async {

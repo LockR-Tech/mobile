@@ -63,6 +63,9 @@ class ReceiverOrderDetail {
     this.paidAt,
     this.updatedAt,
     this.timeline = const [],
+    this.overtimeFee,
+    this.amountDue,
+    this.accessBlockReason,
   });
 
   /// Chỉ có dữ liệu của danh sách (chưa tải chi tiết).
@@ -118,6 +121,21 @@ class ReceiverOrderDetail {
 
   /// Các mốc đã xảy ra, cũ → mới.
   final List<OrderMilestone> timeline;
+
+  /// F2-G19 — phí quá hạn tính tới lúc tải (0 khi chưa quá hạn); null với server cũ.
+  final num? overtimeFee;
+
+  /// Số còn phải trả của đơn (đã gồm phí quá hạn đã chốt); null với server cũ.
+  final num? amountDue;
+
+  /// Lý do mã đang bị từ chối ở kiosk / Bluetooth (`OVERTIME_FEE_UNPAID`…); null khi mở được.
+  final String? accessBlockReason;
+
+  /// Mã tạm không mở được ô vì phí quá hạn chưa trả — người nhận trả ngay trên app (F2-G19).
+  bool get overtimeUnpaid =>
+      accessBlockReason == 'OVERTIME_FEE_UNPAID' &&
+      order.isActive &&
+      !isDelegateView;
 
   bool get isDelegateView => viewerRole == 'DELEGATE';
 
@@ -181,7 +199,15 @@ class ReceiverOrderDetail {
       paidAt: parseServerDateTime(json['paidAt']),
       updatedAt: parseServerDateTime(json['updatedAt']),
       timeline: OrderMilestone.listFrom(json['timeline']),
+      overtimeFee: _num(json['overtimeFee']),
+      amountDue: _num(json['amountDue']),
+      accessBlockReason: _text(json['accessBlockReason'])?.toUpperCase(),
     );
+  }
+
+  static num? _num(dynamic v) {
+    if (v is num) return v;
+    return num.tryParse('${v ?? ''}');
   }
 
   static int? _int(dynamic v) {

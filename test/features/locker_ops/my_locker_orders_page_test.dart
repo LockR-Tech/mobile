@@ -153,6 +153,16 @@ class _FakeSendExtendLockerOpsService extends LockerOpsService {
   };
 
   int? lastExtendHours;
+  int assessCalls = 0;
+
+  @override
+  Future<Map<String, dynamic>> assessOvertime(int orderId) async {
+    assessCalls++;
+    _order['extraFee'] = 2500;
+    _order['totalPrice'] = 17500;
+    _order['paymentStatus'] = 'UNPAID';
+    return Map.of(_order);
+  }
 
   @override
   Future<List<Map<String, dynamic>>> myOrders() async => [Map.of(_order)];
@@ -628,6 +638,60 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('send-extend-confirm')));
     await tester.pumpAndSettle();
     expect(service.lastExtendHours, 12);
+    await drainToasts(tester);
+  });
+
+  testWidgets('F2-G19: đơn gửi đã bàn giao quá hạn ⇒ người gửi trả phí thay người nhận, không mở ô', (
+    tester,
+  ) async {
+    useBusinessConfig(
+      BusinessConfig.fromPublicMaps(
+        order: {
+          'app.order.pickup-overtime-fee-per-hour': 500,
+          'app.order.pickup-max-overtime-fee': 50000,
+          'app.order.pickup-max-overtime-percent': 50,
+          'app.order.overtime-grace-period-minutes': 15,
+        },
+      ),
+    );
+    final service = _FakeSendExtendLockerOpsService({
+      'status': 'STORING',
+      'paymentStatus': 'PAID',
+      'paidAmount': 15000,
+      'receiverUserId': 55,
+      'pickupDeadline': _FakeRentalExtendLockerOpsService._iso(
+        const Duration(hours: -5, minutes: -5),
+      ),
+    });
+
+    await tester.binding.setSurfaceSize(const Size(390, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(390, 1400)),
+          child: MyLockerOrdersPage(service: service),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tủ gửi'));
+    await tester.pumpAndSettle();
+
+    final pay = find.textContaining('Trả phí quá hạn thay người nhận (');
+    expect(pay, findsOneWidget);
+    // Người gửi không mở ô của hàng đã bàn giao.
+    expect(find.textContaining('& Mở ô'), findsNothing);
+
+    await tester.ensureVisible(pay);
+    await tester.tap(pay);
+    await tester.pumpAndSettle();
+    expect(service.assessCalls, 1);
+    expect(find.textContaining('Bạn không mở ô'), findsOneWidget);
+    await tester.tap(find.text('Hủy').last);
+    await tester.pumpAndSettle();
     await drainToasts(tester);
   });
 

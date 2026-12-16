@@ -3055,7 +3055,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ordOverdueHandedOver =>
-      'The pickup deadline has passed and the recipient has not collected the parcel yet. Overtime fees are accruing; the recipient should collect it as soon as possible.';
+      'The pickup deadline has passed and the recipient has not collected the parcel yet. The overdue fee is accruing: the recipient pays it in the app to open the compartment, or you tap Pay the overdue fee for the receiver.';
 
   @override
   String ordUnpaidHold(Object minutes) {
@@ -17163,4 +17163,43 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get techRecErrForceOpenBoxMismatch =>
       'This ticket only allows opening the reported box — use Inspect Locker for other boxes.';
+
+  @override
+  String recvPayOvertimeAndOpen(Object amount) {
+    return 'Pay overdue fee ($amount) & open';
+  }
+
+  @override
+  String recvOverdueFeeDue(Object amount) {
+    return 'The pickup is overdue — pay the $amount overdue fee to open the compartment.';
+  }
+
+  @override
+  String get recvPayOvertimeTitle => 'Pay overdue fee';
+
+  @override
+  String recvPayOvertimeBody(Object amount, Object minutes) {
+    return 'The pickup deadline has passed, so the code cannot open the compartment for now. Pay $amount by VietQR and the app opens the compartment for you. The fee is counted up to the moment you pay; if you have not picked up after $minutes minutes, it keeps counting.';
+  }
+
+  @override
+  String get recvOvertimePaidOpening =>
+      'Overdue fee paid — open the compartment to pick up.';
+
+  @override
+  String ordPayOvertimeForReceiver(Object amount) {
+    return 'Pay the overdue fee for the receiver ($amount)';
+  }
+
+  @override
+  String get ordPayForReceiverTitle => 'Pay the overdue fee for the receiver';
+
+  @override
+  String ordPayForReceiverBody(Object amount, Object minutes) {
+    return 'The receiver has not picked up yet, so the code cannot open the compartment for now. You pay $amount by VietQR. You do not open the compartment — the receiver is notified and picks up with the same code. The fee is counted up to the moment you pay; if the receiver has not picked up after $minutes minutes, it keeps counting.';
+  }
+
+  @override
+  String get ordPaidForReceiver =>
+      'Overdue fee paid — the receiver has been notified to pick up.';
 }
