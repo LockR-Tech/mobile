@@ -5,6 +5,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
+import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/core/presentation/pages/directions_map_page.dart';
 import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
 import 'package:smart_laundry_locker/core/media/widgets/photo_picker_field.dart';
@@ -192,7 +193,11 @@ class _RecoveryCard extends StatelessWidget {
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(
-                        context.l10n.techRecUrgentTag,
+                        _isStalled(item)
+                            ? ('${item['recoveryStatus']}'.toUpperCase() == 'OFFERED'
+                                  ? context.l10n.techRecStallOfferedTag
+                                  : context.l10n.techRecStallTag)
+                            : context.l10n.techRecUrgentTag,
                         style: const TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -274,10 +279,14 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
   bool _busy = false;
   Timer? _poll;
   StreamSubscription<AppEvent>? _eventSub;
+  int? _myUserId;
 
   @override
   void initState() {
     super.initState();
+    TokenService.getUserId().then((id) {
+      if (mounted) setState(() => _myUserId = int.tryParse(id ?? ''));
+    });
     _load();
     // Sự cố này đổi (admin xác minh, KTV khác thao tác — tin `DRONE_INCIDENT`)
     // hoặc socket nối lại / app mở lại từ nền ⇒ tải lại ngầm.
@@ -333,6 +342,25 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
     }
   }
 
+  /// F1-G30 — bấm "Nhận việc": ai bấm trước được giao; người đến sau nhận thông báo đã có người nhận.
+  Future<void> _claim() async {
+    setState(() => _busy = true);
+    try {
+      await widget.service.claimDroneRecovery(widget.incidentId);
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      final code = LockerOpsService.errorCode(error);
+      _message(LockerOpsService.errorMessage(error));
+      if (code == 'RECOVERY_ALREADY_CLAIMED' || code == 'RECOVERY_OFFER_NOT_FOUND') {
+        // Việc đã thuộc người khác: đóng màn này, danh sách tự làm mới.
+        Navigator.of(context).maybePop();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   void _message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -356,6 +384,8 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
       );
     }
     final status = '${item['recoveryStatus']}';
+    final stalled = _isStalled(item);
+    final myOffer = _myOffer(item, _myUserId);
     final evidence =
         (item['evidence'] as List?)?.whereType<Map>().toList() ?? const [];
     return ListView(
@@ -387,6 +417,13 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
             ),
           ],
         )),
+        if (status == 'OFFERED') ...[
+          const SizedBox(height: 14),
+          _OfferCard(
+            radiusM: item['recoveryOfferRadiusM'] as num?,
+            distanceM: myOffer?['distanceM'] as num?,
+          ),
+        ],
         const SizedBox(height: 14),
         TourAnchor('tech-recovery-detail-info', child: _Info(title: context.l10n.techRecSituation, value: '${item['reason']}')),
         const SizedBox(height: 10),
@@ -413,12 +450,18 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
                     (item['dropLatitude'] as num).toDouble(),
                     (item['dropLongitude'] as num).toDouble(),
                   ),
-                  title: context.l10n.techRecDirectionsToDrop,
+                  title: stalled
+                      ? context.l10n.techRecDirectionsToStall
+                      : context.l10n.techRecDirectionsToDrop,
                 ),
               ),
             ),
             icon: const Icon(Icons.directions_outlined),
-            label: Text(context.l10n.techRecDirectionsToDrop),
+            label: Text(
+              stalled
+                  ? context.l10n.techRecDirectionsToStall
+                  : context.l10n.techRecDirectionsToDrop,
+            ),
           )),
         ],
         if (evidence.isNotEmpty) ...[
@@ -502,6 +545,13 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
           )),
         ],
         const SizedBox(height: 18),
+        if (status == 'OFFERED' && myOffer != null)
+          TourAnchor('tech-recovery-action', child: FilledButton.icon(
+            key: const ValueKey('drone-recovery-claim'),
+            onPressed: _busy ? null : _claim,
+            icon: const Icon(Icons.pan_tool_alt_outlined),
+            label: Text(context.l10n.techRecClaim),
+          )),
         if (status == 'ASSIGNED')
           TourAnchor('tech-recovery-action', child: FilledButton(
             onPressed: _busy ? null : () => _action('ACCEPT'),
@@ -1334,8 +1384,86 @@ class _Pill extends StatelessWidget {
 /// Toạ độ điểm rơi lấy từ đâu: GPS drone thật hay ước theo tuyến bay.
 String _gpsSourceLabel(Object? source) => switch ('${source ?? ''}'.toUpperCase()) {
   'TELEMETRY' || 'DRONE_GPS' || 'GPS' => L10n.current.techRecGpsSourceDrone,
+  'LAST_TELEMETRY' => L10n.current.techRecGpsSourceLast,
   'FLIGHT_PATH' => L10n.current.techRecGpsSourceFlightPath,
   'UNAVAILABLE' => L10n.current.techRecGpsSourceNone,
   '' => L10n.current.techRecUnknown,
   final other => other.toLowerCase(),
 };
+
+bool _isStalled(Map<String, dynamic> item) =>
+    '${item['incidentKind'] ?? ''}'.toUpperCase() == 'DRONE_STALLED';
+
+/// Lời báo việc hệ thống gửi cho chính KTV đang đăng nhập (còn hiệu lực), nếu có.
+Map<String, dynamic>? _myOffer(Map<String, dynamic> item, int? myUserId) {
+  if (myUserId == null) return null;
+  final offers = item['recoveryOffers'];
+  if (offers is! List) return null;
+  for (final offer in offers.whereType<Map>()) {
+    if ('${offer['technicianId']}' == '$myUserId' &&
+        '${offer['status']}'.toUpperCase() == 'OFFERED') {
+      return Map<String, dynamic>.from(offer);
+    }
+  }
+  return null;
+}
+
+/// KTV này đang được hệ thống báo việc thu hồi sự cố [incident] (chưa ai nhận).
+bool droneRecoveryOfferedTo(Map<String, dynamic> incident, int? myUserId) =>
+    '${incident['recoveryStatus']}'.toUpperCase() == 'OFFERED' &&
+    _myOffer(incident, myUserId) != null;
+
+String _km(num meters) {
+  final km = meters / 1000;
+  // Cùng cách hiện quãng đường trên bản đồ chỉ đường; số tròn (bán kính 5 km) không kèm ",0".
+  return km >= 10 || km == km.roundToDouble()
+      ? '${km.round()} km'
+      : '${km.toStringAsFixed(1)} km';
+}
+
+/// Thẻ "Hệ thống đã báo việc quanh vùng": bán kính đã quét, khoảng cách của mình tới drone.
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({this.radiusM, this.distanceM});
+  final num? radiusM;
+  final num? distanceM;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('drone-recovery-offer-card'),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF7ED),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: const Color(0xFFFED7AA)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.radar, color: Color(0xFFEA580C)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (distanceM != null)
+                Text(
+                  context.l10n.techRecOfferDistance(_km(distanceM!)),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF9A3412),
+                  ),
+                ),
+              const SizedBox(height: 2),
+              Text(
+                context.l10n.techRecOfferHint(
+                  radiusM == null ? '—' : _km(radiusM!),
+                ),
+                style: const TextStyle(fontSize: 12, color: Color(0xFF7C2D12)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}

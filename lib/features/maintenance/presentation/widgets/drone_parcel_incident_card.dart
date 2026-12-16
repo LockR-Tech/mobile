@@ -58,6 +58,7 @@ Map<String, String> get _parcelStatusLabels => <String, String>{
 Map<String, String> get _recoveryStatusLabels => <String, String>{
   'OPEN': L10n.current.recStOpen,
   'AWAITING_ASSIGNMENT': L10n.current.recStAwaitingAssignment,
+  'OFFERED': L10n.current.recStOffered,
   'ASSIGNED': L10n.current.recStAssigned,
   'ACCEPTED': L10n.current.recStAccepted,
   'SEARCHING': L10n.current.recStSearching,
@@ -191,6 +192,20 @@ class DroneParcelIncidentCard extends StatelessWidget {
                   Text(
                     context.l10n.dtIncReturn(droneReturnFlightLabel(incident['returnFlightStatus'])),
                     style: const TextStyle(fontSize: 12, color: _muted),
+                  ),
+                ],
+                // F1-G30: hệ thống tự mở khi drone dừng bất thường; còn chờ KTV gần đó bấm "Nhận việc".
+                if (incident['incidentKind'] == 'DRONE_STALLED') ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    '${incident['recoveryStatus']}'.toUpperCase() == 'OFFERED'
+                        ? context.l10n.techRecStallOfferedTag
+                        : context.l10n.techRecStallTag,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFC2410C),
+                    ),
                   ),
                 ],
                 if (createdAt != null) ...[
@@ -397,9 +412,10 @@ class _DroneParcelIncidentSheetState extends State<DroneParcelIncidentSheet> {
           // Chỉ KTV được giao thu hồi mới thao tác được nhiệm vụ (server trả 403 cho người khác).
           if (incident['id'] != null &&
               _myUserId != null &&
-              '${incident['recoveryAssignedToUserId']}' == '$_myUserId' &&
-              ['ASSIGNED', 'ACCEPTED', 'SEARCHING', 'PARCEL_FOUND', 'VERIFIED']
-                  .contains('${incident['recoveryStatus']}'.toUpperCase())) ...[
+              (('${incident['recoveryAssignedToUserId']}' == '$_myUserId' &&
+                      ['ASSIGNED', 'ACCEPTED', 'SEARCHING', 'PARCEL_FOUND', 'VERIFIED']
+                          .contains('${incident['recoveryStatus']}'.toUpperCase())) ||
+                  droneRecoveryOfferedTo(incident, _myUserId))) ...[
             const SizedBox(height: 12),
             FilledButton.icon(
               style: FilledButton.styleFrom(

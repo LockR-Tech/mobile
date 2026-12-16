@@ -521,7 +521,11 @@ class _NotificationListPageState extends State<NotificationListPage> {
       case 'MAINTENANCE_SCHEDULE':
         return LucideIcons.calendarClock;
       case 'DRONE_PARCEL_RECOVERY_ASSIGNED':
+      case 'DRONE_PARCEL_RECOVERY_OFFERED':
+      case 'DRONE_PARCEL_RECOVERY_CLAIMED':
         return LucideIcons.packageSearch;
+      case 'DRONE_PARCEL_RECOVERY_OFFER_WITHDRAWN':
+        return LucideIcons.userCheck;
       case 'LOCKER_REPORT_RATED':
       case 'LOCKER_REPORT_RATING':
         return LucideIcons.star;

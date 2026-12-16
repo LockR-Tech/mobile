@@ -4187,6 +4187,14 @@ class AppLocalizationsVi extends AppLocalizations {
       'Kỹ thuật viên này đang bận việc khác.';
 
   @override
+  String get apiErrRecoveryAlreadyClaimed =>
+      'Việc thu hồi này đã có KTV khác nhận.';
+
+  @override
+  String get apiErrRecoveryOfferNotFound =>
+      'Bạn không nằm trong danh sách được báo việc này.';
+
+  @override
   String get apiErrDroneFailureReasonInvalid =>
       'Lý do không hợp lệ cho thao tác này.';
 
@@ -4936,6 +4944,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recStAwaitingAssignment => 'Chờ phân công người thu hồi';
 
   @override
+  String get recStOffered => 'Đã báo KTV quanh vùng — chờ nhận việc';
+
+  @override
   String get recStAssigned => 'Đã phân công';
 
   @override
@@ -5000,6 +5011,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get incEvReported => 'Ghi nhận kiện rơi khỏi drone';
+
+  @override
+  String get incEvStallDetected => 'Hệ thống phát hiện drone dừng bất thường';
+
+  @override
+  String get incEvRecoveryOffered => 'Báo việc cho KTV quanh vùng';
+
+  @override
+  String get incEvRecoveryNoCandidates =>
+      'Không có KTV trong bán kính — chờ admin phân công';
+
+  @override
+  String get incEvRecoveryClaimed => 'KTV đã nhận việc';
 
   @override
   String get incEvRecoveryAssigned => 'Phân công người thu hồi kiện';
@@ -8329,6 +8353,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get cdiResolved => 'Sự cố rơi kiện đã xử lý xong';
+
+  @override
+  String get cdiStallInProgress =>
+      'Sự cố drone dừng bất thường đang được xử lý';
+
+  @override
+  String get cdiStallResolved => 'Sự cố drone dừng bất thường đã xử lý xong';
 
   @override
   String get cdiCode => 'Mã sự cố';
@@ -11679,6 +11710,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techRecUrgentTag => 'Nhiệm vụ tìm kiếm khẩn cấp · Drone rơi';
 
   @override
+  String get techRecStallTag => 'Drone dừng bất thường · cần tới hiện trường';
+
+  @override
+  String get techRecStallOfferedTag =>
+      'Drone dừng bất thường gần bạn · bấm để nhận việc';
+
+  @override
   String techRecIncidentHash(Object id) {
     return 'Sự cố #$id';
   }
@@ -11710,6 +11748,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techRecGpsSourceDrone => 'GPS drone';
 
   @override
+  String get techRecGpsSourceLast => 'vị trí cuối cùng drone gửi';
+
+  @override
   String get techRecGpsSourceFlightPath => 'ước theo tuyến bay';
 
   @override
@@ -11719,6 +11760,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techRecDirectionsToDrop => 'Mở chỉ đường tới vị trí rơi';
 
   @override
+  String get techRecDirectionsToStall => 'Mở chỉ đường tới chỗ drone dừng';
+
+  @override
   String get techRecEvidence => 'Bằng chứng hiện có';
 
   @override
@@ -11726,6 +11770,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get techRecAccept => 'Nhận nhiệm vụ';
+
+  @override
+  String get techRecClaim => 'Nhận việc';
+
+  @override
+  String techRecOfferDistance(Object distance) {
+    return 'Bạn cách drone khoảng $distance';
+  }
+
+  @override
+  String techRecOfferHint(Object radius) {
+    return 'Hệ thống đã báo mọi KTV đang trực trong bán kính $radius. Ai bấm Nhận việc trước thì được giao.';
+  }
 
   @override
   String get techRecStartSearch => 'Bắt đầu tìm kiếm';

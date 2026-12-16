@@ -1409,6 +1409,13 @@ class LockerOpsService {
   Future<Map<String, dynamic>> droneRecovery(int incidentId) =>
       _map('GET', '/api/locker-technician/drone-recoveries/$incidentId');
 
+  /// F1-G30 — hệ thống đã báo việc cho mọi KTV đang trực quanh chỗ drone dừng bất thường; KTV bấm
+  /// "Nhận việc" trước thì được giao (server trả 409 `RECOVERY_ALREADY_CLAIMED` cho người đến sau).
+  Future<Map<String, dynamic>> claimDroneRecovery(int incidentId) => _map(
+    'POST',
+    '/api/locker-technician/drone-recoveries/$incidentId/claim',
+  );
+
   Future<Map<String, dynamic>> updateDroneRecovery(
     int incidentId,
     String action,
@@ -1892,6 +1899,8 @@ class LockerOpsService {
         L10n.current.apiErrDroneTechnicianHasActivePickup,
     'DRONE_TECHNICIAN_OFF_DUTY': L10n.current.apiErrDroneTechnicianOffDuty,
     'DRONE_TECHNICIAN_BUSY': L10n.current.apiErrDroneTechnicianBusy,
+    'RECOVERY_ALREADY_CLAIMED': L10n.current.apiErrRecoveryAlreadyClaimed,
+    'RECOVERY_OFFER_NOT_FOUND': L10n.current.apiErrRecoveryOfferNotFound,
     'DRONE_FAILURE_REASON_INVALID': L10n.current.apiErrDroneFailureReasonInvalid,
     'DRONE_UNCHANGED': L10n.current.apiErrDroneUnchanged,
     'DRONE_FLIGHTS_SUSPENDED':

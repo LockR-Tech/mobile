@@ -23,6 +23,7 @@ Map<String, String> get _incidentStatus => <String, String>{
 Map<String, String> get _recoveryStatus => <String, String>{
   'OPEN': L10n.current.recStOpen,
   'AWAITING_ASSIGNMENT': L10n.current.recStAwaitingAssignment,
+  'OFFERED': L10n.current.recStOffered,
   'ASSIGNED': L10n.current.recStAssigned,
   'ACCEPTED': L10n.current.recStAccepted,
   'SEARCHING': L10n.current.recStSearching,
@@ -52,6 +53,11 @@ Map<String, String> get _parcelStatus => <String, String>{
 Map<String, String> get _eventTypes => <String, String>{
   // Người báo có thể là đội bay hoặc quản trị viên.
   'INCIDENT_REPORTED': L10n.current.incEvReported,
+  // F1-G30: drone dừng bất thường — hệ thống tự mở sự cố, báo KTV quanh vùng, KTV đầu tiên nhận việc.
+  'DRONE_STALL_DETECTED': L10n.current.incEvStallDetected,
+  'RECOVERY_OFFERED': L10n.current.incEvRecoveryOffered,
+  'RECOVERY_NO_CANDIDATES': L10n.current.incEvRecoveryNoCandidates,
+  'RECOVERY_CLAIMED': L10n.current.incEvRecoveryClaimed,
   'RECOVERY_ASSIGNED': L10n.current.incEvRecoveryAssigned,
   'RECOVERY_ACCEPT': L10n.current.incEvRecoveryAccept,
   'RECOVERY_START_SEARCHING': L10n.current.incEvRecoverySearching,

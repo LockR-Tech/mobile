@@ -2121,6 +2121,8 @@
   "apiErrDroneTechnicianHasActivePickup": "Bạn còn việc lấy hàng đã nhận. Hoàn tất hoặc báo không lấy được trước khi ra ca.",
   "apiErrDroneTechnicianOffDuty": "Kỹ thuật viên này chưa vào ca.",
   "apiErrDroneTechnicianBusy": "Kỹ thuật viên này đang bận việc khác.",
+  "apiErrRecoveryAlreadyClaimed": "Việc thu hồi này đã có KTV khác nhận.",
+  "apiErrRecoveryOfferNotFound": "Bạn không nằm trong danh sách được báo việc này.",
   "apiErrDroneFailureReasonInvalid": "Lý do không hợp lệ cho thao tác này.",
   "apiErrDroneUnchanged": "Drone này đang được gán cho nhiệm vụ rồi.",
   "apiErrDroneFlightsSuspended": "Dịch vụ giao drone đang tạm dừng (thời tiết hoặc sự cố vận hành).",
@@ -2493,6 +2495,7 @@
   "incStManual": "Nhân viên đang xử lý trực tiếp",
   "recStOpen": "Mới mở",
   "recStAwaitingAssignment": "Chờ phân công người thu hồi",
+  "recStOffered": "Đã báo KTV quanh vùng — chờ nhận việc",
   "recStAssigned": "Đã phân công",
   "recStAccepted": "Nhân viên đã nhận việc",
   "recStSearching": "Đang tìm kiện",
@@ -2515,6 +2518,10 @@
   "parStRedelivered": "Đã giao lại",
   "parStCompensated": "Đã bồi thường",
   "incEvReported": "Ghi nhận kiện rơi khỏi drone",
+  "incEvStallDetected": "Hệ thống phát hiện drone dừng bất thường",
+  "incEvRecoveryOffered": "Báo việc cho KTV quanh vùng",
+  "incEvRecoveryNoCandidates": "Không có KTV trong bán kính — chờ admin phân công",
+  "incEvRecoveryClaimed": "KTV đã nhận việc",
   "incEvRecoveryAssigned": "Phân công người thu hồi kiện",
   "incEvRecoveryAccept": "Nhân viên nhận việc thu hồi",
   "incEvRecoverySearching": "Nhân viên bắt đầu tìm kiện",
@@ -4189,6 +4196,8 @@
   "cdiLoadFailed": "Chưa tải được thông tin sự cố của đơn",
   "cdiInProgress": "Sự cố rơi kiện đang được xử lý",
   "cdiResolved": "Sự cố rơi kiện đã xử lý xong",
+  "cdiStallInProgress": "Sự cố drone dừng bất thường đang được xử lý",
+  "cdiStallResolved": "Sự cố drone dừng bất thường đã xử lý xong",
   "cdiCode": "Mã sự cố",
   "cdiRecovery": "Thu hồi kiện",
   "cdiParcelState": "Tình trạng kiện",
@@ -6371,6 +6380,8 @@
   "techRecEmptyHint": "Nhiệm vụ được phân công sẽ xuất hiện tại đây.",
   "techRecBanner": "Thu hồi kiện theo vị trí rơi đã xác minh. Phải chụp ảnh thật, ghi GPS và tình trạng kiện trước khi gửi Admin duyệt.",
   "techRecUrgentTag": "Nhiệm vụ tìm kiếm khẩn cấp · Drone rơi",
+  "techRecStallTag": "Drone dừng bất thường · cần tới hiện trường",
+  "techRecStallOfferedTag": "Drone dừng bất thường gần bạn · bấm để nhận việc",
   "techRecIncidentHash": "Sự cố #{id}",
   "@techRecIncidentHash": {
     "placeholders": {
@@ -6392,12 +6403,27 @@
   "techRecTelemetryStale": "đã cũ",
   "techRecTelemetryLive": "trực tuyến",
   "techRecGpsSourceDrone": "GPS drone",
+  "techRecGpsSourceLast": "vị trí cuối cùng drone gửi",
   "techRecGpsSourceFlightPath": "ước theo tuyến bay",
   "techRecGpsSourceNone": "chưa có",
   "techRecDirectionsToDrop": "Mở chỉ đường tới vị trí rơi",
+  "techRecDirectionsToStall": "Mở chỉ đường tới chỗ drone dừng",
   "techRecEvidence": "Bằng chứng hiện có",
   "techRecImageLoadError": "Lỗi tải ảnh",
   "techRecAccept": "Nhận nhiệm vụ",
+  "techRecClaim": "Nhận việc",
+  "techRecOfferDistance": "Bạn cách drone khoảng {distance}",
+  "@techRecOfferDistance": {
+    "placeholders": {
+      "distance": {}
+    }
+  },
+  "techRecOfferHint": "Hệ thống đã báo mọi KTV đang trực trong bán kính {radius}. Ai bấm Nhận việc trước thì được giao.",
+  "@techRecOfferHint": {
+    "placeholders": {
+      "radius": {}
+    }
+  },
   "techRecStartSearch": "Bắt đầu tìm kiếm",
   "techRecRecordResult": "Ghi nhận kết quả tìm kiếm",
   "techRecConfirmHubHandover": "Xác nhận bàn giao kiện về Hub / kho",

@@ -239,9 +239,14 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    open
-                        ? context.l10n.cdiInProgress
-                      : context.l10n.cdiResolved,
+                    // F1-G30: phiếu tự mở khi drone đứng yên quá lâu — không phải kiện rơi.
+                    '${incident['incidentKind']}'.toUpperCase() == 'DRONE_STALLED'
+                        ? (open
+                            ? context.l10n.cdiStallInProgress
+                            : context.l10n.cdiStallResolved)
+                        : (open
+                            ? context.l10n.cdiInProgress
+                            : context.l10n.cdiResolved),
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 16,

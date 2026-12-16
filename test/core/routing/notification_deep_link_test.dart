@@ -104,6 +104,10 @@ void main() {
       for (final type in const [
         'DRONE_PARCEL_RECOVERY_ASSIGNED',
         'DRONE_PARCEL_RECOVERY_STATION',
+        // F1-G30: được báo việc quanh chỗ drone dừng bất thường / việc đã có người nhận / mình đã nhận.
+        'DRONE_PARCEL_RECOVERY_OFFERED',
+        'DRONE_PARCEL_RECOVERY_OFFER_WITHDRAWN',
+        'DRONE_PARCEL_RECOVERY_CLAIMED',
       ]) {
         expect(
           link(type, role, referenceId: '7', referenceType: 'DRONE_INCIDENT'),
@@ -180,6 +184,18 @@ void main() {
         link('DRONE_PARCEL_RECOVERY_ASSIGNED', role, referenceId: '77'),
         '/technician-home?tab=recovery',
       );
+      // F1-G30: KTV tủ được báo việc quanh chỗ drone dừng bất thường.
+      for (final type in const [
+        'DRONE_PARCEL_RECOVERY_OFFERED',
+        'DRONE_PARCEL_RECOVERY_OFFER_WITHDRAWN',
+        'DRONE_PARCEL_RECOVERY_CLAIMED',
+      ]) {
+        expect(
+          link(type, role, referenceId: '77', referenceType: 'DRONE_INCIDENT'),
+          '/technician-home?tab=recovery',
+          reason: type,
+        );
+      }
       expect(
         link(
           'UNKNOWN',

@@ -7316,6 +7316,18 @@ abstract class AppLocalizations {
   /// **'Kỹ thuật viên này đang bận việc khác.'**
   String get apiErrDroneTechnicianBusy;
 
+  /// No description provided for @apiErrRecoveryAlreadyClaimed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Việc thu hồi này đã có KTV khác nhận.'**
+  String get apiErrRecoveryAlreadyClaimed;
+
+  /// No description provided for @apiErrRecoveryOfferNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn không nằm trong danh sách được báo việc này.'**
+  String get apiErrRecoveryOfferNotFound;
+
   /// No description provided for @apiErrDroneFailureReasonInvalid.
   ///
   /// In vi, this message translates to:
@@ -8570,6 +8582,12 @@ abstract class AppLocalizations {
   /// **'Chờ phân công người thu hồi'**
   String get recStAwaitingAssignment;
 
+  /// No description provided for @recStOffered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã báo KTV quanh vùng — chờ nhận việc'**
+  String get recStOffered;
+
   /// No description provided for @recStAssigned.
   ///
   /// In vi, this message translates to:
@@ -8701,6 +8719,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Ghi nhận kiện rơi khỏi drone'**
   String get incEvReported;
+
+  /// No description provided for @incEvStallDetected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ thống phát hiện drone dừng bất thường'**
+  String get incEvStallDetected;
+
+  /// No description provided for @incEvRecoveryOffered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Báo việc cho KTV quanh vùng'**
+  String get incEvRecoveryOffered;
+
+  /// No description provided for @incEvRecoveryNoCandidates.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có KTV trong bán kính — chờ admin phân công'**
+  String get incEvRecoveryNoCandidates;
+
+  /// No description provided for @incEvRecoveryClaimed.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV đã nhận việc'**
+  String get incEvRecoveryClaimed;
 
   /// No description provided for @incEvRecoveryAssigned.
   ///
@@ -14516,6 +14558,18 @@ abstract class AppLocalizations {
   /// **'Sự cố rơi kiện đã xử lý xong'**
   String get cdiResolved;
 
+  /// No description provided for @cdiStallInProgress.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự cố drone dừng bất thường đang được xử lý'**
+  String get cdiStallInProgress;
+
+  /// No description provided for @cdiStallResolved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự cố drone dừng bất thường đã xử lý xong'**
+  String get cdiStallResolved;
+
   /// No description provided for @cdiCode.
   ///
   /// In vi, this message translates to:
@@ -19951,6 +20005,18 @@ abstract class AppLocalizations {
   /// **'Nhiệm vụ tìm kiếm khẩn cấp · Drone rơi'**
   String get techRecUrgentTag;
 
+  /// No description provided for @techRecStallTag.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone dừng bất thường · cần tới hiện trường'**
+  String get techRecStallTag;
+
+  /// No description provided for @techRecStallOfferedTag.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone dừng bất thường gần bạn · bấm để nhận việc'**
+  String get techRecStallOfferedTag;
+
   /// No description provided for @techRecIncidentHash.
   ///
   /// In vi, this message translates to:
@@ -20005,6 +20071,12 @@ abstract class AppLocalizations {
   /// **'GPS drone'**
   String get techRecGpsSourceDrone;
 
+  /// No description provided for @techRecGpsSourceLast.
+  ///
+  /// In vi, this message translates to:
+  /// **'vị trí cuối cùng drone gửi'**
+  String get techRecGpsSourceLast;
+
   /// No description provided for @techRecGpsSourceFlightPath.
   ///
   /// In vi, this message translates to:
@@ -20023,6 +20095,12 @@ abstract class AppLocalizations {
   /// **'Mở chỉ đường tới vị trí rơi'**
   String get techRecDirectionsToDrop;
 
+  /// No description provided for @techRecDirectionsToStall.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở chỉ đường tới chỗ drone dừng'**
+  String get techRecDirectionsToStall;
+
   /// No description provided for @techRecEvidence.
   ///
   /// In vi, this message translates to:
@@ -20040,6 +20118,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Nhận nhiệm vụ'**
   String get techRecAccept;
+
+  /// No description provided for @techRecClaim.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận việc'**
+  String get techRecClaim;
+
+  /// No description provided for @techRecOfferDistance.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn cách drone khoảng {distance}'**
+  String techRecOfferDistance(Object distance);
+
+  /// No description provided for @techRecOfferHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hệ thống đã báo mọi KTV đang trực trong bán kính {radius}. Ai bấm Nhận việc trước thì được giao.'**
+  String techRecOfferHint(Object radius);
 
   /// No description provided for @techRecStartSearch.
   ///
