@@ -1203,6 +1203,8 @@
   "apiErrDroneTechnicianHasActivePickup": "You still have an accepted pickup. Complete it or report it as not collected before ending your shift.",
   "apiErrDroneTechnicianOffDuty": "This technician isn't on shift.",
   "apiErrDroneTechnicianBusy": "This technician is busy with another job.",
+  "apiErrRecoveryAlreadyClaimed": "Another technician already claimed this recovery job.",
+  "apiErrRecoveryOfferNotFound": "You were not among the technicians offered this job.",
   "apiErrDroneFailureReasonInvalid": "Invalid reason for this action.",
   "apiErrDroneUnchanged": "This drone is already assigned to the mission.",
   "apiErrDroneFlightsSuspended": "Drone delivery is temporarily suspended (weather or an operational incident).",
@@ -1412,6 +1414,7 @@
   "incStManual": "Staff handling it directly",
   "recStOpen": "Newly opened",
   "recStAwaitingAssignment": "Awaiting recovery assignment",
+  "recStOffered": "Nearby technicians notified — awaiting claim",
   "recStAssigned": "Assigned",
   "recStAccepted": "Accepted by staff",
   "recStSearching": "Searching for the parcel",
@@ -1434,6 +1437,10 @@
   "parStRedelivered": "Redelivered",
   "parStCompensated": "Compensated",
   "incEvReported": "Parcel drop from drone recorded",
+  "incEvStallDetected": "System detected the drone stopped abnormally",
+  "incEvRecoveryOffered": "Job offered to nearby technicians",
+  "incEvRecoveryNoCandidates": "No technician within the radius — awaiting admin assignment",
+  "incEvRecoveryClaimed": "Technician claimed the job",
   "incEvRecoveryAssigned": "Recovery staff assigned",
   "incEvRecoveryAccept": "Staff accepted the recovery",
   "incEvRecoverySearching": "Staff started searching",
@@ -2420,6 +2427,8 @@
   "cdiLoadFailed": "Couldn't load the order's incident details",
   "cdiInProgress": "The parcel drop incident is being handled",
   "cdiResolved": "The parcel drop incident has been resolved",
+  "cdiStallInProgress": "The abnormal drone stop incident is being handled",
+  "cdiStallResolved": "The abnormal drone stop incident has been resolved",
   "cdiCode": "Incident code",
   "cdiRecovery": "Parcel recovery",
   "cdiParcelState": "Parcel condition",
@@ -4374,6 +4383,8 @@
   "techRecEmptyHint": "Tasks assigned to you will appear here.",
   "techRecBanner": "Recover parcels at the verified drop location. Take real photos and record GPS and parcel condition before sending to the admin for review.",
   "techRecUrgentTag": "Urgent search task · Drone down",
+  "techRecStallTag": "Drone stopped abnormally · go to the site",
+  "techRecStallOfferedTag": "Drone stopped abnormally near you · tap to claim",
   "techRecIncidentHash": "Incident #{id}",
   "@techRecIncidentHash": {
     "placeholders": {
@@ -4395,12 +4406,27 @@
   "techRecTelemetryStale": "stale",
   "techRecTelemetryLive": "live",
   "techRecGpsSourceDrone": "drone GPS",
+  "techRecGpsSourceLast": "last position sent by the drone",
   "techRecGpsSourceFlightPath": "estimated from flight path",
   "techRecGpsSourceNone": "none yet",
   "techRecDirectionsToDrop": "Directions to drop location",
+  "techRecDirectionsToStall": "Directions to the stopped drone",
   "techRecEvidence": "Existing evidence",
   "techRecImageLoadError": "Can't load image",
   "techRecAccept": "Accept task",
+  "techRecClaim": "Claim job",
+  "techRecOfferDistance": "You are about {distance} from the drone",
+  "@techRecOfferDistance": {
+    "placeholders": {
+      "distance": {}
+    }
+  },
+  "techRecOfferHint": "Every on-duty technician within {radius} was notified. The first to tap Claim gets the job.",
+  "@techRecOfferHint": {
+    "placeholders": {
+      "radius": {}
+    }
+  },
   "techRecStartSearch": "Start searching",
   "techRecRecordResult": "Record search result",
   "techRecConfirmHubHandover": "Confirm handover to Hub / warehouse",

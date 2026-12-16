@@ -4251,6 +4251,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This technician is busy with another job.';
 
   @override
+  String get apiErrRecoveryAlreadyClaimed =>
+      'Another technician already claimed this recovery job.';
+
+  @override
+  String get apiErrRecoveryOfferNotFound =>
+      'You were not among the technicians offered this job.';
+
+  @override
   String get apiErrDroneFailureReasonInvalid =>
       'Invalid reason for this action.';
 
@@ -5021,6 +5029,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recStAwaitingAssignment => 'Awaiting recovery assignment';
 
   @override
+  String get recStOffered => 'Nearby technicians notified — awaiting claim';
+
+  @override
   String get recStAssigned => 'Assigned';
 
   @override
@@ -5085,6 +5096,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incEvReported => 'Parcel drop from drone recorded';
+
+  @override
+  String get incEvStallDetected =>
+      'System detected the drone stopped abnormally';
+
+  @override
+  String get incEvRecoveryOffered => 'Job offered to nearby technicians';
+
+  @override
+  String get incEvRecoveryNoCandidates =>
+      'No technician within the radius — awaiting admin assignment';
+
+  @override
+  String get incEvRecoveryClaimed => 'Technician claimed the job';
 
   @override
   String get incEvRecoveryAssigned => 'Recovery staff assigned';
@@ -8466,6 +8491,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cdiResolved => 'The parcel drop incident has been resolved';
+
+  @override
+  String get cdiStallInProgress =>
+      'The abnormal drone stop incident is being handled';
+
+  @override
+  String get cdiStallResolved =>
+      'The abnormal drone stop incident has been resolved';
 
   @override
   String get cdiCode => 'Incident code';
@@ -11967,6 +12000,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get techRecUrgentTag => 'Urgent search task · Drone down';
 
   @override
+  String get techRecStallTag => 'Drone stopped abnormally · go to the site';
+
+  @override
+  String get techRecStallOfferedTag =>
+      'Drone stopped abnormally near you · tap to claim';
+
+  @override
   String techRecIncidentHash(Object id) {
     return 'Incident #$id';
   }
@@ -11998,6 +12038,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get techRecGpsSourceDrone => 'drone GPS';
 
   @override
+  String get techRecGpsSourceLast => 'last position sent by the drone';
+
+  @override
   String get techRecGpsSourceFlightPath => 'estimated from flight path';
 
   @override
@@ -12007,6 +12050,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get techRecDirectionsToDrop => 'Directions to drop location';
 
   @override
+  String get techRecDirectionsToStall => 'Directions to the stopped drone';
+
+  @override
   String get techRecEvidence => 'Existing evidence';
 
   @override
@@ -12014,6 +12060,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get techRecAccept => 'Accept task';
+
+  @override
+  String get techRecClaim => 'Claim job';
+
+  @override
+  String techRecOfferDistance(Object distance) {
+    return 'You are about $distance from the drone';
+  }
+
+  @override
+  String techRecOfferHint(Object radius) {
+    return 'Every on-duty technician within $radius was notified. The first to tap Claim gets the job.';
+  }
 
   @override
   String get techRecStartSearch => 'Start searching';
