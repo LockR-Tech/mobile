@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'package:smart_laundry_locker/core/config/business_config_service.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_delivery_stage.dart';
@@ -18,6 +19,8 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/op
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_detail_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/receiver_order_card.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_payment_sheet.dart';
+import 'package:smart_laundry_locker/shared/widgets/app_payment_status_view.dart';
 import 'package:smart_laundry_locker/shared/widgets/app_lottie.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/services/platform_info.dart';
@@ -217,6 +220,101 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
     if (mounted) await _load();
   }
 
+  /// Số hiện trên nút trả phí: phần còn nợ nếu đã chốt, chưa chốt thì phí quá hạn tạm tính.
+  static num _overtimeDueOf(ReceiverOrderDetail d) {
+    final due = d.amountDue ?? 0;
+    return due > 0 ? due : (d.overtimeFee ?? 0);
+  }
+
+  /// F2-G19 — đơn quá hạn lấy, mã bị từ chối vì phí quá hạn chưa trả: người nhận chốt phí, xem số tiền,
+  /// trả bằng VietQR rồi mở ô ngay. Chỉ mở khi server đã ghi nhận PAID.
+  Future<void> _payOvertimeAndOpen() async {
+    final orderId = _detail.order.id;
+    ReceiverOrderDetail? assessed;
+    try {
+      assessed = ReceiverOrderDetail.tryParse(
+        await _service.receiverAssessOvertime(orderId),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      SmartDialog.showToast(LockerOpsService.errorMessage(e));
+      return;
+    }
+    if (!mounted) return;
+    if (assessed != null) setState(() => _detail = assessed!);
+    final due = (assessed ?? _detail).amountDue ?? 0;
+    if (due <= 0) {
+      // Phí vừa được trả (vd người gửi trả thay) — mở ô luôn.
+      await _unlock();
+      return;
+    }
+    final grace =
+        BusinessConfigService.instance.current.overtimeGracePeriodMinutes;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(context.l10n.recvPayOvertimeTitle),
+        content: Text(
+          context.l10n.recvPayOvertimeBody(fmtPrice(due), grace),
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(context.l10n.commonContinue),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final OrderPaymentOutcome outcome;
+    try {
+      outcome = await payOrderAndAwaitPaid(
+        context,
+        service: _service,
+        orderId: orderId,
+        total: due.toDouble(),
+        orderCode: _detail.order.orderCode,
+        description: context.l10n.ordOverdueFee,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      SmartDialog.showToast(LockerOpsService.errorMessage(e));
+      return;
+    }
+    if (!mounted) return;
+    if (outcome == OrderPaymentOutcome.cancelled) {
+      await _load();
+      return;
+    }
+    if (outcome == OrderPaymentOutcome.failed) {
+      showPaymentResultDialog<void>(
+        context,
+        type: PaymentStatusType.failure,
+        title: context.l10n.paymentFailed,
+        amountText: fmtPrice(due),
+        message: context.l10n.ordPaymentNotCompleted,
+      );
+      await _load();
+      return;
+    }
+    if (outcome == OrderPaymentOutcome.pending) {
+      SmartDialog.showToast(context.l10n.ordAwaitingPaymentOpenBox);
+      await _load();
+      return;
+    }
+    SmartDialog.showToast(context.l10n.recvOvertimePaidOpening);
+    await _load();
+    if (!mounted) return;
+    await _unlock();
+  }
+
   Future<void> _resetPin() async {
     final orderId = _detail.order.id;
     final confirm = await showDialog<bool>(
@@ -343,15 +441,29 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
             TourAnchor('recv-detail-code', child: _pickupCodeBlock(delegate)),
             const SizedBox(height: 12),
             if (o.canUnlockWithCode) ...[
-              TourAnchor(
-                'recv-detail-unlock',
-                child: OpsSheetAction(
-                label: context.l10n.recvOpenBoxPickup(o.boxLabel),
-                icon: LucideIcons.doorOpen,
-                primary: true,
-                onTap: _unlock,
+              // F2-G19: mã đang bị từ chối vì phí quá hạn ⇒ trả phí rồi mở ô thay cho nút mở ô.
+              if (d.overtimeUnpaid)
+                TourAnchor(
+                  'recv-detail-pay-overtime',
+                  child: OpsSheetAction(
+                    label: context.l10n.recvPayOvertimeAndOpen(
+                      fmtPrice(_overtimeDueOf(d)),
+                    ),
+                    icon: LucideIcons.creditCard,
+                    primary: true,
+                    onTap: _payOvertimeAndOpen,
+                  ),
+                )
+              else
+                TourAnchor(
+                  'recv-detail-unlock',
+                  child: OpsSheetAction(
+                  label: context.l10n.recvOpenBoxPickup(o.boxLabel),
+                  icon: LucideIcons.doorOpen,
+                  primary: true,
+                  onTap: _unlock,
+                  ),
                 ),
-              ),
               OpsSheetAction(
                 label: context.l10n.ordChangePin,
                 icon: LucideIcons.keyRound,
@@ -737,7 +849,11 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
             OpsBanner(
               tone: OpsBannerTone.danger,
               icon: LucideIcons.triangleAlert,
-              text: context.l10n.recvOverdueMayCharge,
+              text: _detail.overtimeUnpaid
+                  ? context.l10n.recvOverdueFeeDue(
+                      fmtPrice(_overtimeDueOf(_detail)),
+                    )
+                  : context.l10n.recvOverdueMayCharge,
             ),
           ],
         ],

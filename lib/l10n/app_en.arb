@@ -874,7 +874,7 @@
   "ordStorageExpiredCheck": "The storage period expired {hours}, so the items can no longer be collected at the locker. A technician brings them to the counter; open Collect at the counter to see the status and map, and wait for the ready notice before going.",
   "ordOverduePaidOpen": "The overtime fee for this overdue order is paid. Please open the compartment, take your items and return the locker.",
   "ordOverdueNeedPay": "The pickup is overdue — pay the overtime fee to open the locker. {policy}",
-  "ordOverdueHandedOver": "The pickup deadline has passed and the recipient has not collected the parcel yet. Overtime fees are accruing; the recipient should collect it as soon as possible.",
+  "ordOverdueHandedOver": "The pickup deadline has passed and the recipient has not collected the parcel yet. The overdue fee is accruing: the recipient pays it in the app to open the compartment, or you tap Pay the overdue fee for the receiver.",
   "ordUnpaidHold": "This order is unpaid. Please pay within {minutes} minutes to hold the locker, or tap \"Cancel order\" below to release the compartment now.",
   "ordPlace": "Place",
   "ordNewBox": "New compartment",
@@ -5924,5 +5924,14 @@
   "tagEmergencyOpen": "[EMERGENCY OPEN]",
   "tagEmergencyOpenNewBox": "[EMERGENCY OPEN NEW BOX]",
   "techRecErrTargetBoxSame": "Destination box must be different from the incident box.",
-  "techRecErrForceOpenBoxMismatch": "This ticket only allows opening the reported box — use Inspect Locker for other boxes."
+  "techRecErrForceOpenBoxMismatch": "This ticket only allows opening the reported box — use Inspect Locker for other boxes.",
+  "recvPayOvertimeAndOpen": "Pay overdue fee ({amount}) & open",
+  "recvOverdueFeeDue": "The pickup is overdue — pay the {amount} overdue fee to open the compartment.",
+  "recvPayOvertimeTitle": "Pay overdue fee",
+  "recvPayOvertimeBody": "The pickup deadline has passed, so the code cannot open the compartment for now. Pay {amount} by VietQR and the app opens the compartment for you. The fee is counted up to the moment you pay; if you have not picked up after {minutes} minutes, it keeps counting.",
+  "recvOvertimePaidOpening": "Overdue fee paid — open the compartment to pick up.",
+  "ordPayOvertimeForReceiver": "Pay the overdue fee for the receiver ({amount})",
+  "ordPayForReceiverTitle": "Pay the overdue fee for the receiver",
+  "ordPayForReceiverBody": "The receiver has not picked up yet, so the code cannot open the compartment for now. You pay {amount} by VietQR. You do not open the compartment — the receiver is notified and picks up with the same code. The fee is counted up to the moment you pay; if the receiver has not picked up after {minutes} minutes, it keeps counting.",
+  "ordPaidForReceiver": "Overdue fee paid — the receiver has been notified to pick up."
 }

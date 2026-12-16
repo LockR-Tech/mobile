@@ -44,6 +44,39 @@ void main() {
       );
     });
 
+    test('F2-G19: đọc phí quá hạn và lý do mã bị chặn', () {
+      final blocked = ReceiverOrderDetail.tryParse({
+        'id': 21,
+        'status': 'STORING',
+        'readyForPickup': true,
+        'overdue': true,
+        'overtimeFee': 2500,
+        'amountDue': '2500',
+        'accessBlockReason': 'overtime_fee_unpaid',
+      })!;
+      expect(blocked.overtimeFee, 2500);
+      expect(blocked.amountDue, 2500);
+      expect(blocked.overtimeUnpaid, isTrue);
+
+      // Server cũ không trả ba trường này ⇒ không hiện nút trả phí.
+      final old = ReceiverOrderDetail.tryParse({
+        'id': 21,
+        'status': 'STORING',
+        'readyForPickup': true,
+        'overdue': true,
+      })!;
+      expect(old.overtimeFee, isNull);
+      expect(old.overtimeUnpaid, isFalse);
+
+      // Đơn đã lấy xong thì không còn trả phí ở đây.
+      final done = ReceiverOrderDetail.tryParse({
+        'id': 21,
+        'status': 'COMPLETED',
+        'accessBlockReason': 'OVERTIME_FEE_UNPAID',
+      })!;
+      expect(done.overtimeUnpaid, isFalse);
+    });
+
     test('bản từ danh sách chưa có phần chi tiết', () {
       final d = ReceiverOrderDetail.tryParse({'id': 5})!;
       expect(d.parcel, isNull);

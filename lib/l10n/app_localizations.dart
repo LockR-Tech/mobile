@@ -5345,7 +5345,7 @@ abstract class AppLocalizations {
   /// No description provided for @ordOverdueHandedOver.
   ///
   /// In vi, this message translates to:
-  /// **'Đơn đã quá hạn lấy nhưng người nhận chưa lấy hàng. Phí quá giờ đang được tính, người nhận nên lấy càng sớm càng tốt.'**
+  /// **'Đơn đã quá hạn lấy nhưng người nhận chưa lấy hàng. Phí quá hạn đang được tính: người nhận trả phí trong app để mở ô, hoặc bạn bấm Trả phí quá hạn thay người nhận.'**
   String get ordOverdueHandedOver;
 
   /// No description provided for @ordUnpaidHold.
@@ -28386,6 +28386,60 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Phiếu chỉ cho mở ô đã báo — ô khác hãy mở ở Kiểm tra tủ.'**
   String get techRecErrForceOpenBoxMismatch;
+
+  /// No description provided for @recvPayOvertimeAndOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả phí quá hạn ({amount}) & mở ô'**
+  String recvPayOvertimeAndOpen(Object amount);
+
+  /// No description provided for @recvOverdueFeeDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã quá hạn lấy — trả phí quá hạn {amount} để mở ô.'**
+  String recvOverdueFeeDue(Object amount);
+
+  /// No description provided for @recvPayOvertimeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả phí quá hạn'**
+  String get recvPayOvertimeTitle;
+
+  /// No description provided for @recvPayOvertimeBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã quá hạn lấy hàng nên mã tạm không mở được ô. Trả {amount} bằng VietQR, xong app mở ô cho bạn. Phí tính tới lúc trả; sau {minutes} phút chưa lấy thì phí tính tiếp.'**
+  String recvPayOvertimeBody(Object amount, Object minutes);
+
+  /// No description provided for @recvOvertimePaidOpening.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã trả phí quá hạn — mở ô để lấy hàng.'**
+  String get recvOvertimePaidOpening;
+
+  /// No description provided for @ordPayOvertimeForReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả phí quá hạn thay người nhận ({amount})'**
+  String ordPayOvertimeForReceiver(Object amount);
+
+  /// No description provided for @ordPayForReceiverTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả phí quá hạn thay người nhận'**
+  String get ordPayForReceiverTitle;
+
+  /// No description provided for @ordPayForReceiverBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận chưa lấy hàng nên mã tạm không mở được ô. Bạn trả {amount} bằng VietQR. Bạn không mở ô — người nhận được báo và lấy hàng bằng mã cũ. Phí tính tới lúc trả; sau {minutes} phút người nhận chưa lấy thì phí tính tiếp.'**
+  String ordPayForReceiverBody(Object amount, Object minutes);
+
+  /// No description provided for @ordPaidForReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã trả phí quá hạn — người nhận đã được báo để lấy hàng.'**
+  String get ordPaidForReceiver;
 }
 
 class _AppLocalizationsDelegate

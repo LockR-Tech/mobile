@@ -1373,6 +1373,85 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
     }
   }
 
+  /// F2-G19 — người gửi trả phí quá hạn thay người nhận: chốt phí, xem số tiền, trả bằng VietQR. Người gửi
+  /// không mở ô (hàng đã bàn giao); server báo người nhận lấy bằng mã cũ.
+  Future<void> _payOvertimeForReceiverFlow(
+    Map<String, dynamic> order,
+    num fee,
+  ) async {
+    final orderId = _asInt(order['id']);
+    if (orderId == null) return;
+    try {
+      final assessed = await _service.assessOvertime(orderId);
+      if (assessed.isNotEmpty) order = assessed;
+    } catch (e) {
+      _snack(LockerOpsService.errorMessage(e));
+      return;
+    }
+    if (!mounted) return;
+    final due = orderAmountDue(order);
+    if (due <= 0) {
+      _snack(context.l10n.ordNoOvertimeFeeDue);
+      await _load();
+      return;
+    }
+    final grace = businessConfig.overtimeGracePeriodMinutes;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(context.l10n.ordPayForReceiverTitle),
+        content: Text(
+          context.l10n.ordPayForReceiverBody(fmtPrice(due), grace),
+          style: const TextStyle(fontSize: 14, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(context.l10n.commonContinue),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    businessConfigService.refresh();
+    final OrderPaymentOutcome outcome;
+    try {
+      outcome = await payOrderAndAwaitPaid(
+        context,
+        service: _service,
+        orderId: orderId,
+        total: due,
+        description: context.l10n.ordOverdueFee,
+      );
+    } catch (e) {
+      _snack(LockerOpsService.errorMessage(e));
+      return;
+    }
+    if (!mounted) return;
+    switch (outcome) {
+      case OrderPaymentOutcome.cancelled:
+        break;
+      case OrderPaymentOutcome.failed:
+        showPaymentResultDialog<void>(
+          context,
+          type: PaymentStatusType.failure,
+          title: context.l10n.paymentFailed,
+          amountText: fmtPrice(due),
+          message: context.l10n.ordPaymentNotCompleted,
+        );
+      case OrderPaymentOutcome.pending:
+        _snack(context.l10n.ordAwaitingPaymentPull);
+      case OrderPaymentOutcome.paid:
+        _snack(context.l10n.ordPaidForReceiver);
+    }
+    await _load();
+  }
+
   /// Thanh toán phí quá giờ để mở ô (Pay-to-Unlock): xem bảng kê, chọn phương
   /// thức admin đang bật, chỉ mở ô khi server đã ghi nhận PAID.
   Future<void> _payOvertimeFlow(Map<String, dynamic> order, num fee) async {
@@ -1845,6 +1924,11 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
             final latest = latestOrder;
             Navigator.pop(ctx);
             await _payOvertimeFlow(latest, fee);
+          },
+          onPayOvertimeForReceiver: (id, fee) async {
+            final latest = latestOrder;
+            Navigator.pop(ctx);
+            await _payOvertimeForReceiverFlow(latest, fee);
           },
           onPayAndComplete: (id) async {
             final latest = latestOrder;
@@ -4342,6 +4426,7 @@ class _MyLockerOrderDetailPage extends StatefulWidget {
     required this.onPayOvertime,
     required this.onOpenLocker,
     required this.onTrackDrone,
+    this.onPayOvertimeForReceiver,
     this.onPayAndComplete,
     this.onResetPin,
     this.onReceiverEmail,
@@ -4370,6 +4455,9 @@ class _MyLockerOrderDetailPage extends StatefulWidget {
   final VoidCallback onDirections;
   final void Function(int orderId) onPay;
   final void Function(int orderId, num fee) onPayOvertime;
+
+  /// F2-G19 — người gửi trả phí quá hạn thay người nhận (chỉ trả, không mở ô).
+  final void Function(int orderId, num fee)? onPayOvertimeForReceiver;
   final VoidCallback onOpenLocker;
   final void Function(int orderId) onTrackDrone;
   final void Function(int orderId)? onPayAndComplete;
@@ -4578,6 +4666,7 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
               onDirections: widget.onDirections,
               onPay: widget.onPay,
               onPayOvertime: widget.onPayOvertime,
+              onPayOvertimeForReceiver: widget.onPayOvertimeForReceiver,
               onPayAndComplete: widget.onPayAndComplete,
               onOpenLocker: widget.onOpenLocker,
               onTrackDrone: widget.onTrackDrone,
@@ -4625,6 +4714,7 @@ class _DetailSheet extends StatelessWidget {
     required this.onPayOvertime,
     required this.onOpenLocker,
     required this.onTrackDrone,
+    this.onPayOvertimeForReceiver,
     this.onPayAndComplete,
     this.onResetPin,
     this.onReceiverEmail,
@@ -4654,6 +4744,9 @@ class _DetailSheet extends StatelessWidget {
   final VoidCallback onDirections;
   final void Function(int orderId) onPay;
   final void Function(int orderId, num fee) onPayOvertime;
+
+  /// F2-G19 — người gửi trả phí quá hạn thay người nhận (chỉ trả, không mở ô).
+  final void Function(int orderId, num fee)? onPayOvertimeForReceiver;
   final VoidCallback onOpenLocker;
   final void Function(int orderId) onTrackDrone;
   final void Function(int orderId)? onPayAndComplete;
@@ -4986,6 +5079,27 @@ class _DetailSheet extends StatelessWidget {
                   )
               ? null
               : () => onConfirmDrop(id),
+          ),
+        ),
+      // F2-G19: hàng đã bàn giao cho người nhận (người gửi không mở ô) mà quá hạn chưa trả phí ⇒ người gửi trả
+      // thay; người nhận được báo và lấy bằng mã cũ.
+      if (onPayOvertimeForReceiver != null &&
+          isHandedOverSend &&
+          rawStatus == 'STORING' &&
+          !isRental &&
+          !boxIncident &&
+          needsPayOvertime)
+        TourAnchor(
+          'order-act-overtime-for-receiver',
+          child: OpsSheetAction(
+            label: context.l10n.ordPayOvertimeForReceiver(
+              fmtPrice(
+                orderAmountDue(order) > 0 ? orderAmountDue(order) : overtimeFee,
+              ),
+            ),
+            icon: LucideIcons.creditCard,
+            primary: true,
+            onTap: () => onPayOvertimeForReceiver!(id, overtimeFee),
           ),
         ),
       if (canCreatorOpenToPickup) ...[

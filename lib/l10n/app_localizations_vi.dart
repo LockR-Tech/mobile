@@ -3009,7 +3009,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ordOverdueHandedOver =>
-      'Đơn đã quá hạn lấy nhưng người nhận chưa lấy hàng. Phí quá giờ đang được tính, người nhận nên lấy càng sớm càng tốt.';
+      'Đơn đã quá hạn lấy nhưng người nhận chưa lấy hàng. Phí quá hạn đang được tính: người nhận trả phí trong app để mở ô, hoặc bạn bấm Trả phí quá hạn thay người nhận.';
 
   @override
   String ordUnpaidHold(Object minutes) {
@@ -16780,4 +16780,43 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get techRecErrForceOpenBoxMismatch =>
       'Phiếu chỉ cho mở ô đã báo — ô khác hãy mở ở Kiểm tra tủ.';
+
+  @override
+  String recvPayOvertimeAndOpen(Object amount) {
+    return 'Trả phí quá hạn ($amount) & mở ô';
+  }
+
+  @override
+  String recvOverdueFeeDue(Object amount) {
+    return 'Đơn đã quá hạn lấy — trả phí quá hạn $amount để mở ô.';
+  }
+
+  @override
+  String get recvPayOvertimeTitle => 'Trả phí quá hạn';
+
+  @override
+  String recvPayOvertimeBody(Object amount, Object minutes) {
+    return 'Đơn đã quá hạn lấy hàng nên mã tạm không mở được ô. Trả $amount bằng VietQR, xong app mở ô cho bạn. Phí tính tới lúc trả; sau $minutes phút chưa lấy thì phí tính tiếp.';
+  }
+
+  @override
+  String get recvOvertimePaidOpening =>
+      'Đã trả phí quá hạn — mở ô để lấy hàng.';
+
+  @override
+  String ordPayOvertimeForReceiver(Object amount) {
+    return 'Trả phí quá hạn thay người nhận ($amount)';
+  }
+
+  @override
+  String get ordPayForReceiverTitle => 'Trả phí quá hạn thay người nhận';
+
+  @override
+  String ordPayForReceiverBody(Object amount, Object minutes) {
+    return 'Người nhận chưa lấy hàng nên mã tạm không mở được ô. Bạn trả $amount bằng VietQR. Bạn không mở ô — người nhận được báo và lấy hàng bằng mã cũ. Phí tính tới lúc trả; sau $minutes phút người nhận chưa lấy thì phí tính tiếp.';
+  }
+
+  @override
+  String get ordPaidForReceiver =>
+      'Đã trả phí quá hạn — người nhận đã được báo để lấy hàng.';
 }
