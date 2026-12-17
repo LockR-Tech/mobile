@@ -326,12 +326,16 @@ class OpsCard extends StatelessWidget {
 
 /// Pill status chip.
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.status, {super.key});
+  const StatusChip(this.status, {super.key, this.label, this.color});
   final String? status;
+
+  /// Nhãn / màu riêng thay cho nhãn theo [status] (vd. đơn nhận đang lưu kho tại quầy — F2-G20).
+  final String? label;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final color = statusColor(status);
+    final color = this.color ?? statusColor(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -340,7 +344,7 @@ class StatusChip extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Text(
-        statusLabel(status),
+        label ?? statusLabel(status),
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,

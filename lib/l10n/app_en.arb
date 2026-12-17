@@ -5975,5 +5975,29 @@
       "distance": {},
       "minutes": {}
     }
-  }
+  },
+  "recvStorageStageAwaiting": "Moving to counter",
+  "recvStorageStageInTransit": "On the way to counter",
+  "recvStorageStageAtCounter": "Ready at counter",
+  "recvNotReceivedYet": "Not picked up yet",
+  "recvCancelledShort": "Order cancelled",
+  "recvStorageCardAwaiting": "The pickup deadline passed, so the parcel is being moved to the counter. We'll notify you when it arrives.",
+  "recvStorageCardInTransit": "The parcel is on its way to the counter. We'll notify you when the counter receives it.",
+  "recvStorageCardAtCounter": "The parcel is at the counter. Go there and give the last 4 digits of the receiver's phone number to collect it.",
+  "recvStorageCardFeeUnpaid": "The storage fee is unpaid — you can pay it in the app yourself, no need to wait for the sender.",
+  "recvStorageFeeDue": "{amount} storage fee is still unpaid. Pay it now in the app (no need to wait for the sender) or pay at the counter when you collect.",
+  "@recvStorageFeeDue": {"placeholders": {"amount": {}}},
+  "recvStorageFeePaid": "The storage fee is fully paid — just collect the parcel at the counter.",
+  "recvStorageBring": "At the counter, give the last 4 digits of the receiver's phone number on the order ({last4}) so staff can check and hand over the parcel.",
+  "@recvStorageBring": {"placeholders": {"last4": {}}},
+  "recvStorageBringNoPhone": "At the counter, give the last 4 digits of the receiver's phone number on the order so staff can check and hand over the parcel.",
+  "recvStorageViewCounter": "Counter & directions",
+  "recvPayStorageFee": "Pay storage fee {amount}",
+  "@recvPayStorageFee": {"placeholders": {"amount": {}}},
+  "recvPayStorageTitle": "Pay the storage fee?",
+  "recvPayStorageBody": "The pickup deadline passed, so the parcel was moved to the counter. Transfer {amount} by VietQR on the sender's behalf; the sender is told the fee is paid and you only need the last 4 phone digits at the counter.",
+  "@recvPayStorageBody": {"placeholders": {"amount": {}}},
+  "recvStorageFeeDesc": "Storage fee",
+  "recvStoragePaidToast": "Storage fee paid. Collect your parcel at the counter once it's there.",
+  "recvStorageCounterBring": "Bring your phone; staff will ask for the last 4 digits of the receiver's phone number on the order. Any remaining fee can be paid in the app or at the counter."
 }

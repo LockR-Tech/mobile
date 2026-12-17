@@ -17294,4 +17294,80 @@ class AppLocalizationsEn extends AppLocalizations {
   String techRecMapEta(Object distance, Object minutes) {
     return '$distance · ~$minutes min';
   }
+
+  @override
+  String get recvStorageStageAwaiting => 'Moving to counter';
+
+  @override
+  String get recvStorageStageInTransit => 'On the way to counter';
+
+  @override
+  String get recvStorageStageAtCounter => 'Ready at counter';
+
+  @override
+  String get recvNotReceivedYet => 'Not picked up yet';
+
+  @override
+  String get recvCancelledShort => 'Order cancelled';
+
+  @override
+  String get recvStorageCardAwaiting =>
+      'The pickup deadline passed, so the parcel is being moved to the counter. We\'ll notify you when it arrives.';
+
+  @override
+  String get recvStorageCardInTransit =>
+      'The parcel is on its way to the counter. We\'ll notify you when the counter receives it.';
+
+  @override
+  String get recvStorageCardAtCounter =>
+      'The parcel is at the counter. Go there and give the last 4 digits of the receiver\'s phone number to collect it.';
+
+  @override
+  String get recvStorageCardFeeUnpaid =>
+      'The storage fee is unpaid — you can pay it in the app yourself, no need to wait for the sender.';
+
+  @override
+  String recvStorageFeeDue(Object amount) {
+    return '$amount storage fee is still unpaid. Pay it now in the app (no need to wait for the sender) or pay at the counter when you collect.';
+  }
+
+  @override
+  String get recvStorageFeePaid =>
+      'The storage fee is fully paid — just collect the parcel at the counter.';
+
+  @override
+  String recvStorageBring(Object last4) {
+    return 'At the counter, give the last 4 digits of the receiver\'s phone number on the order ($last4) so staff can check and hand over the parcel.';
+  }
+
+  @override
+  String get recvStorageBringNoPhone =>
+      'At the counter, give the last 4 digits of the receiver\'s phone number on the order so staff can check and hand over the parcel.';
+
+  @override
+  String get recvStorageViewCounter => 'Counter & directions';
+
+  @override
+  String recvPayStorageFee(Object amount) {
+    return 'Pay storage fee $amount';
+  }
+
+  @override
+  String get recvPayStorageTitle => 'Pay the storage fee?';
+
+  @override
+  String recvPayStorageBody(Object amount) {
+    return 'The pickup deadline passed, so the parcel was moved to the counter. Transfer $amount by VietQR on the sender\'s behalf; the sender is told the fee is paid and you only need the last 4 phone digits at the counter.';
+  }
+
+  @override
+  String get recvStorageFeeDesc => 'Storage fee';
+
+  @override
+  String get recvStoragePaidToast =>
+      'Storage fee paid. Collect your parcel at the counter once it\'s there.';
+
+  @override
+  String get recvStorageCounterBring =>
+      'Bring your phone; staff will ask for the last 4 digits of the receiver\'s phone number on the order. Any remaining fee can be paid in the app or at the counter.';
 }

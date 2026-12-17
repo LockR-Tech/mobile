@@ -28596,6 +28596,126 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{distance} · ~{minutes} phút'**
   String techRecMapEta(Object distance, Object minutes);
+
+  /// No description provided for @recvStorageStageAwaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ mang về quầy'**
+  String get recvStorageStageAwaiting;
+
+  /// No description provided for @recvStorageStageInTransit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang mang về quầy'**
+  String get recvStorageStageInTransit;
+
+  /// No description provided for @recvStorageStageAtCounter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ nhận tại quầy'**
+  String get recvStorageStageAtCounter;
+
+  /// No description provided for @recvNotReceivedYet.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhận hàng'**
+  String get recvNotReceivedYet;
+
+  /// No description provided for @recvCancelledShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã huỷ'**
+  String get recvCancelledShort;
+
+  /// No description provided for @recvStorageCardAwaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá hạn lấy tại tủ nên hàng được chuyển về quầy. Bạn sẽ được báo khi hàng tới quầy.'**
+  String get recvStorageCardAwaiting;
+
+  /// No description provided for @recvStorageCardInTransit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hàng đang được mang về quầy. Bạn sẽ được báo khi quầy nhận hàng.'**
+  String get recvStorageCardInTransit;
+
+  /// No description provided for @recvStorageCardAtCounter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hàng đã ở quầy. Tới quầy, đọc 4 số cuối điện thoại người nhận để nhận hàng.'**
+  String get recvStorageCardAtCounter;
+
+  /// No description provided for @recvStorageCardFeeUnpaid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phí lưu kho chưa thanh toán — bạn tự trả được trên app, không cần chờ người gửi.'**
+  String get recvStorageCardFeeUnpaid;
+
+  /// No description provided for @recvStorageFeeDue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn {amount} phí lưu kho chưa thanh toán. Bạn trả ngay trên app (không cần chờ người gửi) hoặc trả tại quầy khi nhận hàng.'**
+  String recvStorageFeeDue(Object amount);
+
+  /// No description provided for @recvStorageFeePaid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phí lưu kho đã thanh toán đủ — tới quầy chỉ cần nhận hàng.'**
+  String get recvStorageFeePaid;
+
+  /// No description provided for @recvStorageBring.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khi tới quầy, đọc 4 số cuối số điện thoại người nhận trên đơn ({last4}) để nhân viên đối chiếu và trao hàng.'**
+  String recvStorageBring(Object last4);
+
+  /// No description provided for @recvStorageBringNoPhone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khi tới quầy, đọc 4 số cuối số điện thoại người nhận trên đơn để nhân viên đối chiếu và trao hàng.'**
+  String get recvStorageBringNoPhone;
+
+  /// No description provided for @recvStorageViewCounter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem quầy & chỉ đường'**
+  String get recvStorageViewCounter;
+
+  /// No description provided for @recvPayStorageFee.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả phí lưu kho {amount}'**
+  String recvPayStorageFee(Object amount);
+
+  /// No description provided for @recvPayStorageTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả phí lưu kho?'**
+  String get recvPayStorageTitle;
+
+  /// No description provided for @recvPayStorageBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hàng đã quá hạn lấy tại tủ nên được chuyển về quầy. Bạn chuyển {amount} bằng VietQR thay người gửi; xong, người gửi được báo là phí đã trả và bạn tới quầy chỉ cần đọc 4 số cuối điện thoại để nhận hàng.'**
+  String recvPayStorageBody(Object amount);
+
+  /// No description provided for @recvStorageFeeDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phí lưu kho'**
+  String get recvStorageFeeDesc;
+
+  /// No description provided for @recvStoragePaidToast.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thanh toán phí lưu kho. Mời bạn tới quầy nhận hàng khi hàng đã ở quầy.'**
+  String get recvStoragePaidToast;
+
+  /// No description provided for @recvStorageCounterBring.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mang theo điện thoại; nhân viên hỏi 4 số cuối số điện thoại người nhận trên đơn. Phí còn thiếu (nếu có) trả trên app hoặc tại quầy.'**
+  String get recvStorageCounterBring;
 }
 
 class _AppLocalizationsDelegate

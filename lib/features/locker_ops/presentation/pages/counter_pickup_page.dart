@@ -78,12 +78,16 @@ class CounterPickupPage extends StatelessWidget {
     required this.order,
     required this.amountDueLabel,
     required this.needsPayment,
+    this.bringNote,
     super.key,
   });
 
   final Map<String, dynamic> order;
   final String amountDueLabel;
   final bool needsPayment;
+
+  /// Câu nhắc mang gì tới quầy; null ⇒ câu của chủ đơn. Người nhận (F2-G20) đọc 4 số cuối SĐT người nhận.
+  final String? bringNote;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +224,7 @@ class CounterPickupPage extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              l10n.counterPickupBring,
+              bringNote ?? l10n.counterPickupBring,
               style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF374151)),
             ),
             if (needsPayment) ...[

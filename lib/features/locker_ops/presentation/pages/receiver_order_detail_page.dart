@@ -15,6 +15,8 @@ import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service
 import 'package:smart_laundry_locker/features/locker_ops/data/order_milestone.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/receiver_order.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/receiver_order_detail.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/counter_pickup_page.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/receiver_status.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_detail_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/receiver_order_card.dart';
@@ -315,6 +317,165 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
     await _unlock();
   }
 
+  /// 4 số cuối SĐT người nhận trên đơn — nhân viên quầy hỏi đúng số này khi trao hàng.
+  String? get _receiverPhoneLast4 {
+    final digits = (_detail.order.receiverPhone ?? '').replaceAll(RegExp(r'\D'), '');
+    return digits.length >= 4 ? digits.substring(digits.length - 4) : null;
+  }
+
+  String get _storageBringNote {
+    final last4 = _receiverPhoneLast4;
+    return last4 == null
+        ? context.l10n.recvStorageBringNoPhone
+        : context.l10n.recvStorageBring(last4);
+  }
+
+  /// F2-G20 — trang "Nhận đồ tại quầy" (dùng chung với chủ đơn): tình trạng mang hàng về quầy, bản đồ,
+  /// chỉ đường, gọi quầy. Bấm thanh toán ở đó ⇒ trả phí lưu kho luôn (không hỏi lại).
+  Future<void> _openCounter() async {
+    final d = _detail;
+    final due = d.storageAmountDue;
+    final pay = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CounterPickupPage(
+          order: d.counterPickupData,
+          amountDueLabel: fmtPrice(due),
+          needsPayment: due > 0,
+          bringNote: context.l10n.recvStorageCounterBring,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (pay == true && due > 0) {
+      await _payStorageFee(confirm: false);
+    } else {
+      await _load();
+    }
+  }
+
+  /// F2-G20 — hàng quá hạn đã chuyển về quầy mà phí lưu kho chưa trả (người gửi chưa trả kịp): người nhận tự
+  /// trả bằng VietQR ngay trên app, khỏi chờ người gửi. Server báo người gửi là phí đã trả; tới quầy chỉ còn
+  /// đối chiếu 4 số cuối SĐT. Trả ở quầy (tiền mặt / chuyển khoản) vẫn được.
+  Future<void> _payStorageFee({bool confirm = true}) async {
+    final orderId = _detail.order.id;
+    final due = _detail.storageAmountDue;
+    if (due <= 0) {
+      await _load();
+      return;
+    }
+    if (confirm) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(context.l10n.recvPayStorageTitle),
+          content: Text(
+            context.l10n.recvPayStorageBody(fmtPrice(due)),
+            style: const TextStyle(fontSize: 14, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(context.l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(context.l10n.commonContinue),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+
+    final OrderPaymentOutcome outcome;
+    try {
+      outcome = await payOrderAndAwaitPaid(
+        context,
+        service: _service,
+        orderId: orderId,
+        total: due.toDouble(),
+        orderCode: _detail.order.orderCode,
+        description: context.l10n.recvStorageFeeDesc,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      SmartDialog.showToast(LockerOpsService.errorMessage(e));
+      await _load();
+      return;
+    }
+    if (!mounted) return;
+    if (outcome == OrderPaymentOutcome.failed) {
+      showPaymentResultDialog<void>(
+        context,
+        type: PaymentStatusType.failure,
+        title: context.l10n.paymentFailed,
+        amountText: fmtPrice(due),
+        message: context.l10n.ordPaymentNotCompleted,
+      );
+    } else if (outcome == OrderPaymentOutcome.paid) {
+      SmartDialog.showToast(context.l10n.recvStoragePaidToast);
+    }
+    await _load();
+  }
+
+  /// Khối "Nhận đồ tại quầy" thay cho mã lấy hàng khi hàng đã chuyển về quầy: hàng đang ở đâu, phí lưu kho,
+  /// cần mang gì tới quầy.
+  Widget _storageBlock() {
+    final d = _detail;
+    final o = d.order;
+    final stage = CounterPickupStage.parse(o.storageStage);
+    final due = d.storageAmountDue;
+    final place = CounterPlace.fromOrder(d.counterPickupData);
+    final (tone, icon, title, body) = switch (stage) {
+      CounterPickupStage.awaitingRetrieval => (
+        OpsBannerTone.warning,
+        LucideIcons.hourglass,
+        context.l10n.counterPickupAwaitingTitle,
+        context.l10n.recvStorageCardAwaiting,
+      ),
+      CounterPickupStage.inTransit => (
+        OpsBannerTone.info,
+        LucideIcons.truck,
+        context.l10n.counterPickupInTransitTitle,
+        context.l10n.recvStorageCardInTransit,
+      ),
+      CounterPickupStage.atCounter => (
+        OpsBannerTone.success,
+        LucideIcons.store,
+        context.l10n.counterPickupReadyTitle,
+        context.l10n.recvStorageCardAtCounter,
+      ),
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OpsBanner(tone: tone, icon: icon, text: '$title\n$body'),
+        if (place?.name != null || place?.address != null) ...[
+          const SizedBox(height: 10),
+          OpsInfoRow(
+            icon: LucideIcons.store,
+            label: context.l10n.counterPickupPlaceLabel,
+            value: [place?.name, place?.address].whereType<String>().join(' — '),
+          ),
+        ],
+        const SizedBox(height: 10),
+        OpsBanner(
+          tone: due > 0 ? OpsBannerTone.danger : OpsBannerTone.success,
+          icon: due > 0 ? LucideIcons.wallet : LucideIcons.circleCheck,
+          text: due > 0
+              ? context.l10n.recvStorageFeeDue(fmtPrice(due))
+              : context.l10n.recvStorageFeePaid,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          _storageBringNote,
+          style: const TextStyle(fontSize: 13, height: 1.4, color: opsMutedText),
+        ),
+      ],
+    );
+  }
+
   Future<void> _resetPin() async {
     final orderId = _detail.order.id;
     final confirm = await showDialog<bool>(
@@ -429,17 +590,39 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
         (o.lockerLatitude != null && o.lockerLongitude != null) ||
         (o.lockerAddress ?? '').isNotEmpty;
     final ownerTitle = delegate ? context.l10n.recvDelegator : context.l10n.recvSender;
+    final inStorage = o.isInStorage;
 
     return [
-      // 2. Mã lấy hàng + thao tác của thẻ.
+      // 2. Mã lấy hàng + thao tác của thẻ. Hàng đã chuyển về quầy (F2-G20) ⇒ "Nhận đồ tại quầy".
       OrderDetailSection(
-        title: context.l10n.recvPickupCode,
-        icon: LucideIcons.keyRound,
+        title: inStorage ? context.l10n.ordPickupAtCounter : context.l10n.recvPickupCode,
+        icon: inStorage ? LucideIcons.store : LucideIcons.keyRound,
         footer: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TourAnchor('recv-detail-code', child: _pickupCodeBlock(delegate)),
+            if (inStorage)
+              TourAnchor('recv-detail-counter', child: _storageBlock())
+            else
+              TourAnchor('recv-detail-code', child: _pickupCodeBlock(delegate)),
             const SizedBox(height: 12),
+            if (inStorage) ...[
+              if (d.storageAmountDue > 0)
+                TourAnchor(
+                  'recv-detail-pay-storage',
+                  child: OpsSheetAction(
+                    label: context.l10n.recvPayStorageFee(fmtPrice(d.storageAmountDue)),
+                    icon: LucideIcons.creditCard,
+                    primary: true,
+                    onTap: _payStorageFee,
+                  ),
+                ),
+              OpsSheetAction(
+                label: context.l10n.recvStorageViewCounter,
+                icon: LucideIcons.map,
+                primary: d.storageAmountDue <= 0,
+                onTap: _openCounter,
+              ),
+            ],
             if (o.canUnlockWithCode) ...[
               // F2-G19: mã đang bị từ chối vì phí quá hạn ⇒ trả phí rồi mở ô thay cho nút mở ô.
               if (d.overtimeUnpaid)
@@ -996,7 +1179,12 @@ class _Header extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            StatusChip(status),
+            // F2-G20 — đơn đã chuyển về quầy: nhãn theo giai đoạn, màu hổ phách (không phải "Quá hạn" đỏ).
+            StatusChip(
+              status,
+              label: receiverStorageLabel(o),
+              color: o.isInStorage ? receiverStorageColor : null,
+            ),
           ],
         ),
         const SizedBox(height: 10),

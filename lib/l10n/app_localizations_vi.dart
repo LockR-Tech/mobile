@@ -16909,4 +16909,80 @@ class AppLocalizationsVi extends AppLocalizations {
   String techRecMapEta(Object distance, Object minutes) {
     return '$distance · ~$minutes phút';
   }
+
+  @override
+  String get recvStorageStageAwaiting => 'Chờ mang về quầy';
+
+  @override
+  String get recvStorageStageInTransit => 'Đang mang về quầy';
+
+  @override
+  String get recvStorageStageAtCounter => 'Chờ nhận tại quầy';
+
+  @override
+  String get recvNotReceivedYet => 'Chưa nhận hàng';
+
+  @override
+  String get recvCancelledShort => 'Đơn đã huỷ';
+
+  @override
+  String get recvStorageCardAwaiting =>
+      'Quá hạn lấy tại tủ nên hàng được chuyển về quầy. Bạn sẽ được báo khi hàng tới quầy.';
+
+  @override
+  String get recvStorageCardInTransit =>
+      'Hàng đang được mang về quầy. Bạn sẽ được báo khi quầy nhận hàng.';
+
+  @override
+  String get recvStorageCardAtCounter =>
+      'Hàng đã ở quầy. Tới quầy, đọc 4 số cuối điện thoại người nhận để nhận hàng.';
+
+  @override
+  String get recvStorageCardFeeUnpaid =>
+      'Phí lưu kho chưa thanh toán — bạn tự trả được trên app, không cần chờ người gửi.';
+
+  @override
+  String recvStorageFeeDue(Object amount) {
+    return 'Còn $amount phí lưu kho chưa thanh toán. Bạn trả ngay trên app (không cần chờ người gửi) hoặc trả tại quầy khi nhận hàng.';
+  }
+
+  @override
+  String get recvStorageFeePaid =>
+      'Phí lưu kho đã thanh toán đủ — tới quầy chỉ cần nhận hàng.';
+
+  @override
+  String recvStorageBring(Object last4) {
+    return 'Khi tới quầy, đọc 4 số cuối số điện thoại người nhận trên đơn ($last4) để nhân viên đối chiếu và trao hàng.';
+  }
+
+  @override
+  String get recvStorageBringNoPhone =>
+      'Khi tới quầy, đọc 4 số cuối số điện thoại người nhận trên đơn để nhân viên đối chiếu và trao hàng.';
+
+  @override
+  String get recvStorageViewCounter => 'Xem quầy & chỉ đường';
+
+  @override
+  String recvPayStorageFee(Object amount) {
+    return 'Trả phí lưu kho $amount';
+  }
+
+  @override
+  String get recvPayStorageTitle => 'Trả phí lưu kho?';
+
+  @override
+  String recvPayStorageBody(Object amount) {
+    return 'Hàng đã quá hạn lấy tại tủ nên được chuyển về quầy. Bạn chuyển $amount bằng VietQR thay người gửi; xong, người gửi được báo là phí đã trả và bạn tới quầy chỉ cần đọc 4 số cuối điện thoại để nhận hàng.';
+  }
+
+  @override
+  String get recvStorageFeeDesc => 'Phí lưu kho';
+
+  @override
+  String get recvStoragePaidToast =>
+      'Đã thanh toán phí lưu kho. Mời bạn tới quầy nhận hàng khi hàng đã ở quầy.';
+
+  @override
+  String get recvStorageCounterBring =>
+      'Mang theo điện thoại; nhân viên hỏi 4 số cuối số điện thoại người nhận trên đơn. Phí còn thiếu (nếu có) trả trên app hoặc tại quầy.';
 }
