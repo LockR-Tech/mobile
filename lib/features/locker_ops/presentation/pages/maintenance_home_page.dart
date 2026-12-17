@@ -4294,12 +4294,80 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               if ((action == _DeliveryAction.load ||
                       action == _DeliveryAction.launch) &&
                   onCancel != null) ...[
+                if (action == _DeliveryAction.load &&
+                    (order['sourceBoxNumber'] != null ||
+                        order['sourceBoxId'] != null)) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEEF2FF),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: const Color(0xFF6366F1).withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.inventory_outlined,
+                          size: 15,
+                          color: Color(0xFF4338CA),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            context.l10n.dtSourceBoxCustody(
+                              '${order['sourceBoxNumber'] ?? order['sourceBoxId']}',
+                              '${order['sourceBoxPin'] ?? '------'}',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF3730A3),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   alignment: WrapAlignment.end,
                   children: [
+                    if (action == _DeliveryAction.load &&
+                        order['sourceBoxId'] != null)
+                      OutlinedButton.icon(
+                        key: ValueKey('drone-open-source-box-$orderId'),
+                        onPressed: orderId != null && _ownsMission(order) && !_orderBusy(orderId)
+                            ? () => _openSourceBox(orderId)
+                            : null,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF4338CA),
+                          side: const BorderSide(color: Color(0xFF6366F1)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(Icons.lock_open_outlined, size: 15),
+                        label: Text(
+                          context.l10n.dtOpenSourceBox,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     if (action == _DeliveryAction.load)
                       _tourIf(tour, (c) => TourAnchor('drone-dispatch-order-action', child: c), FilledButton.icon(
                         onPressed: _actionEnabled(action, orderId, order)
@@ -5115,6 +5183,15 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
+  Future<void> _openSourceBox(int orderId) async {
+    await _runOrderAction(
+      orderId,
+      'open-source-box',
+      () => _service.openDroneSourceBox(orderId),
+      success: L10n.current.dtSourceBoxOpened,
+    );
+  }
+
   /// Đơn không giao được mà kiện chờ trả: ai, kiện ở đâu, nút xác nhận đã trả.
   Widget _parcelReturnCard(Map<String, dynamic> order) {
     final orderId = _asInt(order['orderId']);
@@ -5379,6 +5456,28 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(context.l10n.dtConfirmLoadingIntro),
+                if (order['sourceBoxNumber'] != null ||
+                    order['sourceBoxId'] != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEEF2FF),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      context.l10n.dtSourceBoxCustody(
+                        '${order['sourceBoxNumber'] ?? order['sourceBoxId']}',
+                        '${order['sourceBoxPin'] ?? '------'}',
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF3730A3),
+                      ),
+                    ),
+                  ),
+                ],
                 if (homeGrams != null) ...[
                   const SizedBox(height: 10),
                   Container(

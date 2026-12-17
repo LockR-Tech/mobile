@@ -1448,6 +1448,11 @@ class LockerOpsService {
     },
   );
 
+  Future<Map<String, dynamic>> openDroneRecoveryBox(int incidentId) => _map(
+    'POST',
+    '/api/locker-technician/drone-recoveries/$incidentId/open-box',
+  );
+
   Future<Map<String, dynamic>> confirmDroneRecoveryHubHandover(
     int incidentId,
   ) => _map(
@@ -1482,6 +1487,12 @@ class LockerOpsService {
     '/api/drone-technician/drone-orders/$orderId/accept',
     headers: {'Idempotency-Key': idempotencyKey},
     body: {'droneUnitId': droneUnitId},
+  );
+
+  /// Đội bay mở ô tủ nguồn đang giữ kiện (giao lại từ sự cố / gửi tại tủ) để lấy hàng nạp lên drone.
+  Future<Map<String, dynamic>> openDroneSourceBox(int orderId) => _map(
+    'POST',
+    '/api/drone-technician/drone-orders/$orderId/open-source-box',
   );
 
   /// Xác nhận kiện đã được cân, đối chiếu, cố định và khóa khoang hàng.

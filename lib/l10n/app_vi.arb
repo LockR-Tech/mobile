@@ -6443,6 +6443,20 @@
       "station": {}
     }
   },
+  "techRecBoxAndPin": "Ô giữ kiện: #{box} · PIN mở tủ: {pin}",
+  "@techRecBoxAndPin": {
+    "placeholders": {
+      "box": {},
+      "pin": {}
+    }
+  },
+  "techRecOpenBox": "Mở ô tủ #{box}",
+  "@techRecOpenBox": {
+    "placeholders": {
+      "box": {}
+    }
+  },
+  "techRecBoxOpened": "Đã mở ô tủ để bỏ kiện sự cố.",
   "techRecNoGpsTitle": "Không lấy được vị trí GPS",
   "techRecNoGpsBody": "Kết quả thu hồi cần toạ độ nơi chụp để Admin đối chiếu. Hãy bật định vị và cấp quyền vị trí rồi thử lại. Chỉ gửi không kèm GPS khi thật sự không thể định vị — Admin sẽ thấy bằng chứng thiếu toạ độ.",
   "techRecRetryLater": "Thử lại sau",
@@ -7092,6 +7106,15 @@
   "dtReceivingLocker": "Tủ nhận",
   "dtLaunchCommandSent": "Đã phát lệnh phóng nhiệm vụ",
   "dtConfirmLoadingTitle": "Xác nhận nạp hàng",
+  "dtSourceBoxCustody": "Lấy kiện từ ô #{box} · PIN mở tủ: {pin}",
+  "@dtSourceBoxCustody": {
+    "placeholders": {
+      "box": {},
+      "pin": {}
+    }
+  },
+  "dtOpenSourceBox": "Mở ô lấy hàng",
+  "dtSourceBoxOpened": "Đã mở ô lấy kiện để nạp lên drone.",
   "dtConfirmLoadingIntro": "Cân kiện và hoàn tất toàn bộ checklist trước khi cho phép phóng.",
   "dtActualWeightLabel": "Khối lượng cân thực tế (gram) *",
   "dtActualWeightHint": "Nhập số gram đọc trên cân",

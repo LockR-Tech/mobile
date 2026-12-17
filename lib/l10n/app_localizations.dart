@@ -20191,6 +20191,24 @@ abstract class AppLocalizations {
   /// **'Kiện đã giao tại trạm {station}. Bạn không cần làm gì thêm.'**
   String techRecClosedStationBody(Object station);
 
+  /// No description provided for @techRecBoxAndPin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ô giữ kiện: #{box} · PIN mở tủ: {pin}'**
+  String techRecBoxAndPin(Object box, Object pin);
+
+  /// No description provided for @techRecOpenBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô tủ #{box}'**
+  String techRecOpenBox(Object box);
+
+  /// No description provided for @techRecBoxOpened.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mở ô tủ để bỏ kiện sự cố.'**
+  String get techRecBoxOpened;
+
   /// No description provided for @techRecNoGpsTitle.
   ///
   /// In vi, this message translates to:
@@ -21930,6 +21948,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Xác nhận nạp hàng'**
   String get dtConfirmLoadingTitle;
+
+  /// No description provided for @dtSourceBoxCustody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy kiện từ ô #{box} · PIN mở tủ: {pin}'**
+  String dtSourceBoxCustody(Object box, Object pin);
+
+  /// No description provided for @dtOpenSourceBox.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở ô lấy hàng'**
+  String get dtOpenSourceBox;
+
+  /// No description provided for @dtSourceBoxOpened.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã mở ô lấy kiện để nạp lên drone.'**
+  String get dtSourceBoxOpened;
 
   /// No description provided for @dtConfirmLoadingIntro.
   ///

@@ -11818,6 +11818,19 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String techRecBoxAndPin(Object box, Object pin) {
+    return 'Ô giữ kiện: #$box · PIN mở tủ: $pin';
+  }
+
+  @override
+  String techRecOpenBox(Object box) {
+    return 'Mở ô tủ #$box';
+  }
+
+  @override
+  String get techRecBoxOpened => 'Đã mở ô tủ để bỏ kiện sự cố.';
+
+  @override
   String get techRecNoGpsTitle => 'Không lấy được vị trí GPS';
 
   @override
@@ -12878,6 +12891,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dtConfirmLoadingTitle => 'Xác nhận nạp hàng';
+
+  @override
+  String dtSourceBoxCustody(Object box, Object pin) {
+    return 'Lấy kiện từ ô #$box · PIN mở tủ: $pin';
+  }
+
+  @override
+  String get dtOpenSourceBox => 'Mở ô lấy hàng';
+
+  @override
+  String get dtSourceBoxOpened => 'Đã mở ô lấy kiện để nạp lên drone.';
 
   @override
   String get dtConfirmLoadingIntro =>

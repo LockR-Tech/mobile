@@ -12108,6 +12108,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String techRecBoxAndPin(Object box, Object pin) {
+    return 'Custody cell: #$box · Locker PIN: $pin';
+  }
+
+  @override
+  String techRecOpenBox(Object box) {
+    return 'Open cell #$box';
+  }
+
+  @override
+  String get techRecBoxOpened => 'Unlocked locker cell for parcel drop-off.';
+
+  @override
   String get techRecNoGpsTitle => 'Couldn\'t get GPS location';
 
   @override
@@ -13199,6 +13212,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dtConfirmLoadingTitle => 'Confirm loading';
+
+  @override
+  String dtSourceBoxCustody(Object box, Object pin) {
+    return 'Pick up parcel from cell #$box · Locker PIN: $pin';
+  }
+
+  @override
+  String get dtOpenSourceBox => 'Open source cell';
+
+  @override
+  String get dtSourceBoxOpened =>
+      'Unlocked source cell to load parcel onto drone.';
 
   @override
   String get dtConfirmLoadingIntro =>
