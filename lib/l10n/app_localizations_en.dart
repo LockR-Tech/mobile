@@ -12081,11 +12081,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get techRecRecordResult => 'Record search result';
 
   @override
-  String get techRecConfirmHubHandover => 'Confirm handover to Hub / warehouse';
+  String get techRecConfirmHubHandover => 'Confirm handover to Warehouse';
 
   @override
   String techRecConfirmStationHandover(Object station) {
-    return 'Confirm parcel delivered to station $station';
+    return 'Confirm parcel delivered to Kiosk $station';
   }
 
   @override
@@ -12100,11 +12100,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get techRecClosedHubBody =>
-      'The admin has verified it and the parcel is back at the Hub / warehouse. Nothing more for you to do.';
+      'The admin has verified it and the parcel is at the Warehouse. Nothing more for you to do.';
 
   @override
   String techRecClosedStationBody(Object station) {
-    return 'The parcel was delivered to station $station. Nothing more for you to do.';
+    return 'The parcel was delivered to Kiosk $station. Nothing more for you to do.';
   }
 
   @override
@@ -12135,37 +12135,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String techRecStationTitle(Object station) {
-    return 'Station $station';
+    return 'Kiosk $station';
   }
 
   @override
   String get techRecHandoverHubTitle =>
-      'Hand the parcel over to the Hub / warehouse?';
+      'Hand the parcel over to the Warehouse?';
 
   @override
   String techRecHandoverStationTitle(Object station) {
-    return 'Parcel delivered to station $station?';
+    return 'Parcel delivered to Kiosk $station?';
   }
 
   @override
   String get techRecHandoverHubBody =>
-      'Only confirm once the parcel is at the Hub / warehouse and someone has received it. After this step the Hub is responsible for the parcel.';
+      'Only confirm once the parcel is at the Warehouse and someone has received it. After this step the Warehouse is responsible for the parcel.';
 
   @override
   String techRecHandoverStationBody(Object station) {
-    return 'Only confirm once the parcel is at station $station and someone has received it. After this step the parcel waits for a drone to redeliver it to the customer.';
+    return 'Only confirm once the parcel is at Kiosk $station (inside the custody cell or handed over to station staff). After this step the parcel awaits resolution or redelivery.';
   }
 
   @override
   String get techRecHandedOver => 'Handed over';
 
   @override
-  String get techRecHubHandoverDone =>
-      'Parcel confirmed at the Hub / warehouse.';
+  String get techRecHubHandoverDone => 'Parcel confirmed at the Warehouse.';
 
   @override
   String techRecStationHandoverDone(Object station) {
-    return 'Delivery to station $station confirmed.';
+    return 'Delivery to Kiosk $station confirmed.';
   }
 
   @override

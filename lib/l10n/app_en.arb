@@ -4429,8 +4429,8 @@
   },
   "techRecStartSearch": "Start searching",
   "techRecRecordResult": "Record search result",
-  "techRecConfirmHubHandover": "Confirm handover to Hub / warehouse",
-  "techRecConfirmStationHandover": "Confirm parcel delivered to station {station}",
+  "techRecConfirmHubHandover": "Confirm handover to Warehouse",
+  "techRecConfirmStationHandover": "Confirm parcel delivered to Kiosk {station}",
   "@techRecConfirmStationHandover": {
     "placeholders": {
       "station": {}
@@ -4439,8 +4439,8 @@
   "techRecSubmittedTitle": "Result submitted",
   "techRecSubmittedBody": "The admin will verify the evidence and decide the next step.",
   "techRecClosedTitle": "Recovery completed",
-  "techRecClosedHubBody": "The admin has verified it and the parcel is back at the Hub / warehouse. Nothing more for you to do.",
-  "techRecClosedStationBody": "The parcel was delivered to station {station}. Nothing more for you to do.",
+  "techRecClosedHubBody": "The admin has verified it and the parcel is at the Warehouse. Nothing more for you to do.",
+  "techRecClosedStationBody": "The parcel was delivered to Kiosk {station}. Nothing more for you to do.",
   "@techRecClosedStationBody": {
     "placeholders": {
       "station": {}
@@ -4464,29 +4464,29 @@
   "techRecNoGpsBody": "Recovery results need the coordinates where photos were taken so the admin can cross-check. Turn on location and grant location permission, then try again. Only send without GPS if location is truly unavailable — the admin will see that the evidence has no coordinates.",
   "techRecRetryLater": "Try later",
   "techRecSendWithoutGps": "Send without GPS",
-  "techRecStationTitle": "Station {station}",
+  "techRecStationTitle": "Kiosk {station}",
   "@techRecStationTitle": {
     "placeholders": {
       "station": {}
     }
   },
-  "techRecHandoverHubTitle": "Hand the parcel over to the Hub / warehouse?",
-  "techRecHandoverStationTitle": "Parcel delivered to station {station}?",
+  "techRecHandoverHubTitle": "Hand the parcel over to the Warehouse?",
+  "techRecHandoverStationTitle": "Parcel delivered to Kiosk {station}?",
   "@techRecHandoverStationTitle": {
     "placeholders": {
       "station": {}
     }
   },
-  "techRecHandoverHubBody": "Only confirm once the parcel is at the Hub / warehouse and someone has received it. After this step the Hub is responsible for the parcel.",
-  "techRecHandoverStationBody": "Only confirm once the parcel is at station {station} and someone has received it. After this step the parcel waits for a drone to redeliver it to the customer.",
+  "techRecHandoverHubBody": "Only confirm once the parcel is at the Warehouse and someone has received it. After this step the Warehouse is responsible for the parcel.",
+  "techRecHandoverStationBody": "Only confirm once the parcel is at Kiosk {station} (inside the custody cell or handed over to station staff). After this step the parcel awaits resolution or redelivery.",
   "@techRecHandoverStationBody": {
     "placeholders": {
       "station": {}
     }
   },
   "techRecHandedOver": "Handed over",
-  "techRecHubHandoverDone": "Parcel confirmed at the Hub / warehouse.",
-  "techRecStationHandoverDone": "Delivery to station {station} confirmed.",
+  "techRecHubHandoverDone": "Parcel confirmed at the Warehouse.",
+  "techRecStationHandoverDone": "Delivery to Kiosk {station} confirmed.",
   "@techRecStationHandoverDone": {
     "placeholders": {
       "station": {}

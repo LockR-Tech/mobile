@@ -6426,8 +6426,8 @@
   },
   "techRecStartSearch": "Bắt đầu tìm kiếm",
   "techRecRecordResult": "Ghi nhận kết quả tìm kiếm",
-  "techRecConfirmHubHandover": "Xác nhận bàn giao kiện về Hub / kho",
-  "techRecConfirmStationHandover": "Xác nhận đã giao kiện tại trạm {station}",
+  "techRecConfirmHubHandover": "Xác nhận bàn giao kiện về Kho lưu trữ",
+  "techRecConfirmStationHandover": "Xác nhận đã giao kiện tại Kiosk {station}",
   "@techRecConfirmStationHandover": {
     "placeholders": {
       "station": {}
@@ -6436,8 +6436,8 @@
   "techRecSubmittedTitle": "Kết quả đã gửi",
   "techRecSubmittedBody": "Admin sẽ xác minh bằng chứng và quyết định bước tiếp theo.",
   "techRecClosedTitle": "Đã hoàn tất thu hồi",
-  "techRecClosedHubBody": "Admin đã xác minh và kiện đã về Hub / kho. Bạn không cần làm gì thêm.",
-  "techRecClosedStationBody": "Kiện đã giao tại trạm {station}. Bạn không cần làm gì thêm.",
+  "techRecClosedHubBody": "Admin đã xác minh và kiện đã về Kho lưu trữ. Bạn không cần làm gì thêm.",
+  "techRecClosedStationBody": "Kiện đã giao tại Kiosk {station}. Bạn không cần làm gì thêm.",
   "@techRecClosedStationBody": {
     "placeholders": {
       "station": {}
@@ -6461,29 +6461,29 @@
   "techRecNoGpsBody": "Kết quả thu hồi cần toạ độ nơi chụp để Admin đối chiếu. Hãy bật định vị và cấp quyền vị trí rồi thử lại. Chỉ gửi không kèm GPS khi thật sự không thể định vị — Admin sẽ thấy bằng chứng thiếu toạ độ.",
   "techRecRetryLater": "Thử lại sau",
   "techRecSendWithoutGps": "Vẫn gửi không kèm GPS",
-  "techRecStationTitle": "Trạm {station}",
+  "techRecStationTitle": "Kiosk {station}",
   "@techRecStationTitle": {
     "placeholders": {
       "station": {}
     }
   },
-  "techRecHandoverHubTitle": "Bàn giao kiện về Hub / kho?",
-  "techRecHandoverStationTitle": "Đã giao kiện tại trạm {station}?",
+  "techRecHandoverHubTitle": "Bàn giao kiện về Kho lưu trữ?",
+  "techRecHandoverStationTitle": "Đã giao kiện tại Kiosk {station}?",
   "@techRecHandoverStationTitle": {
     "placeholders": {
       "station": {}
     }
   },
-  "techRecHandoverHubBody": "Chỉ xác nhận khi kiện đã nằm ở Hub / kho và đã có người nhận bàn giao. Sau bước này kiện thuộc trách nhiệm của Hub.",
-  "techRecHandoverStationBody": "Chỉ xác nhận khi kiện đã nằm ở trạm {station} và đã có người nhận bàn giao. Sau bước này kiện chờ drone bay giao lại cho khách.",
+  "techRecHandoverHubBody": "Chỉ xác nhận khi kiện đã nằm ở Kho lưu trữ và đã có người nhận bàn giao. Sau bước này kiện thuộc trách nhiệm của Kho.",
+  "techRecHandoverStationBody": "Chỉ xác nhận khi kiện đã nằm ở Kiosk {station} (trong ô giữ hoặc bàn giao nhân viên trạm). Sau bước này kiện chờ xử lý / bay giao lại.",
   "@techRecHandoverStationBody": {
     "placeholders": {
       "station": {}
     }
   },
   "techRecHandedOver": "Đã bàn giao",
-  "techRecHubHandoverDone": "Đã xác nhận kiện về Hub / kho.",
-  "techRecStationHandoverDone": "Đã xác nhận giao kiện tại trạm {station}.",
+  "techRecHubHandoverDone": "Đã xác nhận kiện về Kho lưu trữ.",
+  "techRecStationHandoverDone": "Đã xác nhận giao kiện tại Kiosk {station}.",
   "@techRecStationHandoverDone": {
     "placeholders": {
       "station": {}
