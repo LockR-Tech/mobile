@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:smart_laundry_locker/core/presentation/pages/directions_map_page.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
@@ -8,6 +10,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/locker_ops/data/drone_technician_errors.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_recovery_queue.dart';
+import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/incident_recovery_map_card.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 
 // Sự cố rơi kiện phía KTV drone: thẻ trong tab Điều phối và sheet chi tiết
@@ -401,6 +404,26 @@ class _DroneParcelIncidentSheetState extends State<DroneParcelIncidentSheet> {
                       '${incident['telemetryStale'] == true ? context.l10n.dtIncTelemetryStale : ''}'
                 : context.l10n.dtIncNoCoordinates,
           ),
+          if (lat is num && lng is num && (lat != 0 || lng != 0)) ...[
+            const SizedBox(height: 6),
+            IncidentRecoveryMapCard(
+              incident: incident,
+              myUserId: _myUserId,
+              height: 195,
+              onOpenDirections: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DirectionsMapPage(
+                    destination: LatLng(lat.toDouble(), lng.toDouble()),
+                    title: '${incident['incidentKind'] ?? ''}'.toUpperCase() ==
+                            'DRONE_STALLED'
+                        ? context.l10n.techRecDirectionsToStall
+                        : context.l10n.techRecDirectionsToDrop,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           _row('Camera', '${incident['cameraStatus'] ?? '—'}'),
           if ('${incident['recoveryStationName'] ?? ''}'.trim().isNotEmpty &&
               '${incident['recoveryStationName']}' != 'null')

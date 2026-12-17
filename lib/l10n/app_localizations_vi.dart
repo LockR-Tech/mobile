@@ -16876,4 +16876,37 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get ordPaidForReceiver =>
       'Đã trả phí quá hạn — người nhận đã được báo để lấy hàng.';
+
+  @override
+  String get techRecMapTitle => 'Bản đồ vị trí sự cố';
+
+  @override
+  String get techRecMapPinDrop => 'Điểm rơi';
+
+  @override
+  String get techRecMapPinStall => 'Drone dừng';
+
+  @override
+  String get techRecMapPinYou => 'Bạn';
+
+  @override
+  String get techRecMapPinRecovered => 'Điểm tìm thấy';
+
+  @override
+  String get techRecMapPinStation => 'Trạm nhận';
+
+  @override
+  String get techRecMapFit => 'Xem toàn cảnh';
+
+  @override
+  String get techRecMapLiveRoute => 'Đường đi tới sự cố';
+
+  @override
+  String get techRecMapHint =>
+      'Chụm hai ngón để phóng to · Bấm nút bên dưới để dẫn đường chi tiết';
+
+  @override
+  String techRecMapEta(Object distance, Object minutes) {
+    return '$distance · ~$minutes phút';
+  }
 }
