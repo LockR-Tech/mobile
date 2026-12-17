@@ -20152,13 +20152,13 @@ abstract class AppLocalizations {
   /// No description provided for @techRecConfirmHubHandover.
   ///
   /// In vi, this message translates to:
-  /// **'Xác nhận bàn giao kiện về Hub / kho'**
+  /// **'Xác nhận bàn giao kiện về Kho lưu trữ'**
   String get techRecConfirmHubHandover;
 
   /// No description provided for @techRecConfirmStationHandover.
   ///
   /// In vi, this message translates to:
-  /// **'Xác nhận đã giao kiện tại trạm {station}'**
+  /// **'Xác nhận đã giao kiện tại Kiosk {station}'**
   String techRecConfirmStationHandover(Object station);
 
   /// No description provided for @techRecSubmittedTitle.
@@ -20182,13 +20182,13 @@ abstract class AppLocalizations {
   /// No description provided for @techRecClosedHubBody.
   ///
   /// In vi, this message translates to:
-  /// **'Admin đã xác minh và kiện đã về Hub / kho. Bạn không cần làm gì thêm.'**
+  /// **'Admin đã xác minh và kiện đã về Kho lưu trữ. Bạn không cần làm gì thêm.'**
   String get techRecClosedHubBody;
 
   /// No description provided for @techRecClosedStationBody.
   ///
   /// In vi, this message translates to:
-  /// **'Kiện đã giao tại trạm {station}. Bạn không cần làm gì thêm.'**
+  /// **'Kiện đã giao tại Kiosk {station}. Bạn không cần làm gì thêm.'**
   String techRecClosedStationBody(Object station);
 
   /// No description provided for @techRecBoxAndPin.
@@ -20236,31 +20236,31 @@ abstract class AppLocalizations {
   /// No description provided for @techRecStationTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Trạm {station}'**
+  /// **'Kiosk {station}'**
   String techRecStationTitle(Object station);
 
   /// No description provided for @techRecHandoverHubTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Bàn giao kiện về Hub / kho?'**
+  /// **'Bàn giao kiện về Kho lưu trữ?'**
   String get techRecHandoverHubTitle;
 
   /// No description provided for @techRecHandoverStationTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Đã giao kiện tại trạm {station}?'**
+  /// **'Đã giao kiện tại Kiosk {station}?'**
   String techRecHandoverStationTitle(Object station);
 
   /// No description provided for @techRecHandoverHubBody.
   ///
   /// In vi, this message translates to:
-  /// **'Chỉ xác nhận khi kiện đã nằm ở Hub / kho và đã có người nhận bàn giao. Sau bước này kiện thuộc trách nhiệm của Hub.'**
+  /// **'Chỉ xác nhận khi kiện đã nằm ở Kho lưu trữ và đã có người nhận bàn giao. Sau bước này kiện thuộc trách nhiệm của Kho.'**
   String get techRecHandoverHubBody;
 
   /// No description provided for @techRecHandoverStationBody.
   ///
   /// In vi, this message translates to:
-  /// **'Chỉ xác nhận khi kiện đã nằm ở trạm {station} và đã có người nhận bàn giao. Sau bước này kiện chờ drone bay giao lại cho khách.'**
+  /// **'Chỉ xác nhận khi kiện đã nằm ở Kiosk {station} (trong ô giữ hoặc bàn giao nhân viên trạm). Sau bước này kiện chờ xử lý / bay giao lại.'**
   String techRecHandoverStationBody(Object station);
 
   /// No description provided for @techRecHandedOver.
@@ -20272,13 +20272,13 @@ abstract class AppLocalizations {
   /// No description provided for @techRecHubHandoverDone.
   ///
   /// In vi, this message translates to:
-  /// **'Đã xác nhận kiện về Hub / kho.'**
+  /// **'Đã xác nhận kiện về Kho lưu trữ.'**
   String get techRecHubHandoverDone;
 
   /// No description provided for @techRecStationHandoverDone.
   ///
   /// In vi, this message translates to:
-  /// **'Đã xác nhận giao kiện tại trạm {station}.'**
+  /// **'Đã xác nhận giao kiện tại Kiosk {station}.'**
   String techRecStationHandoverDone(Object station);
 
   /// No description provided for @techRecTagIntact.

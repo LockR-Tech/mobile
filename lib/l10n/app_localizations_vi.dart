@@ -11791,11 +11791,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get techRecRecordResult => 'Ghi nhận kết quả tìm kiếm';
 
   @override
-  String get techRecConfirmHubHandover => 'Xác nhận bàn giao kiện về Hub / kho';
+  String get techRecConfirmHubHandover =>
+      'Xác nhận bàn giao kiện về Kho lưu trữ';
 
   @override
   String techRecConfirmStationHandover(Object station) {
-    return 'Xác nhận đã giao kiện tại trạm $station';
+    return 'Xác nhận đã giao kiện tại Kiosk $station';
   }
 
   @override
@@ -11810,11 +11811,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get techRecClosedHubBody =>
-      'Admin đã xác minh và kiện đã về Hub / kho. Bạn không cần làm gì thêm.';
+      'Admin đã xác minh và kiện đã về Kho lưu trữ. Bạn không cần làm gì thêm.';
 
   @override
   String techRecClosedStationBody(Object station) {
-    return 'Kiện đã giao tại trạm $station. Bạn không cần làm gì thêm.';
+    return 'Kiện đã giao tại Kiosk $station. Bạn không cần làm gì thêm.';
   }
 
   @override
@@ -11845,35 +11846,35 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String techRecStationTitle(Object station) {
-    return 'Trạm $station';
+    return 'Kiosk $station';
   }
 
   @override
-  String get techRecHandoverHubTitle => 'Bàn giao kiện về Hub / kho?';
+  String get techRecHandoverHubTitle => 'Bàn giao kiện về Kho lưu trữ?';
 
   @override
   String techRecHandoverStationTitle(Object station) {
-    return 'Đã giao kiện tại trạm $station?';
+    return 'Đã giao kiện tại Kiosk $station?';
   }
 
   @override
   String get techRecHandoverHubBody =>
-      'Chỉ xác nhận khi kiện đã nằm ở Hub / kho và đã có người nhận bàn giao. Sau bước này kiện thuộc trách nhiệm của Hub.';
+      'Chỉ xác nhận khi kiện đã nằm ở Kho lưu trữ và đã có người nhận bàn giao. Sau bước này kiện thuộc trách nhiệm của Kho.';
 
   @override
   String techRecHandoverStationBody(Object station) {
-    return 'Chỉ xác nhận khi kiện đã nằm ở trạm $station và đã có người nhận bàn giao. Sau bước này kiện chờ drone bay giao lại cho khách.';
+    return 'Chỉ xác nhận khi kiện đã nằm ở Kiosk $station (trong ô giữ hoặc bàn giao nhân viên trạm). Sau bước này kiện chờ xử lý / bay giao lại.';
   }
 
   @override
   String get techRecHandedOver => 'Đã bàn giao';
 
   @override
-  String get techRecHubHandoverDone => 'Đã xác nhận kiện về Hub / kho.';
+  String get techRecHubHandoverDone => 'Đã xác nhận kiện về Kho lưu trữ.';
 
   @override
   String techRecStationHandoverDone(Object station) {
-    return 'Đã xác nhận giao kiện tại trạm $station.';
+    return 'Đã xác nhận giao kiện tại Kiosk $station.';
   }
 
   @override
