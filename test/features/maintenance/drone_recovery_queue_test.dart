@@ -231,6 +231,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('drone-recovery-fullscreen-map-card')), findsOneWidget);
     });
+
+    testWidgets('VERIFIED + FOUND hiện ô giữ hàng, mã PIN và nút mở ô tại trạm', (tester) async {
+      final verified = incident('VERIFIED', offer: 'CLAIMED');
+      verified['recoveryOutcome'] = 'FOUND';
+      verified['parcelStatus'] = 'FOUND';
+      verified['recoveryStationName'] = 'Căn 32';
+      verified['recoveryBoxId'] = 905;
+      verified['recoveryBoxNumber'] = 5;
+      verified['recoveryBoxPin'] = '456789';
+
+      final mock = await pumpDetail(tester, verified);
+      var opened = 0;
+      mock.adapter.onPost(
+        '/api/locker-technician/drone-recoveries/5/open-box',
+        (server) {
+          opened++;
+          return server.reply(200, apiOk({'accepted': true}));
+        },
+      );
+
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('drone-recovery-open-box')),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('drone-recovery-open-box')));
+      await tester.pumpAndSettle();
+      expect(opened, 1);
+
+      await tester.scrollUntilVisible(
+        find.text('Ô giữ kiện: #5 · PIN mở tủ: 456789'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Ô giữ kiện: #5 · PIN mở tủ: 456789'), findsOneWidget);
+    });
   });
 
   testWidgets('tiếng Anh: hàng đợi thu hồi trống và nút thử lại', (tester) async {

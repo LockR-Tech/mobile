@@ -491,7 +491,18 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
             icon: const Icon(Icons.fact_check_outlined),
             label: Text(context.l10n.techRecRecordResult),
           ))),
-        if (status == 'VERIFIED' && item['recoveryOutcome'] == 'FOUND')
+        if (status == 'VERIFIED' && item['recoveryOutcome'] == 'FOUND') ...[
+          if (item['recoveryBoxId'] != null || item['recoveryBoxNumber'] != null) ...[
+            OutlinedButton.icon(
+              key: const ValueKey('drone-recovery-open-box'),
+              onPressed: _busy ? null : _openRecoveryBox,
+              icon: const Icon(Icons.lock_open_outlined),
+              label: Text(
+                context.l10n.techRecOpenBox('${item['recoveryBoxNumber'] ?? item['recoveryBoxId']}'),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           TourAnchor('tech-recovery-action', child: FilledButton(
             onPressed: _busy ? null : _handover,
             child: Text(
@@ -502,6 +513,7 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
                     ),
             ),
           )),
+        ],
         if (status == 'SUBMITTED')
           TourAnchor('tech-recovery-action', child: _Info(
             title: context.l10n.techRecSubmittedTitle,
@@ -609,6 +621,12 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
             onDirections: _hasStationCoordinates(item)
                 ? () => _openStationDirections(item)
                 : null,
+            onOpenBox: status == 'VERIFIED' &&
+                    item['recoveryOutcome'] == 'FOUND' &&
+                    item['recoveryBoxId'] != null
+                ? _openRecoveryBox
+                : null,
+            openBoxBusy: _busy,
           )),
         ],
       ],
@@ -688,6 +706,18 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
         ),
       ),
     );
+  }
+
+  Future<void> _openRecoveryBox() async {
+    setState(() => _busy = true);
+    try {
+      await widget.service.openDroneRecoveryBox(widget.incidentId);
+      _message(L10n.current.techRecBoxOpened);
+    } catch (error) {
+      _message(LockerOpsService.errorMessage(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _handover() async {
@@ -1286,15 +1316,24 @@ List<Map<String, dynamic>> buildRecoveryEvidence(
 
 /// Trạm bay nhận kiện: tên, địa chỉ, khoảng cách từ nơi tìm thấy, trạm còn drone hay đang chờ drone.
 class _RecoveryStationCard extends StatelessWidget {
-  const _RecoveryStationCard({required this.incident, this.onDirections});
+  const _RecoveryStationCard({
+    required this.incident,
+    this.onDirections,
+    this.onOpenBox,
+    this.openBoxBusy = false,
+  });
   final Map<String, dynamic> incident;
   final VoidCallback? onDirections;
+  final VoidCallback? onOpenBox;
+  final bool openBoxBusy;
 
   @override
   Widget build(BuildContext context) {
     final name = '${incident['recoveryStationName'] ?? ''}'.trim();
     final address = '${incident['recoveryStationAddress'] ?? ''}'.trim();
     final distance = incident['recoveryStationDistanceM'];
+    final boxNumber = incident['recoveryBoxNumber'];
+    final boxPin = '${incident['recoveryBoxPin'] ?? ''}'.trim();
     final noDrone = incident['recoveryStationDroneAvailable'] == false;
     final tone = noDrone ? const Color(0xFFB45309) : const Color(0xFF4338CA);
     return Container(
@@ -1337,6 +1376,37 @@ class _RecoveryStationCard extends StatelessWidget {
             ].join(' · '),
             style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
           ),
+          if (boxNumber != null || (boxPin.isNotEmpty && boxPin != 'null')) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: tone.withValues(alpha: 0.28)),
+              ),
+              child: Text(
+                context.l10n.techRecBoxAndPin(
+                  '${boxNumber ?? '-'}',
+                  boxPin.isNotEmpty && boxPin != 'null' ? boxPin : '------',
+                ),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: tone,
+                ),
+              ),
+            ),
+          ],
+          if (onOpenBox != null) ...[
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              key: const ValueKey('drone-recovery-station-open-box'),
+              onPressed: openBoxBusy ? null : onOpenBox,
+              icon: const Icon(Icons.lock_open_outlined, size: 17),
+              label: Text(context.l10n.techRecOpenBox('${boxNumber ?? '-'}')),
+            ),
+          ],
           if (onDirections != null) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(

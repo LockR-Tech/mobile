@@ -4446,6 +4446,20 @@
       "station": {}
     }
   },
+  "techRecBoxAndPin": "Custody cell: #{box} · Locker PIN: {pin}",
+  "@techRecBoxAndPin": {
+    "placeholders": {
+      "box": {},
+      "pin": {}
+    }
+  },
+  "techRecOpenBox": "Open cell #{box}",
+  "@techRecOpenBox": {
+    "placeholders": {
+      "box": {}
+    }
+  },
+  "techRecBoxOpened": "Unlocked locker cell for parcel drop-off.",
   "techRecNoGpsTitle": "Couldn't get GPS location",
   "techRecNoGpsBody": "Recovery results need the coordinates where photos were taken so the admin can cross-check. Turn on location and grant location permission, then try again. Only send without GPS if location is truly unavailable — the admin will see that the evidence has no coordinates.",
   "techRecRetryLater": "Try later",
@@ -4782,6 +4796,15 @@
   "dtParcelReturnRecorded": "Parcel return to sender recorded",
   "dtReceivingLocker": "Receiving locker",
   "dtLaunchCommandSent": "Mission launch command sent",
+  "dtSourceBoxCustody": "Pick up parcel from cell #{box} · Locker PIN: {pin}",
+  "@dtSourceBoxCustody": {
+    "placeholders": {
+      "box": {},
+      "pin": {}
+    }
+  },
+  "dtOpenSourceBox": "Open source cell",
+  "dtSourceBoxOpened": "Unlocked source cell to load parcel onto drone.",
   "dtConfirmLoadingTitle": "Confirm loading",
   "dtConfirmLoadingIntro": "Weigh the parcel and complete the whole checklist before launch is allowed.",
   "dtActualWeightLabel": "Actual weighed weight (grams) *",
