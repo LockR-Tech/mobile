@@ -146,6 +146,11 @@ void main() {
       expect(find.text('Bạn cách drone khoảng 1.5 km'), findsOneWidget);
       expect(find.textContaining('bán kính 5 km'), findsOneWidget);
       expect(find.text('Mở chỉ đường tới chỗ drone dừng'), findsWidgets);
+      await tester.scrollUntilVisible(
+        find.textContaining('vị trí cuối cùng drone gửi'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.textContaining('vị trí cuối cùng drone gửi'), findsOneWidget);
       expect(find.text('Bắt đầu tìm kiếm'), findsNothing);
 
@@ -161,7 +166,11 @@ void main() {
         '/api/locker-technician/drone-recoveries/5',
         (server) => server.reply(200, apiOk(incident('ACCEPTED', offer: 'CLAIMED'))),
       );
-      await tester.ensureVisible(find.byKey(const ValueKey('drone-recovery-claim')));
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('drone-recovery-claim')),
+        -150,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byKey(const ValueKey('drone-recovery-claim')));
       await tester.pumpAndSettle();
 
@@ -174,6 +183,53 @@ void main() {
       await pumpDetail(tester, incident('OFFERED', offer: 'WITHDRAWN'));
 
       expect(find.byKey(const ValueKey('drone-recovery-claim')), findsNothing);
+    });
+
+    testWidgets('hiển thị bản đồ ngay trong modal khi nhận việc, bắt đầu tìm kiếm và ghi nhận kết quả', (tester) async {
+      final offered = incident('OFFERED');
+      offered['recoveryOffers'] = [
+        {
+          'technicianId': 77,
+          'technicianType': 'LOCKER_TECHNICIAN',
+          'distanceM': 1500,
+          'status': 'OFFERED',
+          'offeredLatitude': 10.805,
+          'offeredLongitude': 106.705,
+        },
+      ];
+      final mock = await pumpDetail(tester, offered);
+      expect(find.byKey(const ValueKey('drone-recovery-inline-map-card')), findsOneWidget);
+      expect(find.byKey(const ValueKey('drone-recovery-open-directions')), findsOneWidget);
+
+      // Chuyển sang ACCEPTED ("Bắt đầu tìm kiếm") -> map vẫn hiển thị ngay trong modal
+      mock.adapter.onPost(
+        '/api/locker-technician/drone-recoveries/5/claim',
+        (server) => server.reply(200, apiOk(incident('ACCEPTED', offer: 'CLAIMED'))),
+      );
+      mock.adapter.onGet(
+        '/api/locker-technician/drone-recoveries/5',
+        (server) => server.reply(200, apiOk(incident('ACCEPTED', offer: 'CLAIMED'))),
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('drone-recovery-claim')),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('drone-recovery-claim')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('drone-recovery-inline-map-card')), findsOneWidget);
+      expect(find.text('Bắt đầu tìm kiếm'), findsOneWidget);
+
+      // Nút phóng to mở bản đồ toàn màn hình
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('drone-recovery-expand')),
+        -150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const ValueKey('drone-recovery-expand')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('drone-recovery-fullscreen-map-card')), findsOneWidget);
     });
   });
 

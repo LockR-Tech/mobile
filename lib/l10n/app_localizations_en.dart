@@ -17261,4 +17261,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ordPaidForReceiver =>
       'Overdue fee paid — the receiver has been notified to pick up.';
+
+  @override
+  String get techRecMapTitle => 'Incident location map';
+
+  @override
+  String get techRecMapPinDrop => 'Drop point';
+
+  @override
+  String get techRecMapPinStall => 'Drone stop';
+
+  @override
+  String get techRecMapPinYou => 'You';
+
+  @override
+  String get techRecMapPinRecovered => 'Found spot';
+
+  @override
+  String get techRecMapPinStation => 'Station';
+
+  @override
+  String get techRecMapFit => 'Fit map';
+
+  @override
+  String get techRecMapLiveRoute => 'Route to incident';
+
+  @override
+  String get techRecMapHint =>
+      'Pinch to zoom · Tap below for full-screen turn-by-turn directions';
+
+  @override
+  String techRecMapEta(Object distance, Object minutes) {
+    return '$distance · ~$minutes min';
+  }
 }

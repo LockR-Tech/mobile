@@ -9106,5 +9106,21 @@
       "minutes": {}
     }
   },
-  "ordPaidForReceiver": "Đã trả phí quá hạn — người nhận đã được báo để lấy hàng."
+  "ordPaidForReceiver": "Đã trả phí quá hạn — người nhận đã được báo để lấy hàng.",
+  "techRecMapTitle": "Bản đồ vị trí sự cố",
+  "techRecMapPinDrop": "Điểm rơi",
+  "techRecMapPinStall": "Drone dừng",
+  "techRecMapPinYou": "Bạn",
+  "techRecMapPinRecovered": "Điểm tìm thấy",
+  "techRecMapPinStation": "Trạm nhận",
+  "techRecMapFit": "Xem toàn cảnh",
+  "techRecMapLiveRoute": "Đường đi tới sự cố",
+  "techRecMapHint": "Chụm hai ngón để phóng to · Bấm nút bên dưới để dẫn đường chi tiết",
+  "techRecMapEta": "{distance} · ~{minutes} phút",
+  "@techRecMapEta": {
+    "placeholders": {
+      "distance": {},
+      "minutes": {}
+    }
+  }
 }

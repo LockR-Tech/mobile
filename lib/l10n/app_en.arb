@@ -5959,5 +5959,21 @@
   "ordPayOvertimeForReceiver": "Pay the overdue fee for the receiver ({amount})",
   "ordPayForReceiverTitle": "Pay the overdue fee for the receiver",
   "ordPayForReceiverBody": "The receiver has not picked up yet, so the code cannot open the compartment for now. You pay {amount} by VietQR. You do not open the compartment — the receiver is notified and picks up with the same code. The fee is counted up to the moment you pay; if the receiver has not picked up after {minutes} minutes, it keeps counting.",
-  "ordPaidForReceiver": "Overdue fee paid — the receiver has been notified to pick up."
+  "ordPaidForReceiver": "Overdue fee paid — the receiver has been notified to pick up.",
+  "techRecMapTitle": "Incident location map",
+  "techRecMapPinDrop": "Drop point",
+  "techRecMapPinStall": "Drone stop",
+  "techRecMapPinYou": "You",
+  "techRecMapPinRecovered": "Found spot",
+  "techRecMapPinStation": "Station",
+  "techRecMapFit": "Fit map",
+  "techRecMapLiveRoute": "Route to incident",
+  "techRecMapHint": "Pinch to zoom · Tap below for full-screen turn-by-turn directions",
+  "techRecMapEta": "{distance} · ~{minutes} min",
+  "@techRecMapEta": {
+    "placeholders": {
+      "distance": {},
+      "minutes": {}
+    }
+  }
 }

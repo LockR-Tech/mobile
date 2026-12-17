@@ -11,6 +11,7 @@ import 'package:smart_laundry_locker/core/media/photo_picker_controller.dart';
 import 'package:smart_laundry_locker/core/media/widgets/photo_picker_field.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_incident_labels.dart';
+import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/incident_recovery_map_card.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
 
 class DroneRecoveryQueue extends StatelessWidget {
@@ -333,6 +334,7 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
   Future<void> _action(String action) async {
     setState(() => _busy = true);
     try {
+      unawaited(_pushCachedPresence());
       await widget.service.updateDroneRecovery(widget.incidentId, action);
       await _load();
     } catch (error) {
@@ -346,6 +348,7 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
   Future<void> _claim() async {
     setState(() => _busy = true);
     try {
+      unawaited(_pushCachedPresence());
       await widget.service.claimDroneRecovery(widget.incidentId);
       await _load();
     } catch (error) {
@@ -359,6 +362,21 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  LatLng? _latestGps;
+
+  /// Gửi ngầm toạ độ GPS đã có tới server (không chặn thao tác Nhận việc / Bắt đầu tìm).
+  Future<void> _pushCachedPresence() async {
+    final pos = _latestGps;
+    if (pos == null) return;
+    try {
+      await widget.service.updateTechnicianPresence(
+        onDuty: true,
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+      );
+    } catch (_) {}
   }
 
   void _message(String text) =>
@@ -418,13 +436,87 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
           ],
         )),
         if (status == 'OFFERED') ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _OfferCard(
             radiusM: item['recoveryOfferRadiusM'] as num?,
             distanceM: myOffer?['distanceM'] as num?,
           ),
         ],
-        const SizedBox(height: 14),
+        if (item['dropLatitude'] != null && item['dropLongitude'] != null) ...[
+          const SizedBox(height: 12),
+          TourAnchor(
+            'tech-recovery-drop-directions',
+            child: IncidentRecoveryMapCard(
+              incident: item,
+              myUserId: _myUserId,
+              height: 185,
+              onLocationChanged: (pos) => _latestGps = pos,
+              onOpenDirections: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DirectionsMapPage(
+                    destination: LatLng(
+                      (item['dropLatitude'] as num).toDouble(),
+                      (item['dropLongitude'] as num).toDouble(),
+                    ),
+                    title: stalled
+                        ? context.l10n.techRecDirectionsToStall
+                        : context.l10n.techRecDirectionsToDrop,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        if (status == 'OFFERED' && myOffer != null)
+          TourAnchor('tech-recovery-action', child: FilledButton.icon(
+            key: const ValueKey('drone-recovery-claim'),
+            onPressed: _busy ? null : _claim,
+            icon: const Icon(Icons.pan_tool_alt_outlined),
+            label: Text(context.l10n.techRecClaim),
+          )),
+        if (status == 'ASSIGNED')
+          TourAnchor('tech-recovery-action', child: FilledButton(
+            onPressed: _busy ? null : () => _action('ACCEPT'),
+            child: Text(context.l10n.techRecAccept),
+          )),
+        if (status == 'ACCEPTED')
+          TourAnchor('tech-recovery-action', child: FilledButton(
+            onPressed: _busy ? null : () => _action('START_SEARCHING'),
+            child: Text(context.l10n.techRecStartSearch),
+          )),
+        if (status == 'SEARCHING')
+          TourAnchor('tech-recovery-action', child: TourAnchor('tech-recovery-record-result', child: FilledButton.icon(
+            onPressed: _busy ? null : () => _submitSheet(item),
+            icon: const Icon(Icons.fact_check_outlined),
+            label: Text(context.l10n.techRecRecordResult),
+          ))),
+        if (status == 'VERIFIED' && item['recoveryOutcome'] == 'FOUND')
+          TourAnchor('tech-recovery-action', child: FilledButton(
+            onPressed: _busy ? null : _handover,
+            child: Text(
+              _stationName(item) == null
+                  ? context.l10n.techRecConfirmHubHandover
+                  : context.l10n.techRecConfirmStationHandover(
+                      '${_stationName(item)}',
+                    ),
+            ),
+          )),
+        if (status == 'SUBMITTED')
+          TourAnchor('tech-recovery-action', child: _Info(
+            title: context.l10n.techRecSubmittedTitle,
+            value: context.l10n.techRecSubmittedBody,
+          )),
+        if (status == 'CLOSED')
+          TourAnchor('tech-recovery-action', child: _Info(
+            title: context.l10n.techRecClosedTitle,
+            value: _stationName(item) == null
+                ? context.l10n.techRecClosedHubBody
+                : context.l10n.techRecClosedStationBody(
+                    '${_stationName(item)}',
+                  ),
+          )),
+        const SizedBox(height: 12),
         TourAnchor('tech-recovery-detail-info', child: _Info(title: context.l10n.techRecSituation, value: '${item['reason']}')),
         const SizedBox(height: 10),
         TourAnchor('tech-recovery-detail-accuracy', child: _Info(
@@ -439,31 +531,6 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
                 : context.l10n.techRecTelemetryLive,
           ),
         )),
-        if (item['dropLatitude'] != null) ...[
-          const SizedBox(height: 10),
-          TourAnchor('tech-recovery-drop-directions', child: OutlinedButton.icon(
-            // Bản đồ chỉ đường trong app (F3-G16), như chỉ đường tới trạm thu hồi bên dưới.
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => DirectionsMapPage(
-                  destination: LatLng(
-                    (item['dropLatitude'] as num).toDouble(),
-                    (item['dropLongitude'] as num).toDouble(),
-                  ),
-                  title: stalled
-                      ? context.l10n.techRecDirectionsToStall
-                      : context.l10n.techRecDirectionsToDrop,
-                ),
-              ),
-            ),
-            icon: const Icon(Icons.directions_outlined),
-            label: Text(
-              stalled
-                  ? context.l10n.techRecDirectionsToStall
-                  : context.l10n.techRecDirectionsToDrop,
-            ),
-          )),
-        ],
         if (evidence.isNotEmpty) ...[
           const SizedBox(height: 14),
           TourAnchor('tech-recovery-evidence', child: Text(
@@ -544,55 +611,6 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
                 : null,
           )),
         ],
-        const SizedBox(height: 18),
-        if (status == 'OFFERED' && myOffer != null)
-          TourAnchor('tech-recovery-action', child: FilledButton.icon(
-            key: const ValueKey('drone-recovery-claim'),
-            onPressed: _busy ? null : _claim,
-            icon: const Icon(Icons.pan_tool_alt_outlined),
-            label: Text(context.l10n.techRecClaim),
-          )),
-        if (status == 'ASSIGNED')
-          TourAnchor('tech-recovery-action', child: FilledButton(
-            onPressed: _busy ? null : () => _action('ACCEPT'),
-            child: Text(context.l10n.techRecAccept),
-          )),
-        if (status == 'ACCEPTED')
-          TourAnchor('tech-recovery-action', child: FilledButton(
-            onPressed: _busy ? null : () => _action('START_SEARCHING'),
-            child: Text(context.l10n.techRecStartSearch),
-          )),
-        if (status == 'SEARCHING')
-          TourAnchor('tech-recovery-action', child: TourAnchor('tech-recovery-record-result', child: FilledButton.icon(
-            onPressed: _busy ? null : () => _submitSheet(item),
-            icon: const Icon(Icons.fact_check_outlined),
-            label: Text(context.l10n.techRecRecordResult),
-          ))),
-        if (status == 'VERIFIED' && item['recoveryOutcome'] == 'FOUND')
-          TourAnchor('tech-recovery-action', child: FilledButton(
-            onPressed: _busy ? null : _handover,
-            child: Text(
-              _stationName(item) == null
-                  ? context.l10n.techRecConfirmHubHandover
-                  : context.l10n.techRecConfirmStationHandover(
-                      '${_stationName(item)}',
-                    ),
-            ),
-          )),
-        if (status == 'SUBMITTED')
-          TourAnchor('tech-recovery-action', child: _Info(
-            title: context.l10n.techRecSubmittedTitle,
-            value: context.l10n.techRecSubmittedBody,
-          )),
-        if (status == 'CLOSED')
-          TourAnchor('tech-recovery-action', child: _Info(
-            title: context.l10n.techRecClosedTitle,
-            value: _stationName(item) == null
-                ? context.l10n.techRecClosedHubBody
-                : context.l10n.techRecClosedStationBody(
-                    '${_stationName(item)}',
-                  ),
-          )),
       ],
     );
   }

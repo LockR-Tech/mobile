@@ -28536,6 +28536,66 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã trả phí quá hạn — người nhận đã được báo để lấy hàng.'**
   String get ordPaidForReceiver;
+
+  /// No description provided for @techRecMapTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản đồ vị trí sự cố'**
+  String get techRecMapTitle;
+
+  /// No description provided for @techRecMapPinDrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm rơi'**
+  String get techRecMapPinDrop;
+
+  /// No description provided for @techRecMapPinStall.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone dừng'**
+  String get techRecMapPinStall;
+
+  /// No description provided for @techRecMapPinYou.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn'**
+  String get techRecMapPinYou;
+
+  /// No description provided for @techRecMapPinRecovered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm tìm thấy'**
+  String get techRecMapPinRecovered;
+
+  /// No description provided for @techRecMapPinStation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trạm nhận'**
+  String get techRecMapPinStation;
+
+  /// No description provided for @techRecMapFit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem toàn cảnh'**
+  String get techRecMapFit;
+
+  /// No description provided for @techRecMapLiveRoute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đường đi tới sự cố'**
+  String get techRecMapLiveRoute;
+
+  /// No description provided for @techRecMapHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chụm hai ngón để phóng to · Bấm nút bên dưới để dẫn đường chi tiết'**
+  String get techRecMapHint;
+
+  /// No description provided for @techRecMapEta.
+  ///
+  /// In vi, this message translates to:
+  /// **'{distance} · ~{minutes} phút'**
+  String techRecMapEta(Object distance, Object minutes);
 }
 
 class _AppLocalizationsDelegate
