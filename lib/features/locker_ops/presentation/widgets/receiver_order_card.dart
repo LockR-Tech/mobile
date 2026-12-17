@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/receiver_order.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/locker_maps.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/receiver_status.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/order_ble_open.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/shared/widgets/app_lottie.dart';
@@ -112,8 +113,11 @@ class ReceiverOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDone = order.isExpiredOrClosed;
-    final overdue = order.overdue && !isDone;
+    // F2-G20 — đơn quá hạn đã chuyển về quầy (EXPIRED) KHÔNG phải đơn đã nhận: người nhận vẫn phải tới quầy.
+    // Trước đây gộp chung với đơn hoàn tất nên hiện nhầm "Đã nhận hàng" màu xanh.
+    final inStorage = order.isInStorage;
+    final isDone = order.isExpiredOrClosed && !inStorage;
+    final overdue = order.overdue && !order.isExpiredOrClosed;
     final isNew = order.isNew();
     final isAwaiting = !isDone && !order.delegated && order.isActive;
     final isDark = context.isDark;
@@ -128,7 +132,14 @@ class ReceiverOrderCard extends StatelessWidget {
         : ((order.lockerCode ?? '').trim().isNotEmpty
             ? context.l10n.recvLockerWithCode('${order.lockerCode}')
             : L10n.current.ordLockrLocker);
-    final cardColor = overdue
+    final cardColor = inStorage
+        ? (isDark
+            ? Color.alphaBlend(
+                receiverStorageColor.withValues(alpha: 0.12),
+                context.cardBg,
+              )
+            : const Color(0xFFFFFBEB))
+        : overdue
         ? (isDark
             ? Color.alphaBlend(
                 const Color(0xFFDC2626).withValues(alpha: 0.12),
@@ -150,7 +161,11 @@ class ReceiverOrderCard extends StatelessWidget {
                       )
                     : const Color(0xFFF0F9FF))
                 : context.cardBg;
-    final borderColor = overdue
+    final borderColor = inStorage
+        ? (isDark
+            ? receiverStorageColor.withValues(alpha: 0.55)
+            : const Color(0xFFFCD34D))
+        : overdue
         ? const Color(0xFFFCA5A5)
         : isNew
             ? (isDark
@@ -161,12 +176,24 @@ class ReceiverOrderCard extends StatelessWidget {
                     ? const Color(0xFF38BDF8).withValues(alpha: 0.45)
                     : const Color(0xFF7DD3FC))
                 : context.borderColor.withValues(alpha: 0.65);
-    final borderWidth = (overdue || isNew) ? 1.4 : (isAwaiting ? 1.2 : 1.0);
+    final borderWidth =
+        (overdue || isNew || inStorage) ? 1.4 : (isAwaiting ? 1.2 : 1.0);
+    final badgeColor = inStorage
+        ? receiverStorageColor
+        : order.isCompleted
+            ? const Color(0xFF16A34A)
+            : isDone
+                ? statusColor(status)
+                : overdue
+                    ? const Color(0xFFDC2626)
+                    : sColor;
 
     return Material(
       color: cardColor,
-      elevation: (overdue || isNew) ? 2.0 : (isAwaiting ? 1.0 : 0.0),
-      shadowColor: overdue
+      elevation: (overdue || isNew) ? 2.0 : ((isAwaiting || inStorage) ? 1.0 : 0.0),
+      shadowColor: inStorage
+          ? receiverStorageColor.withValues(alpha: 0.16)
+          : overdue
           ? const Color(0xFFDC2626).withValues(alpha: 0.18)
           : isNew
               ? const Color(0xFFF59E0B).withValues(alpha: 0.18)
@@ -245,24 +272,15 @@ class ReceiverOrderCard extends StatelessWidget {
                               vertical: 3.5,
                             ),
                             decoration: BoxDecoration(
-                              color: (isDone
-                                      ? const Color(0xFF16A34A)
-                                      : overdue
-                                          ? const Color(0xFFDC2626)
-                                          : sColor)
-                                  .withValues(alpha: 0.12),
+                              color: badgeColor.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              statusLabel(status),
+                              receiverStorageLabel(order) ?? statusLabel(status),
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: isDone
-                                    ? const Color(0xFF16A34A)
-                                    : overdue
-                                        ? const Color(0xFFDC2626)
-                                        : sColor,
+                                color: badgeColor,
                               ),
                             ),
                           ),
@@ -387,6 +405,15 @@ class ReceiverOrderCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
+                      ] else if (inStorage) ...[
+                        OpsBanner(
+                          tone: OpsBannerTone.warning,
+                          icon: LucideIcons.store,
+                          text: order.storageFeeUnpaid
+                              ? '${receiverStorageCardText(order)}\n${context.l10n.recvStorageCardFeeUnpaid}'
+                              : receiverStorageCardText(order),
+                        ),
+                        const SizedBox(height: 10),
                       ] else if (!order.isFinished) ...[
                         OpsBanner(
                           tone: OpsBannerTone.info,
@@ -403,13 +430,33 @@ class ReceiverOrderCard extends StatelessWidget {
                         runSpacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (isDone)
+                          if (order.isCompleted)
                             Text(
                               context.l10n.recvReceived,
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF16A34A),
+                              ),
+                            )
+                          else if (inStorage)
+                            Text(
+                              context.l10n.recvNotReceivedYet,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: receiverStorageColor,
+                              ),
+                            )
+                          else if (isDone)
+                            Text(
+                              order.isCancelled
+                                  ? context.l10n.recvCancelledShort
+                                  : statusLabel(status),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: context.textMuted,
                               ),
                             )
                           else if (order.delegated)
@@ -430,7 +477,19 @@ class ReceiverOrderCard extends StatelessWidget {
                               final Color actionTextColor;
                               final BorderSide actionBorderSide;
 
-                              if (order.canUnlockWithCode) {
+                              if (inStorage) {
+                                // Chạm ⇒ chi tiết đơn: trả phí lưu kho, xem quầy và chỉ đường.
+                                actionLabel = order.storageFeeUnpaid
+                                    ? context.l10n.ordPayStorageFeeShort
+                                    : context.l10n.ordPickupAtCounter;
+                                actionBgColor =
+                                    receiverStorageColor.withValues(alpha: 0.12);
+                                actionTextColor = const Color(0xFFB45309);
+                                actionBorderSide = const BorderSide(
+                                  color: receiverStorageColor,
+                                  width: 1.4,
+                                );
+                              } else if (order.canUnlockWithCode) {
                                 actionLabel = context.l10n.recvOpenBoxPickup(order.boxLabel);
                                 actionBgColor = const Color(0xFF0284C7)
                                     .withValues(alpha: 0.12);

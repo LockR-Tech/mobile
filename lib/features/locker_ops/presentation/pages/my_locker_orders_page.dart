@@ -294,7 +294,8 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   void _pollIncoming() {
     if (!mounted || !_showIncoming) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    if (!_incoming.any((o) => !o.isExpiredOrClosed)) return;
+    // Đơn đang chuyển về quầy (F2-G20) còn đổi giai đoạn ⇒ vẫn làm mới.
+    if (!_incoming.any((o) => !o.isExpiredOrClosed || o.isInStorage)) return;
     _loadIncoming(silent: true);
   }
 
@@ -366,7 +367,9 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   }
 
   int get _incomingCountRecent => _incoming.where(_isIncomingRecent).length;
-  int get _incomingCountActive => _incoming.where((o) => o.isActive).length;
+  /// "Chờ lấy" gồm cả hàng đã chuyển về quầy (F2-G20): người nhận vẫn chưa nhận, phải tới quầy.
+  int get _incomingCountActive =>
+      _incoming.where((o) => o.awaitingPickup).length;
   int get _incomingCountCompleted =>
       _incoming.where((o) => o.status == 'COMPLETED').length;
   int get _incomingCountDrone => _incoming
@@ -387,7 +390,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   List<ReceiverOrder> get _visibleIncoming {
     return _incoming.where((o) {
       return switch (_incomingFilter) {
-        'ACTIVE' => o.isActive,
+        'ACTIVE' => o.awaitingPickup,
         'RECENT' => _isIncomingRecent(o),
         'COMPLETED' => o.status == 'COMPLETED',
         'DRONE' => (o.type ?? '').toUpperCase() == 'DRONE_DELIVERY',

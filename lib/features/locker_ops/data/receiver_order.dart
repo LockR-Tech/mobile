@@ -37,6 +37,7 @@ class ReceiverOrder {
     this.delegatedAt,
     this.createdAt,
     this.completedAt,
+    this.storageStage,
   });
 
   final int id;
@@ -74,6 +75,10 @@ class ReceiverOrder {
   final DateTime? createdAt;
   final DateTime? completedAt;
 
+  /// F2-G20 — giai đoạn lưu kho của đơn EXPIRED (đồ đã chuyển về quầy): AWAITING_RETRIEVAL /
+  /// IN_TRANSIT / DELIVERED / IN_STORAGE; null với đơn khác hoặc server cũ.
+  final String? storageStage;
+
   static ReceiverOrder? tryParse(Map<String, dynamic> json) {
     final id = _int(json['id']);
     if (id == null) return null;
@@ -106,6 +111,7 @@ class ReceiverOrder {
       delegatedAt: parseServerDateTime(json['delegatedAt']),
       createdAt: parseServerDateTime(json['createdAt']),
       completedAt: parseServerDateTime(json['completedAt']),
+      storageStage: _text(json['storageStage'])?.toUpperCase(),
     );
   }
 
@@ -117,6 +123,21 @@ class ReceiverOrder {
       status == 'COMPLETED' || status == 'CANCELED' || status == 'CANCELLED';
 
   bool get isExpiredOrClosed => isFinished || status == 'EXPIRED';
+
+  /// Người nhận đã lấy hàng (đơn hoàn tất thật) — khác đơn huỷ hay đơn quá hạn chuyển về quầy.
+  bool get isCompleted => status == 'COMPLETED';
+
+  bool get isCancelled => status == 'CANCELED' || status == 'CANCELLED';
+
+  /// F2-G20 — quá hạn lấy quá lâu, hàng đã / đang chuyển về quầy: người nhận CHƯA nhận hàng, tới quầy để nhận.
+  bool get isInStorage => status == 'EXPIRED';
+
+  /// Phí lưu kho (phí quá hạn đã chốt) còn chưa trả — người nhận trả được ngay trên app.
+  bool get storageFeeUnpaid =>
+      isInStorage && (paymentStatus ?? 'UNPAID') != 'PAID';
+
+  /// Người nhận còn phải tới lấy: hàng trong ô (mở bằng mã) hoặc hàng đã chuyển về quầy.
+  bool get awaitingPickup => isActive || isInStorage;
 
   /// Đang chờ lấy và còn mở được bằng mã.
   bool get isActive => readyForPickup && !isFinished;
@@ -136,7 +157,8 @@ class ReceiverOrder {
 
   /// Đơn nhận còn cần người nhận theo dõi (đang chờ lấy hoặc vừa mới tạo).
   bool needsAttention({DateTime? now}) =>
-      !isExpiredOrClosed && !delegated && (isActive || isNew(now: now));
+      isInStorage ||
+      (!isExpiredOrClosed && !delegated && (isActive || isNew(now: now)));
 
   /// Có đủ dữ liệu để mở ô bằng mã ngay trên app.
   bool get canUnlockWithCode =>

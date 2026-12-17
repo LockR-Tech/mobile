@@ -3,6 +3,27 @@ import 'package:smart_laundry_locker/features/locker_ops/data/receiver_order.dar
 
 void main() {
   group('ReceiverOrder', () {
+    test('F2-G20: đơn quá hạn đã về quầy chưa phải đã nhận, vẫn "Chờ lấy"', () {
+      final stored = ReceiverOrder.tryParse({
+        'id': 5,
+        'status': 'EXPIRED',
+        'storageStage': 'awaiting_retrieval',
+        'paymentStatus': 'UNPAID',
+      })!;
+      expect(stored.isInStorage, isTrue);
+      expect(stored.isCompleted, isFalse);
+      expect(stored.storageStage, 'AWAITING_RETRIEVAL');
+      expect(stored.storageFeeUnpaid, isTrue);
+      expect(stored.awaitingPickup, isTrue);
+      expect(stored.needsAttention(), isTrue);
+      expect(stored.canUnlockWithCode, isFalse);
+
+      final completed = ReceiverOrder.tryParse({'id': 6, 'status': 'COMPLETED'})!;
+      expect(completed.isCompleted, isTrue);
+      expect(completed.isInStorage, isFalse);
+      expect(completed.awaitingPickup, isFalse);
+    });
+
     test('đọc ReceiverOrderResponse; có PIN khi sẵn sàng lấy', () {
       final o = ReceiverOrder.tryParse({
         'id': 12,

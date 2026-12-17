@@ -353,6 +353,92 @@ void main() {
     expect(find.text('Theo dõi drone'), findsNothing);
   });
 
+  group('F2-G20 hàng quá hạn đã chuyển về quầy', () {
+    Map<String, dynamic> stored({
+      String stage = 'IN_STORAGE',
+      String payment = 'UNPAID',
+      num due = 5000,
+    }) =>
+        _fullDetail(
+          overrides: {
+            'status': 'EXPIRED',
+            'storageStage': stage,
+            'readyForPickup': false,
+            'pickupPin': null,
+            'qrToken': null,
+            'overdue': true,
+            'paymentStatus': payment,
+            'amountDue': due,
+            'storagePlace': {
+              'name': 'Quầy Thư viện',
+              'address': 'Tầng 1, Thư viện',
+              'contactPhone': '0281234567',
+            },
+          },
+        );
+
+    ReceiverOrder storedItem(Map<String, dynamic> detail) =>
+        ReceiverOrder.tryParse(detail)!;
+
+    testWidgets('không còn báo "liên hệ người gửi": hiện quầy, phí và nút trả phí', (
+      tester,
+    ) async {
+      final detail = stored();
+      await tester.binding.setSurfaceSize(const Size(390, 3200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: smartDialogBuilder(),
+          navigatorObservers: smartDialogObservers,
+          home: ReceiverOrderDetailPage(
+            order: storedItem(detail),
+            service: _FakeService([detail]),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('liên hệ người gửi'), findsNothing);
+      expect(find.text('Nhận đồ tại quầy'), findsOneWidget);
+      expect(find.text('Chờ nhận tại quầy'), findsOneWidget);
+      expect(find.textContaining('Quầy Thư viện'), findsOneWidget);
+      expect(find.textContaining('Trả phí lưu kho'), findsOneWidget);
+      expect(find.text('Xem quầy & chỉ đường'), findsOneWidget);
+      // 4 số cuối SĐT người nhận trên đơn (0912000111).
+      expect(find.textContaining('trên đơn (0111)'), findsOneWidget);
+      // Hàng không còn trong ô: không có nút mở ô hay chỉ đường tới tủ.
+      expect(find.textContaining('lấy hàng'), findsNothing);
+    });
+
+    testWidgets('bấm trả phí lưu kho ⇒ hỏi lại số tiền trước khi trả', (
+      tester,
+    ) async {
+      final detail = stored(stage: 'IN_TRANSIT');
+      await _pump(tester, _FakeService([detail]), listItem: detail);
+
+      expect(find.text('Đang mang về quầy'), findsOneWidget);
+      await tester.ensureVisible(find.textContaining('Trả phí lưu kho'));
+      await tester.tap(find.textContaining('Trả phí lưu kho'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Trả phí lưu kho?'), findsOneWidget);
+      await tester.tap(find.text('Hủy').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Trả phí lưu kho?'), findsNothing);
+    });
+
+    testWidgets('phí đã trả (người gửi trả thay) ⇒ không còn nút trả phí', (
+      tester,
+    ) async {
+      final detail = stored(payment: 'PAID', due: 0);
+      await _pump(tester, _FakeService([detail]), listItem: detail);
+
+      expect(find.textContaining('Trả phí lưu kho'), findsNothing);
+      expect(find.textContaining('đã thanh toán đủ'), findsOneWidget);
+      expect(find.text('Xem quầy & chỉ đường'), findsOneWidget);
+    });
+  });
+
   group('F2-G19 phí quá hạn', () {
     const overdue = {
       'overdue': true,

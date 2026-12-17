@@ -66,6 +66,7 @@ class ReceiverOrderDetail {
     this.overtimeFee,
     this.amountDue,
     this.accessBlockReason,
+    this.storagePlace,
   });
 
   /// Chỉ có dữ liệu của danh sách (chưa tải chi tiết).
@@ -130,6 +131,22 @@ class ReceiverOrderDetail {
 
   /// Lý do mã đang bị từ chối ở kiosk / Bluetooth (`OVERTIME_FEE_UNPAID`…); null khi mở được.
   final String? accessBlockReason;
+
+  /// F2-G20 — quầy nhận đồ của đơn đã chuyển về quầy (`storagePlace` của server: name, address,
+  /// contactPhone, latitude, longitude); null với đơn khác / server cũ.
+  final Map<String, dynamic>? storagePlace;
+
+  /// Số còn phải trả của đơn đang ở quầy (0 khi đã trả đủ).
+  num get storageAmountDue =>
+      order.isInStorage && order.storageFeeUnpaid ? (amountDue ?? 0) : 0;
+
+  /// Dữ liệu cho trang "Nhận đồ tại quầy" (dùng chung với chủ đơn): `storageStage`, `storagePlace`, mã đơn.
+  Map<String, dynamic> get counterPickupData => {
+        'id': order.id,
+        'orderCode': order.orderCode,
+        'storageStage': order.storageStage,
+        if (storagePlace != null) 'storagePlace': storagePlace,
+      };
 
   /// Mã tạm không mở được ô vì phí quá hạn chưa trả — người nhận trả ngay trên app (F2-G19).
   bool get overtimeUnpaid =>
@@ -202,6 +219,9 @@ class ReceiverOrderDetail {
       overtimeFee: _num(json['overtimeFee']),
       amountDue: _num(json['amountDue']),
       accessBlockReason: _text(json['accessBlockReason'])?.toUpperCase(),
+      storagePlace: json['storagePlace'] is Map
+          ? Map<String, dynamic>.from(json['storagePlace'] as Map)
+          : null,
     );
   }
 
