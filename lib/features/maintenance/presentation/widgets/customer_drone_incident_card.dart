@@ -10,6 +10,7 @@ import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_incident_labels.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/drone_error_messages.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
+import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_incident_customer_view.dart';
 import 'package:smart_laundry_locker/features/payment/data/payment_service.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/shared/widgets/optional_text.dart';
@@ -23,9 +24,19 @@ class CustomerDroneIncidentCard extends StatefulWidget {
     this.refreshKey,
     this.expectIncident = false,
     this.service,
+    this.embedded = false,
+    this.onChanged,
   });
 
+  /// Đơn gặp sự cố; là đơn giao lại của một sự cố thì thẻ thu gọn thành dải "Đơn giao lại cho sự cố …".
   final int orderId;
+
+  /// Nằm trong hồ sơ phiếu ([DroneIncidentDetailSheet]) — phiếu đã có tiêu đề, trạng thái, tiến trình,
+  /// nhật ký ⇒ thẻ chỉ còn ảnh / ghi chú thu hồi và phương án (đồng ý / xin xem xét).
+  final bool embedded;
+
+  /// Khách vừa phản hồi phương án ⇒ nơi chứa tải lại.
+  final Future<void> Function()? onChanged;
 
   /// Đổi giá trị (vd. chặng giao của đơn) ⇒ tải lại thẻ.
   final Object? refreshKey;
@@ -106,23 +117,25 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
     try {
       final all = await _service.myDroneIncidents();
       final incident = all.cast<Map<String, dynamic>?>().firstWhere(
-        (item) => '${item?['orderId']}' == '${widget.orderId}',
-        orElse: () => null,
-      );
-      bool hasBank = true;
-      try {
-        final bankAcc = await PaymentService().getSavedBankAccount();
-        hasBank = bankAcc != null && bankAcc.accountNumber.trim().isNotEmpty;
-      } catch (_) {
-        hasBank = true;
-      }
+            (item) => '${item?['orderId']}' == '${widget.orderId}',
+            orElse: () => null,
+          ) ??
+          // Đơn đang xem là đơn giao lại của một sự cố.
+          (widget.embedded
+              ? null
+              : all.cast<Map<String, dynamic>?>().firstWhere(
+                  (item) => '${item?['redeliveryOrderId']}' == '${widget.orderId}',
+                  orElse: () => null,
+                ));
+      // Hiện phiếu ngay; tài khoản nhận bồi thường kiểm sau (mạng chậm không giữ thẻ ở trạng thái tải).
       if (mounted) {
         setState(() {
           _incident = incident;
-          _hasBankAccount = hasBank;
+          _loading = false;
           _error = null;
         });
       }
+      if (incident != null) unawaited(_checkBankAccount());
     } catch (error) {
       if (mounted) {
         setState(() => _error = droneCustomerErrorMessage(error));
@@ -133,6 +146,17 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
         _schedulePoll();
       }
     }
+  }
+
+  Future<void> _checkBankAccount() async {
+    bool hasBank;
+    try {
+      final bankAcc = await PaymentService().getSavedBankAccount();
+      hasBank = bankAcc != null && bankAcc.accountNumber.trim().isNotEmpty;
+    } catch (_) {
+      hasBank = true;
+    }
+    if (mounted && hasBank != _hasBankAccount) setState(() => _hasBankAccount = hasBank);
   }
 
   /// Phương án mới nhất theo `version` (server cũ: `proposalVersion`).
@@ -154,6 +178,8 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
   @override
   Widget build(BuildContext context) {
     if (_loading && _incident == null) {
+      // Trong hồ sơ phiếu: phiếu đã hiện đủ tình trạng, không chen thanh tải.
+      if (widget.embedded) return const SizedBox.shrink();
       return const Padding(
         padding: EdgeInsets.only(bottom: 16),
         child: LinearProgressIndicator(minHeight: 2),
@@ -177,6 +203,17 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
     }
     if (_incident == null) return const SizedBox.shrink();
     final incident = _incident!;
+    // Màn theo dõi của đơn giao lại: chỉ một dải nối về phiếu sự cố gốc.
+    if (isDroneRedeliveryOrder(incident, widget.orderId)) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: DroneIncidentOrderBanner(
+          incident: incident,
+          orderId: widget.orderId,
+          onViewTicket: _openTicket,
+        ),
+      );
+    }
     final proposals =
         (incident['proposals'] as List?)?.whereType<Map>().toList() ?? const [];
     final latest = _latestProposal(proposals);
@@ -213,7 +250,21 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
         ['AWAITING_APPROVAL', 'PAYMENT_PENDING', 'PENDING', 'ACCEPTED']
             .contains('${incident['compensationStatus']}'.toUpperCase());
     final showBankWarning = isSender && compensationActive && !_hasBankAccount;
+    // Trong hồ sơ phiếu: không có ảnh, ghi chú, phương án thì thôi (phiếu đã có tình trạng, tiến trình).
+    if (widget.embedded &&
+        fieldNote.isEmpty &&
+        recoveryPhotos.isEmpty &&
+        latest == null &&
+        incident['parcelCondition'] == null) {
+      return const SizedBox.shrink();
+    }
+    final summary = droneIncidentCustomerSummary(
+      incident,
+      forOrderId: widget.orderId,
+      isSender: _myUserId == null || isSender,
+    );
     return Card(
+      key: ValueKey('customer-drone-incident-card-${incident['id']}'),
       margin: const EdgeInsets.only(bottom: 16),
       elevation: 0,
       color: const Color(0xFFFFF7ED),
@@ -226,43 +277,53 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Icon(
-                  open
-                      ? Icons.warning_amber_rounded
-                      : Icons.check_circle_outline,
-                  color: open
-                      ? const Color(0xFFEA580C)
-                      : const Color(0xFF16A34A),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    // F1-G30: phiếu tự mở khi drone đứng yên quá lâu — không phải kiện rơi.
-                    '${incident['incidentKind']}'.toUpperCase() == 'DRONE_STALLED'
-                        ? (open
-                            ? context.l10n.cdiStallInProgress
-                            : context.l10n.cdiStallResolved)
-                        : (open
-                            ? context.l10n.cdiInProgress
-                            : context.l10n.cdiResolved),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
+            if (widget.embedded) ...[
+              Text(
+                context.l10n.dicDetailsTitle,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+              ),
+              const SizedBox(height: 8),
+            ] else ...[
+              Row(
+                children: [
+                  Icon(
+                    open
+                        ? Icons.warning_amber_rounded
+                        : Icons.check_circle_outline,
+                    color: open
+                        ? const Color(0xFFEA580C)
+                        : const Color(0xFF16A34A),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    // Câu tình trạng cho khách ("Đơn của bạn đang được giao lại ORD-…", "Đã bồi thường …"),
+                    // F1-G30: drone dừng bất thường không gọi là "rơi kiện".
+                    child: Text(
+                      summary.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (incident['incidentCode'] != null)
-              _Line(context.l10n.cdiCode, '${incident['incidentCode']}'),
-            _Line(context.l10n.commonStatus, droneIncidentStatusLabel(incident['status'])),
-            _Line(
-              context.l10n.cdiRecovery,
-              droneRecoveryStatusLabel(incident['recoveryStatus']),
-            ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                summary.subtitle,
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF9A3412)),
+              ),
+              const SizedBox(height: 10),
+              if (incident['incidentCode'] != null)
+                _Line(context.l10n.cdiCode, '${incident['incidentCode']}'),
+              _Line(context.l10n.commonStatus, droneIncidentStatusLabel(incident['status'])),
+              _Line(
+                context.l10n.cdiRecovery,
+                droneRecoveryStatusLabel(incident['recoveryStatus']),
+              ),
+              if (droneIncidentRedeliveryCode(incident) case final code?)
+                _Line(context.l10n.dicRedeliveryOrder, code),
+            ],
             _Line(
               context.l10n.cdiParcelState,
               droneParcelStateLabel(
@@ -301,7 +362,7 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
                 ],
               ),
             ],
-            if (timeline.isNotEmpty) ...[
+            if (!widget.embedded && timeline.isNotEmpty) ...[
               const Divider(height: 24),
               Text(
                 context.l10n.cdiLastUpdate,
@@ -325,7 +386,7 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 5),
-              Text(_proposalText(latest), style: const TextStyle(fontSize: 13)),
+              Text(droneProposalText(latest), style: const TextStyle(fontSize: 13)),
               if ('${latest['resolutionNote'] ?? ''}'.trim().isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
@@ -449,10 +510,52 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
                 ),
               ],
             ],
+            if (!widget.embedded) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  key: const ValueKey('drone-incident-open-full'),
+                  onPressed: _openTicket,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF9A3412),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                  label: Text(
+                    context.l10n.dicOpenFull,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  /// Hồ sơ phiếu đầy đủ (tiến trình, đơn liên quan, nhật ký). Đang ở màn theo dõi của chính đơn
+  /// nên "Theo dõi" đơn này chỉ cần đóng phiếu.
+  Future<void> _openTicket() async {
+    final incident = _incident;
+    if (incident == null) return;
+    await DroneIncidentDetailSheet.show(
+      context,
+      incident: incident,
+      service: widget.service,
+      onChanged: () => _load(quiet: true),
+      onTrackOrder: (id) {
+        final router = GoRouter.maybeOf(context);
+        Navigator.of(context, rootNavigator: true).pop();
+        if (id != widget.orderId) {
+          router?.push(
+            Uri(path: AppRouter.droneDeliveryTracking, queryParameters: {'orderId': '$id'}).toString(),
+          );
+        }
+      },
+    );
+    if (mounted) _load(quiet: true);
   }
 
   Future<void> _respond(String decision) async {
@@ -525,6 +628,7 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
         );
       }
       await _load(quiet: true);
+      await widget.onChanged?.call();
     } catch (error) {
       if (mounted) {
         SmartDialog.showToast(droneCustomerErrorMessage(error));
@@ -533,21 +637,6 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
       note.dispose();
       if (mounted) setState(() => _responding = false);
     }
-  }
-
-  static String _proposalText(Map proposal) {
-    final amount = (proposal['compensationAmount'] as num?)?.toDouble() ?? 0;
-    final money = '${NumberFormat.decimalPattern('vi_VN').format(amount)}đ';
-    final parts = <String>[
-      droneResolutionTypeLabel(proposal['resolutionType']),
-      if (amount > 0) L10n.current.cdiCompensation(money),
-      // "Giao lại miễn phí" đã là tên loại phương án ⇒ không lặp lại.
-      if (proposal['redeliveryOffered'] == true &&
-          proposal['resolutionType'] != 'FREE_REDELIVERY')
-        L10n.current.cdiFreeRedelivery,
-      if (proposal['refundShippingFee'] == true) L10n.current.cdiRefundShipping,
-    ];
-    return parts.join(' · ');
   }
 
   static String _time(dynamic value) {

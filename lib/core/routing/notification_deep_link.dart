@@ -32,6 +32,12 @@ const customerDroneDeliveryTypes = <String>{
   'DRONE_PARCEL_DROP_REPORTED',
   'DRONE_PARCEL_RECOVERY_VERIFIED',
   'DRONE_INCIDENT_RESOLUTION_PROPOSED',
+  // F1-G31 — mốc phiếu INC như phiếu tủ: KTV nhận việc, đơn giao lại được tạo (mở theo dõi ĐƠN MỚI),
+  // đã bồi thường, phiếu khép lại. Màn theo dõi có thẻ sự cố + nút mở phiếu đầy đủ.
+  'DRONE_INCIDENT_TECHNICIAN_ASSIGNED',
+  'DRONE_INCIDENT_REDELIVERY_CREATED',
+  'DRONE_INCIDENT_COMPENSATION_PAID',
+  'DRONE_INCIDENT_RESOLVED',
 };
 
 /// Type báo đội bay có đơn drone mới cần tiếp nhận, và (F1-G22) drone đang bay về /

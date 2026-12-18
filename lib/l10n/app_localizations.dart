@@ -28800,6 +28800,492 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mang theo điện thoại; nhân viên hỏi 4 số cuối số điện thoại người nhận trên đơn. Phí còn thiếu (nếu có) trả trên app hoặc tại quầy.'**
   String get recvStorageCounterBring;
+
+  /// No description provided for @dicKindDrop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự cố rơi kiện'**
+  String get dicKindDrop;
+
+  /// No description provided for @dicKindStall.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone dừng bất thường'**
+  String get dicKindStall;
+
+  /// No description provided for @dicViewTicket.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem phiếu'**
+  String get dicViewTicket;
+
+  /// No description provided for @dicSheetSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiếu sự cố giao hàng drone'**
+  String get dicSheetSubtitle;
+
+  /// No description provided for @dicReportedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi nhận lúc {time}'**
+  String dicReportedAt(Object time);
+
+  /// No description provided for @dicTech.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV: {name}'**
+  String dicTech(Object name);
+
+  /// No description provided for @dicStYourTurn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ bạn phản hồi'**
+  String get dicStYourTurn;
+
+  /// No description provided for @dicDetailsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chi tiết thu hồi & phương án'**
+  String get dicDetailsTitle;
+
+  /// No description provided for @dicOpenFull.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem phiếu sự cố đầy đủ'**
+  String get dicOpenFull;
+
+  /// No description provided for @mrFilterDrone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone'**
+  String get mrFilterDrone;
+
+  /// No description provided for @dicTitleReported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiện của bạn bị rơi khi giao bằng drone'**
+  String get dicTitleReported;
+
+  /// No description provided for @dicTitleStalled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone giao đơn của bạn dừng bất thường'**
+  String get dicTitleStalled;
+
+  /// No description provided for @dicSubDispatching.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lock.R đã ghi nhận và đang điều kỹ thuật viên gần nhất tới hiện trường.'**
+  String get dicSubDispatching;
+
+  /// No description provided for @dicTitleSearching.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên đang đi tìm kiện'**
+  String get dicTitleSearching;
+
+  /// No description provided for @dicSubSearching.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên đã nhận việc và đang tới vị trí kiện rơi.'**
+  String get dicSubSearching;
+
+  /// No description provided for @dicSubSearchingNamed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên {name} đã nhận việc và đang tới vị trí kiện rơi.'**
+  String dicSubSearchingNamed(Object name);
+
+  /// No description provided for @dicTitleVerifying.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xác minh kết quả tìm kiện'**
+  String get dicTitleVerifying;
+
+  /// No description provided for @dicSubVerifying.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên đã gửi kết quả, Lock.R đang kiểm tra ảnh và tình trạng kiện.'**
+  String get dicSubVerifying;
+
+  /// No description provided for @dicTitleFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tìm thấy kiện của bạn'**
+  String get dicTitleFound;
+
+  /// No description provided for @dicSubFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiện đã được thu hồi an toàn. Lock.R sẽ gửi phương án giao lại cho bạn.'**
+  String get dicSubFound;
+
+  /// No description provided for @dicSubFoundAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiện đã được thu hồi và gửi tại {station}. Lock.R sẽ gửi phương án giao lại cho bạn.'**
+  String dicSubFoundAt(Object station);
+
+  /// No description provided for @dicTitleNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tìm thấy kiện của bạn'**
+  String get dicTitleNotFound;
+
+  /// No description provided for @dicSubNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên không tìm thấy kiện tại hiện trường. Lock.R sẽ gửi phương án bồi thường cho bạn.'**
+  String get dicSubNotFound;
+
+  /// No description provided for @dicTitleProposal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lock.R đã gửi phương án xử lý'**
+  String get dicTitleProposal;
+
+  /// No description provided for @dicSubProposalSender.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem phương án bên dưới rồi chọn Đồng ý hoặc Yêu cầu xem xét.'**
+  String get dicSubProposalSender;
+
+  /// No description provided for @dicSubProposalReceiver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ người gửi đơn đồng ý phương án.'**
+  String get dicSubProposalReceiver;
+
+  /// No description provided for @dicTitleReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xem xét lại phương án'**
+  String get dicTitleReview;
+
+  /// No description provided for @dicSubReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lock.R đã nhận yêu cầu xem xét và sẽ gửi phương án mới.'**
+  String get dicSubReview;
+
+  /// No description provided for @dicTitleResolving.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang thực hiện phương án'**
+  String get dicTitleResolving;
+
+  /// No description provided for @dicSubResolving.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phương án đã được đồng ý, Lock.R đang thực hiện.'**
+  String get dicSubResolving;
+
+  /// No description provided for @dicTitleRedelivering.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn của bạn đang được giao lại {code}'**
+  String dicTitleRedelivering(Object code);
+
+  /// No description provided for @dicSubRedelivering.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiện đã được thu hồi và đang giao lại bằng đơn mới, bạn không mất thêm phí.'**
+  String get dicSubRedelivering;
+
+  /// No description provided for @dicTitleRedeliveryArrived.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn giao lại {code} đã tới tủ'**
+  String dicTitleRedeliveryArrived(Object code);
+
+  /// No description provided for @dicSubRedeliveryArrived.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận có thể tới tủ lấy hàng bằng mã của đơn giao lại.'**
+  String get dicSubRedeliveryArrived;
+
+  /// No description provided for @dicTitleRedelivered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn của bạn đã được giao lại xong {code}'**
+  String dicTitleRedelivered(Object code);
+
+  /// No description provided for @dicSubRedelivered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự cố đã khép lại sau khi giao lại thành công.'**
+  String get dicSubRedelivered;
+
+  /// No description provided for @dicSubRedeliveredOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận đã lấy hàng của đơn giao lại.'**
+  String get dicSubRedeliveredOpen;
+
+  /// No description provided for @dicSubRedeliveredWithMoney.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự cố đã khép lại sau khi giao lại thành công, kèm bồi thường {amount}.'**
+  String dicSubRedeliveredWithMoney(Object amount);
+
+  /// No description provided for @dicTitleCompensating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chi trả bồi thường'**
+  String get dicTitleCompensating;
+
+  /// No description provided for @dicSubCompensating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lock.R đang chuyển {amount} về tài khoản ngân hàng của người gửi.'**
+  String dicSubCompensating(Object amount);
+
+  /// No description provided for @dicSubCompensatingNoAmount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lock.R đang chuyển tiền bồi thường về tài khoản ngân hàng của người gửi.'**
+  String get dicSubCompensatingNoAmount;
+
+  /// No description provided for @dicSubCompensationFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển khoản chưa thành công. Hãy kiểm tra tài khoản ngân hàng nhận tiền, Lock.R sẽ chuyển lại.'**
+  String get dicSubCompensationFailed;
+
+  /// No description provided for @dicTitleCompensated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bồi thường {amount}'**
+  String dicTitleCompensated(Object amount);
+
+  /// No description provided for @dicTitleCompensatedNoAmount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã bồi thường'**
+  String get dicTitleCompensatedNoAmount;
+
+  /// No description provided for @dicSubCompensated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiền bồi thường đã chuyển về tài khoản của người gửi. Sự cố đã khép lại.'**
+  String get dicSubCompensated;
+
+  /// No description provided for @dicTitleResolved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự cố đã được xử lý'**
+  String get dicTitleResolved;
+
+  /// No description provided for @dicSubResolved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lock.R đã khép phiếu sự cố này.'**
+  String get dicSubResolved;
+
+  /// No description provided for @dicTitleRedeliveryOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn giao lại cho sự cố {code}'**
+  String dicTitleRedeliveryOf(Object code);
+
+  /// No description provided for @dicSubRedeliveryOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay thế đơn {oldCode} bị sự cố, miễn phí cho bạn.'**
+  String dicSubRedeliveryOf(Object oldCode);
+
+  /// No description provided for @dicSubRedeliveryOfDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã giao xong thay cho đơn {oldCode}.'**
+  String dicSubRedeliveryOfDone(Object oldCode);
+
+  /// No description provided for @dicRelatedOrders.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn hàng liên quan'**
+  String get dicRelatedOrders;
+
+  /// No description provided for @dicOriginalOrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn gặp sự cố'**
+  String get dicOriginalOrder;
+
+  /// No description provided for @dicRedeliveryOrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn giao lại'**
+  String get dicRedeliveryOrder;
+
+  /// No description provided for @dicOriginalReplaced.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã được thay bằng đơn giao lại {code}'**
+  String dicOriginalReplaced(Object code);
+
+  /// No description provided for @dicOriginalClosed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sự cố của đơn đã khép lại'**
+  String get dicOriginalClosed;
+
+  /// No description provided for @dicOriginalInIncident.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang xử lý sự cố'**
+  String get dicOriginalInIncident;
+
+  /// No description provided for @dicRedeliveryDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã giao xong'**
+  String get dicRedeliveryDone;
+
+  /// No description provided for @dicRedeliveryCanceled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn giao lại đã huỷ'**
+  String get dicRedeliveryCanceled;
+
+  /// No description provided for @dicRedeliveryArrivedShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tới tủ, chờ lấy hàng'**
+  String get dicRedeliveryArrivedShort;
+
+  /// No description provided for @dicRedeliveryOnTheWay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang giao'**
+  String get dicRedeliveryOnTheWay;
+
+  /// No description provided for @dicThisOrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn này'**
+  String get dicThisOrder;
+
+  /// No description provided for @dicViewOrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem đơn'**
+  String get dicViewOrder;
+
+  /// No description provided for @dicTrack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo dõi'**
+  String get dicTrack;
+
+  /// No description provided for @dicLogTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhật ký xử lý ({count})'**
+  String dicLogTitle(Object count);
+
+  /// No description provided for @dicStepReported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi nhận rơi kiện'**
+  String get dicStepReported;
+
+  /// No description provided for @dicStepDetected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát hiện drone dừng bất thường'**
+  String get dicStepDetected;
+
+  /// No description provided for @dicStepTech.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kỹ thuật viên đi tìm kiện'**
+  String get dicStepTech;
+
+  /// No description provided for @dicStepTechNamed.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV {name} nhận việc'**
+  String dicStepTechNamed(Object name);
+
+  /// No description provided for @dicStepTechSearching.
+  ///
+  /// In vi, this message translates to:
+  /// **'KTV {name} đang tìm kiện'**
+  String dicStepTechSearching(Object name);
+
+  /// No description provided for @dicStepTechOffered.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi việc tới các KTV gần nhất'**
+  String get dicStepTechOffered;
+
+  /// No description provided for @dicStepTechAssigned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có kỹ thuật viên nhận việc'**
+  String get dicStepTechAssigned;
+
+  /// No description provided for @dicStepTechWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tìm kỹ thuật viên gần nhất'**
+  String get dicStepTechWaiting;
+
+  /// No description provided for @dicStepResult.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả tìm kiện'**
+  String get dicStepResult;
+
+  /// No description provided for @dicStepFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tìm thấy · {state}'**
+  String dicStepFound(Object state);
+
+  /// No description provided for @dicStepNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy kiện'**
+  String get dicStepNotFound;
+
+  /// No description provided for @dicStepResultWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ kỹ thuật viên báo kết quả'**
+  String get dicStepResultWaiting;
+
+  /// No description provided for @dicStepProposal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phương án xử lý'**
+  String get dicStepProposal;
+
+  /// No description provided for @dicStepProposalNone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không cần phương án'**
+  String get dicStepProposalNone;
+
+  /// No description provided for @dicStepProposalWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lock.R sẽ gửi phương án sau khi có kết quả'**
+  String get dicStepProposalWaiting;
+
+  /// No description provided for @dicStepDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tất'**
+  String get dicStepDone;
+
+  /// No description provided for @dicStepDoneWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ thực hiện phương án'**
+  String get dicStepDoneWaiting;
 }
 
 class _AppLocalizationsDelegate

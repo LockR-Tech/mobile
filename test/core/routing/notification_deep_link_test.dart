@@ -308,6 +308,24 @@ void main() {
       expect(link('DRONE_DELIVERY_STATUS_CHANGED', role), isNull);
     });
 
+    test('mốc phiếu INC (F1-G31) mở theo dõi đơn được gắn — đơn giao lại thì mở đơn mới', () {
+      for (final type in const [
+        'DRONE_INCIDENT_TECHNICIAN_ASSIGNED',
+        'DRONE_INCIDENT_COMPENSATION_PAID',
+        'DRONE_INCIDENT_RESOLVED',
+      ]) {
+        expect(
+          link(type, role, referenceId: '21', referenceType: 'DRONE_ORDER'),
+          '/drone-delivery?orderId=21',
+          reason: type,
+        );
+      }
+      expect(
+        link('DRONE_INCIDENT_REDELIVERY_CREATED', role, referenceId: '33', referenceType: 'DRONE_ORDER'),
+        '/drone-delivery?orderId=33',
+      );
+    });
+
     test('cửa ô đang thuê chưa đóng (F3-G26) mở đúng đơn', () {
       expect(
         link('locker.door.left-open', role, referenceId: '900', referenceType: 'ORDER'),

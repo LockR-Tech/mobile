@@ -122,6 +122,10 @@ class NotificationDataPayload {
       actionType == 'DRONE_DELIVERY_STATUS_CHANGED' ||
       actionType == 'DRONE_PARCEL_DROP_REPORTED' ||
       actionType == 'DRONE_INCIDENT_RESOLUTION_PROPOSED' ||
+      actionType == 'DRONE_INCIDENT_TECHNICIAN_ASSIGNED' ||
+      actionType == 'DRONE_INCIDENT_REDELIVERY_CREATED' ||
+      actionType == 'DRONE_INCIDENT_COMPENSATION_PAID' ||
+      actionType == 'DRONE_INCIDENT_RESOLVED' ||
       (referenceType ?? '').toUpperCase() == 'DELIVERY';
 
   /// Noti bÃ¡o Ä‘á»™i bay cÃ³ Ä‘Æ¡n drone má»›i cáº§n tiáº¿p nháº­n.

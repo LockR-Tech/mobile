@@ -29,6 +29,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/or
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/pickup_code_share_actions.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/receiver_order_card.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/pages/create_report_page.dart';
+import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_incident_customer_view.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/user_report_detail_sheet.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 import 'package:smart_laundry_locker/shared/shared.dart';
@@ -89,6 +90,10 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   /// sang ô khác, phiếu còn mở để sửa ô) và phiếu của ô đang giữ đồ.
   Map<int, List<Map<String, dynamic>>> _reportsByOrderId = {};
   Map<String, List<Map<String, dynamic>>> _reportsByOrderCode = {};
+
+  /// Phiếu sự cố drone (INC-…) theo đơn — cả đơn gặp sự cố lẫn đơn giao lại của phiếu đó
+  /// (`GET /api/orders/drone-incidents`).
+  Map<int, Map<String, dynamic>> _droneIncidentByOrderId = {};
   bool _loading = true;
   String _typeFilter = 'ALL';
 
@@ -184,9 +189,16 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
       // Phiếu sự cố chỉ để gắn cảnh báo lên đơn — lỗi tải phiếu không được làm
       // mất cả danh sách đơn.
       var reports = const <Map<String, dynamic>>[];
-      try {
-        reports = await _service.myReports();
-      } catch (_) {}
+      var droneIncidents = const <Map<String, dynamic>>[];
+      await Future.wait([
+        _service.myReports().then((v) => reports = v).catchError((Object _) => reports),
+        // Chỉ đơn drone mới có phiếu INC — không có đơn drone (mình gửi hoặc mình nhận) thì khỏi gọi.
+        // Chờ "Hàng chờ nhận" tải xong để người chỉ nhận đơn drone cũng thấy phiếu (F1-G31).
+        incomingDone.then((_) async {
+          if (!orders.any(_isDroneOrder) && !_incoming.any(_isIncomingDrone)) return;
+          droneIncidents = await _service.myDroneIncidents();
+        }).catchError((Object _) {}),
+      ]);
 
       final lockerIds = <int>{};
       for (final o in orders) {
@@ -229,6 +241,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
         _latestReportByBox = latestReportByBox;
         _reportsByOrderId = reportsByOrderId;
         _reportsByOrderCode = reportsByOrderCode;
+        _droneIncidentByOrderId = droneIncidentsByOrderId(droneIncidents);
         _orders = orders;
       });
     } catch (e) {
@@ -625,6 +638,71 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
       }
     }
     return null;
+  }
+
+  static bool _isDroneOrder(Map<String, dynamic> order) =>
+      '${order['type'] ?? ''}'.toUpperCase() == 'DRONE_DELIVERY';
+
+  static bool _isIncomingDrone(ReceiverOrder order) =>
+      (order.type ?? '').toUpperCase() == 'DRONE_DELIVERY';
+
+  /// Phiếu sự cố drone (INC-…) của đơn: đơn gặp sự cố, hoặc đơn giao lại của phiếu.
+  Map<String, dynamic>? _droneIncidentForOrder(Map<String, dynamic> order) {
+    final id = _asInt(order['id']);
+    return id == null ? null : _droneIncidentByOrderId[id];
+  }
+
+  /// Hồ sơ phiếu INC từ thẻ đơn; "Xem đơn" trong phiếu mở chi tiết đơn ngay trong trang này.
+  Future<void> _openDroneIncident(Map<String, dynamic> order) =>
+      _openDroneIncidentForOrderId(_asInt(order['id']));
+
+  Future<void> _openDroneIncidentForOrderId(int? orderId) async {
+    final incident = orderId == null ? null : _droneIncidentByOrderId[orderId];
+    if (incident == null) return;
+    await DroneIncidentDetailSheet.show(
+      context,
+      incident: incident,
+      currentOrderId: orderId,
+      service: _service,
+      onChanged: () => _load(silent: true),
+      onOpenOrder: _openOrderFromIncident,
+    );
+  }
+
+  /// Dải phiếu INC trên thẻ "Hàng chờ nhận" — người nhận chỉ xem, người gửi mới chọn phương án.
+  Widget? _incomingDroneIncidentBanner(ReceiverOrder order) {
+    final incident = _droneIncidentByOrderId[order.id];
+    if (incident == null) return null;
+    return DroneIncidentOrderBanner(
+      incident: incident,
+      orderId: order.id,
+      isSender: false,
+      onViewTicket: () => _openDroneIncidentForOrderId(order.id),
+    );
+  }
+
+  /// "Xem đơn" trong phiếu INC: đóng phiếu, mở chi tiết đơn liên quan (đơn gốc / đơn giao lại).
+  void _openOrderFromIncident(int orderId) {
+    Navigator.of(context, rootNavigator: true).pop();
+    _openRelatedOrder(orderId);
+  }
+
+  void _openRelatedOrder(int orderId) {
+    if (!mounted) return;
+    final target = _orders.where((o) => _asInt(o['id']) == orderId).firstOrNull;
+    final incoming = _incoming.where((o) => o.id == orderId).firstOrNull;
+    if (target != null) {
+      _openDetail(target);
+    } else if (incoming != null) {
+      // Đơn mình là người nhận ⇒ mở mục "Hàng chờ nhận" và chi tiết đơn nhận.
+      setState(() => _showIncoming = true);
+      _openIncomingDetail(incoming);
+    } else {
+      // Đơn chưa có trong danh sách đã tải (vd. vừa tạo đơn giao lại) — đi qua deep link, trang tự tải lại.
+      context.push(
+        Uri(path: AppRouter.myLockerOrders, queryParameters: {'orderId': '$orderId'}).toString(),
+      );
+    }
   }
 
   /// Số ô in trên tủ, tra từ sơ đồ tủ đã tải. Dùng cho MỌI câu thông báo cho người
@@ -1813,6 +1891,12 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
             };
           },
           incidentReportForOrder: _incidentReportForOrder,
+          droneIncidentForOrder: _droneIncidentForOrder,
+          // Phiếu INC mở từ chi tiết đơn: "Xem đơn" kia ⇒ đóng chi tiết đơn này, mở chi tiết đơn kia.
+          onOpenRelatedOrder: (id) {
+            Navigator.pop(ctx);
+            _openRelatedOrder(id);
+          },
           lockerNameOf: _lockerNameOf,
           lockerOf: _lockerOf,
           sourceLockerName:
@@ -2167,6 +2251,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
                     loading: _incomingLoading,
                     error: _incomingError,
                     onRefresh: _loadIncoming,
+                    incidentBannerFor: _incomingDroneIncidentBanner,
                     onUnlock: (o) async {
                       final opened = await openReceiverOrderBox(
                         context,
@@ -2221,6 +2306,8 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
                             child: _maybeTourFirst(i == firstOrderIndex, _OrderCard(
                               order: o,
                               faultReport: _incidentReportForOrder(o),
+                              droneIncident: _droneIncidentForOrder(o),
+                              onViewDroneIncident: () => _openDroneIncident(o),
                               lockerName: _lockerNameOf(o),
                               sendBoxNumber:
                                   _lockerBoxesMap[_asInt(
@@ -2327,7 +2414,11 @@ class _IncomingOrdersView extends StatelessWidget {
     required this.onUnlock,
     required this.onDirections,
     this.onOpen,
+    this.incidentBannerFor,
   });
+
+  /// Dải phiếu sự cố drone (INC-…) của từng đơn nhận, null nếu đơn không có phiếu.
+  final Widget? Function(ReceiverOrder order)? incidentBannerFor;
 
   final List<ReceiverOrder> orders;
   final List<MapEntry<String, List<ReceiverOrder>>>? groups;
@@ -2447,6 +2538,7 @@ class _IncomingOrdersView extends StatelessWidget {
                   onDirections: () => onDirections(o),
                   onTap: onOpen == null ? null : () => onOpen!(o),
                   tourFirst: i == items.indexWhere((x) => !x.isHeader),
+                  incidentBanner: incidentBannerFor?.call(o),
                 ),
               ),
             );
@@ -2477,6 +2569,7 @@ class _IncomingOrdersView extends StatelessWidget {
           onDirections: () => onDirections(sorted[i]),
           onTap: onOpen == null ? null : () => onOpen!(sorted[i]),
           tourFirst: i == 0,
+          incidentBanner: incidentBannerFor?.call(sorted[i]),
         ),
       ),
     );
@@ -2753,6 +2846,8 @@ class _OrderCard extends StatelessWidget {
   const _OrderCard({
     required this.order,
     this.faultReport,
+    this.droneIncident,
+    this.onViewDroneIncident,
     this.lockerName,
     this.sendBoxNumber,
     this.receiveBoxNumber,
@@ -2763,6 +2858,10 @@ class _OrderCard extends StatelessWidget {
 
   final Map<String, dynamic> order;
   final Map<String, dynamic>? faultReport;
+
+  /// Phiếu sự cố drone (INC-…) của đơn — đơn gặp sự cố hoặc đơn giao lại của phiếu.
+  final Map<String, dynamic>? droneIncident;
+  final VoidCallback? onViewDroneIncident;
   final String? lockerName;
   final int? sendBoxNumber;
   final int? receiveBoxNumber;
@@ -3211,6 +3310,20 @@ class _OrderCard extends StatelessWidget {
                       () {
                         UserReportDetailSheet.show(context, report: faultReport!);
                       },
+                ),
+              ),
+            if (droneIncident != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                child: DroneIncidentOrderBanner(
+                  incident: droneIncident!,
+                  orderId: _asInt(order['id']),
+                  onViewTicket: onViewDroneIncident ??
+                      () => DroneIncidentDetailSheet.show(
+                            context,
+                            incident: droneIncident!,
+                            currentOrderId: _asInt(order['id']),
+                          ),
                 ),
               ),
           ],
@@ -4422,6 +4535,8 @@ class _MyLockerOrderDetailPage extends StatefulWidget {
     required this.service,
     required this.onRefreshOrder,
     required this.incidentReportForOrder,
+    this.droneIncidentForOrder,
+    this.onOpenRelatedOrder,
     required this.lockerNameOf,
     required this.lockerOf,
     this.onOrderUpdated,
@@ -4453,6 +4568,12 @@ class _MyLockerOrderDetailPage extends StatefulWidget {
   final LockerOpsService service;
   final Future<Map<String, dynamic>?> Function() onRefreshOrder;
   final Map<String, dynamic>? Function(Map<String, dynamic> order) incidentReportForOrder;
+
+  /// Phiếu sự cố drone (INC-…) của đơn — đơn gặp sự cố hoặc đơn giao lại.
+  final Map<String, dynamic>? Function(Map<String, dynamic> order)? droneIncidentForOrder;
+
+  /// "Xem đơn" (đơn gốc / đơn giao lại) trong phiếu INC; phiếu đã được đóng trước khi gọi.
+  final void Function(int orderId)? onOpenRelatedOrder;
   final String? Function(Map<String, dynamic> order) lockerNameOf;
   final Map<String, dynamic>? Function(Map<String, dynamic> order) lockerOf;
   final void Function(Map<String, dynamic> order)? onOrderUpdated;
@@ -4594,9 +4715,26 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
     }
   }
 
+  Future<void> _openDroneIncident(Map<String, dynamic> incident) {
+    return DroneIncidentDetailSheet.show(
+      context,
+      incident: incident,
+      currentOrderId: _asInt(_currentOrder['id']),
+      service: widget.service,
+      onChanged: _refresh,
+      onOpenOrder: widget.onOpenRelatedOrder == null
+          ? null
+          : (id) {
+              Navigator.of(context, rootNavigator: true).pop();
+              widget.onOpenRelatedOrder!(id);
+            },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final faultReport = widget.incidentReportForOrder(_currentOrder);
+    final droneIncident = widget.droneIncidentForOrder?.call(_currentOrder);
     final sendLockerId = _asInt(_currentOrder['lockerId']);
     final sendBoxId = _asInt(_currentOrder['sendBoxId']);
     final receiveLockerId = _asInt(
@@ -4664,6 +4802,10 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
               service: widget.service,
               faultReport: faultReport,
               faultLogs: logs,
+              droneIncident: droneIncident,
+              onViewDroneIncident: droneIncident == null
+                  ? null
+                  : () => _openDroneIncident(droneIncident),
               lockerName: widget.lockerNameOf(_currentOrder),
               locker: widget.lockerOf(_currentOrder),
               sourceLockerName: widget.sourceLockerName,
@@ -4713,6 +4855,8 @@ class _DetailSheet extends StatelessWidget {
     this.service,
     this.faultReport,
     this.faultLogs = const [],
+    this.droneIncident,
+    this.onViewDroneIncident,
     this.lockerName,
     this.locker,
     this.sourceLockerName,
@@ -4741,6 +4885,10 @@ class _DetailSheet extends StatelessWidget {
   final LockerOpsService? service;
   final Map<String, dynamic>? faultReport;
   final List<Map<String, dynamic>> faultLogs;
+
+  /// Phiếu sự cố drone (INC-…) của đơn: dải cảnh báo đầu chi tiết, chạm mở hồ sơ phiếu.
+  final Map<String, dynamic>? droneIncident;
+  final VoidCallback? onViewDroneIncident;
   final String? lockerName;
 
   /// Bản ghi tủ đầy đủ để hiện địa điểm; `null` khi chưa tải được.
@@ -5348,6 +5496,21 @@ class _DetailSheet extends StatelessWidget {
             movedToCurrentBox: _reportOnOtherBox(faultReport!, order),
             logs: faultLogs,
             onViewReport: handleViewReport,
+          ),
+          const SizedBox(height: 12),
+        ],
+        // Phiếu sự cố drone (rơi kiện / drone dừng bất thường) — cùng chỗ banner sự cố ô tủ.
+        if (droneIncident != null) ...[
+          DroneIncidentOrderBanner(
+            incident: droneIncident!,
+            orderId: _asInt(order['id']),
+            onViewTicket: onViewDroneIncident ??
+                () => DroneIncidentDetailSheet.show(
+                      context,
+                      incident: droneIncident!,
+                      currentOrderId: _asInt(order['id']),
+                      service: service,
+                    ),
           ),
           const SizedBox(height: 12),
         ],
@@ -6440,7 +6603,9 @@ class _OrderIncidentResolutionSectionState
         lower.contains('handed the parcel directly')) {
       return en ? '[HANDED OVER IN PERSON]' : '[BÀN GIAO TRỰC TIẾP]';
     }
-    if (lower.contains('niêm phong') || lower.contains('sealed')) {
+    // Phải có "hub": ghi chú nạp kiện drone "Đã nạp kiện 1000 g, niêm phong NP-…" không phải
+    // bước xử lý sự cố ô (trước đây đơn drone hiện "Hồ sơ can thiệp" kèm phiếu giả RPT-0).
+    if ((lower.contains('niêm phong') || lower.contains('sealed')) && lower.contains('hub')) {
       return en ? '[SEALED TO HUB]' : '[NIÊM PHONG VỀ HUB]';
     }
     return null;
@@ -6602,6 +6767,12 @@ class _OrderIncidentResolutionSectionState
   Widget build(BuildContext context) {
     // Chưa có bước xử lý nào thì không vẽ tiêu đề rỗng (phiếu mới báo, KTV chưa làm gì).
     if (_loading || _incidentEvents.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    // Đơn drone: sự cố giao hàng là phiếu INC (dải phía trên). Hồ sơ can thiệp ô tủ chỉ hiện khi
+    // đơn thật sự gắn một phiếu ô tủ — không dựng phiếu giả từ ghi chú hành trình.
+    final isDroneOrder = '${widget.order?['type'] ?? ''}'.toUpperCase() == 'DRONE_DELIVERY';
+    if (isDroneOrder && _asInt(_resolvedReport?['id']) == null) {
       return const SizedBox.shrink();
     }
 
