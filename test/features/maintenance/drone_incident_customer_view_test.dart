@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/my_locker_orders_page.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/my_reports_page.dart';
+import 'package:smart_laundry_locker/features/locker_ops/data/receiver_order.dart';
+import 'package:smart_laundry_locker/features/locker_ops/presentation/pages/receiver_order_detail_page.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_incident_customer_view.dart';
 
 import '../../helpers/test_helpers.dart';
@@ -54,6 +56,17 @@ class _FakeService extends LockerOpsService {
   final List<Map<String, dynamic>> _reports;
   final List<Map<String, dynamic>> _incidents;
   final List<Map<String, dynamic>> _timeline;
+
+  /// "Hàng chờ nhận" (người nhận).
+  List<Map<String, dynamic>> incoming = const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> incomingOrders({bool activeOnly = false, int? limit}) async =>
+      incoming;
+
+  @override
+  Future<Map<String, dynamic>> receiverOrderDetail(int orderId) async =>
+      {...incoming.firstWhere((o) => o['id'] == orderId), 'viewerRole': 'RECEIVER'};
 
   @override
   Future<List<Map<String, dynamic>>> myOrders() async => _orders;
@@ -157,6 +170,45 @@ void main() {
       );
       expect(s.title, 'Đơn của bạn đã được giao lại xong ORD-33');
       expect(s.bucket, DroneIncidentBucket.resolved);
+    });
+
+    test('giao lại xong mà bồi thường còn đang chuyển ⇒ chưa nói "đã khép lại"', () {
+      final s = droneIncidentCustomerSummary(
+        _redelivering({
+          'redeliveryStatus': 'COMPLETED',
+          'redeliveryOrderStatus': 'COMPLETED',
+          'parcelStatus': 'REDELIVERED',
+          'compensationStatus': 'PROCESSING',
+          'proposals': [
+            {
+              'version': 1,
+              'status': 'ACCEPTED',
+              'resolutionType': 'REDELIVERY_PARTIAL_COMPENSATION',
+              'compensationAmount': 50000,
+            },
+          ],
+        }),
+      );
+      expect(s.title, 'Đơn của bạn đã được giao lại xong ORD-33');
+      expect(s.subtitle, contains('đang chuyển 50.000'));
+      expect(s.subtitle, isNot(contains('khép lại')));
+      expect(s.bucket, DroneIncidentBucket.inProgress);
+    });
+
+    test('giao lại xong, phiếu khép kèm bồi thường đã trả ⇒ ghi số tiền đã trả', () {
+      final s = droneIncidentCustomerSummary(
+        _redelivering({
+          'status': 'RESOLVED',
+          'redeliveryStatus': 'COMPLETED',
+          'redeliveryOrderStatus': 'COMPLETED',
+          'parcelStatus': 'REDELIVERED',
+          'compensationStatus': 'PAID',
+          'proposals': [
+            {'version': 1, 'status': 'ACCEPTED', 'compensationAmount': 50000},
+          ],
+        }),
+      );
+      expect(s.subtitle, contains('kèm bồi thường 50.000'));
     });
 
     test('đã bồi thường ⇒ ghi số tiền', () {
@@ -342,8 +394,76 @@ void main() {
       expect(find.text('Đơn giao lại cho sự cố INC-7'), findsOneWidget);
     });
 
-    testWidgets('đơn drone có ghi chú "niêm phong NP-…" không hiện phiếu giả RPT-0', (tester) async {
+    testWidgets('người chỉ nhận đơn drone vẫn thấy dải phiếu INC ở "Hàng chờ nhận"', (tester) async {
+      // Không có đơn gửi drone nào ⇒ trước đây không tải phiếu INC.
       final service = _FakeService(
+        incidents: [_redelivering({'customerUserId': 99})],
+      )..incoming = [
+          {
+            'id': 33,
+            'orderCode': 'ORD-33',
+            'type': 'DRONE_DELIVERY',
+            'status': 'ACCEPTED',
+            'deliveryStage': 'AWAITING_DISPATCH',
+            'senderName': 'Nguyễn An',
+            'lockerId': 6,
+            'lockerName': 'Tủ nhận',
+            'createdAt': '2026-12-17T09:00:00',
+          },
+        ];
+      await pumpOrders(tester, service);
+      await tester.tap(find.text('Hàng chờ nhận'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('drone-incident-banner-7')), findsOneWidget);
+      expect(find.text('Đơn giao lại cho sự cố INC-7'), findsOneWidget);
+
+      // Chạm dải ⇒ mở hồ sơ phiếu, đơn đang xem gắn nhãn "Đơn này".
+      await tester.tap(find.byKey(const ValueKey('drone-incident-banner-7')));
+      await tester.pumpAndSettle();
+      expect(find.text('INC-7 · Sự cố rơi kiện'), findsOneWidget);
+      expect(find.text('Đơn này'), findsOneWidget);
+    });
+
+    testWidgets('chi tiết đơn nhận (đơn gặp sự cố) hiện thẻ phiếu INC và mở được phiếu', (tester) async {
+      final order = {
+        'id': 21,
+        'orderCode': 'ORD-21',
+        'type': 'DRONE_DELIVERY',
+        'status': 'CANCELED',
+        'deliveryStage': 'DROP_REPORTED',
+        'senderName': 'Nguyễn An',
+        'lockerId': 6,
+        'lockerName': 'Tủ nhận',
+        'createdAt': '2026-12-17T07:00:00',
+      };
+      final service = _FakeService(incidents: [_redelivering({'customerUserId': 99})])
+        ..incoming = [order];
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: smartDialogBuilder(),
+          navigatorObservers: smartDialogObservers,
+          home: ReceiverOrderDetailPage(
+            order: ReceiverOrder.listFrom([order]).first,
+            service: service,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('recv-drone-incident-21')), findsOneWidget);
+      expect(find.text('Đơn của bạn đang được giao lại ORD-33'), findsWidgets);
+      await tester.ensureVisible(find.byKey(const ValueKey('drone-incident-open-full')));
+      await tester.tap(find.byKey(const ValueKey('drone-incident-open-full')));
+      await tester.pumpAndSettle();
+      expect(find.text('INC-7 · Sự cố rơi kiện'), findsOneWidget);
+    });
+
+    testWidgets('đơn drone có ghi chú "niêm phong NP-…" không hiện phiếu giả RPT-0', (tester) async {      final service = _FakeService(
         orders: [_droneOrder(21, 'ORD-21')],
         incidents: [_incident()],
         timeline: [
