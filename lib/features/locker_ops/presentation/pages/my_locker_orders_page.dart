@@ -551,11 +551,23 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
 
     final reportStatus = (report['status'] as String? ?? 'OPEN').toUpperCase();
     final isResolved = isReportClosed(reportStatus);
+    final orderDate = _parseOrderDate(order);
+
+    // Phiếu của ô, không gắn đơn nào: phiếu báo TRƯỚC khi đơn được tạo là chuyện của ô từ trước, không phải
+    // của đơn này — trước đây đơn mới vào ô bị hiện nhầm băng "Ô đã được báo sự cố" (F3-G33).
+    final linkedToOrder = reportOrderId != null ||
+        (reportOrderCode != null && reportOrderCode.isNotEmpty);
+    if (!linkedToOrder && orderDate != null) {
+      final reportedAt = parseServerDateTime(report['reportedAt']) ??
+          parseServerDateTime(report['createdAt']);
+      if (reportedAt != null && reportedAt.isBefore(orderDate)) {
+        return false;
+      }
+    }
 
     // Nếu sự cố đang mở (OPEN/IN_PROGRESS), đơn hàng đang nằm ở ô đó đều bị ảnh hưởng
     if (!isResolved) return true;
 
-    final orderDate = _parseOrderDate(order);
     final resolvedAt = parseServerDateTime(report['resolvedAt']) ??
         parseServerDateTime(report['updatedAt']) ??
         parseServerDateTime(report['createdAt']);
@@ -3636,7 +3648,8 @@ class _PayOvertimeConfirmationSheet extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _breakdownRow(context.l10n.ordOriginalDeadline, fmtDateTime(deadline)),
+                // Giá trị là hạn hiện tại (đã cộng gia hạn), không phải hạn ban đầu (F3-G33).
+                _breakdownRow(context.l10n.homePickupDeadline, fmtDateTime(deadline)),
                 _breakdownRow(
                   context.l10n.ordOverdueDuration,
                   overdueDurationText,
@@ -5559,10 +5572,12 @@ class _DetailSheet extends StatelessWidget {
                   initialHours: _asInt(order['initialDurationHours']),
                   pendingExtensionHours: pendingExtensionHours,
                 ),
+              // Hạn hiện tại (đã cộng gia hạn) — trước đây ghi nhầm "Hạn ban đầu" (F3-G33). Thời gian ban đầu
+              // và phần gia hạn đã có ở các dòng thời lượng ngay trên.
               if (deadline != null)
                 OpsInfoRow(
                   icon: LucideIcons.clock,
-                  label: context.l10n.ordOriginalDeadlineShort,
+                  label: context.l10n.homePickupDeadline,
                   value: fmtDateTime(deadline),
                 ),
               if (overdue) ...[
