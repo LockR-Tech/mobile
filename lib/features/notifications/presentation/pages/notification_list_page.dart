@@ -526,6 +526,20 @@ class _NotificationListPageState extends State<NotificationListPage> {
         return LucideIcons.packageSearch;
       case 'DRONE_PARCEL_RECOVERY_OFFER_WITHDRAWN':
         return LucideIcons.userCheck;
+      // Mốc phiếu sự cố drone gửi khách (F1-G31).
+      case 'DRONE_PARCEL_DROP_REPORTED':
+        return LucideIcons.triangleAlert;
+      case 'DRONE_INCIDENT_TECHNICIAN_ASSIGNED':
+      case 'DRONE_PARCEL_RECOVERY_VERIFIED':
+        return LucideIcons.packageSearch;
+      case 'DRONE_INCIDENT_RESOLUTION_PROPOSED':
+        return LucideIcons.fileQuestion;
+      case 'DRONE_INCIDENT_REDELIVERY_CREATED':
+        return LucideIcons.repeat;
+      case 'DRONE_INCIDENT_COMPENSATION_PAID':
+        return LucideIcons.banknote;
+      case 'DRONE_INCIDENT_RESOLVED':
+        return LucideIcons.circleCheck;
       case 'LOCKER_REPORT_RATED':
       case 'LOCKER_REPORT_RATING':
         return LucideIcons.star;
