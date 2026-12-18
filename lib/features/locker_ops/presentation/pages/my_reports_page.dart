@@ -10,7 +10,9 @@ import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/ops_widgets.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/user_report_detail_sheet.dart';
+import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/pages/create_report_page.dart';
+import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_incident_customer_view.dart';
 import 'package:smart_laundry_locker/shared/widgets/user_ui_kit.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/process_link_button.dart';
@@ -33,6 +35,20 @@ class MyReportsPage extends StatefulWidget {
 
 class _MyReportsPageState extends State<MyReportsPage> {
   late final LockerOpsService _service;
+
+  /// Phiếu sự cố ô tủ (RPT-…).
+  List<Map<String, dynamic>> _lockerReports = [];
+
+  /// Phiếu sự cố giao hàng drone (INC-…) của các đơn mình gửi / nhận — chung danh sách với
+  /// phiếu tủ, mỗi phần tử mang cờ [_droneKey].
+  List<Map<String, dynamic>> _droneIncidents = [];
+  int? _myUserId;
+
+  static const _droneKey = '__droneIncident';
+
+  static bool _isDrone(Map<String, dynamic> r) => r[_droneKey] == true;
+
+  /// Danh sách chung: phiếu tủ + phiếu drone.
   List<Map<String, dynamic>> _reports = [];
   bool _loading = true;
   bool _openedInitial = false;
@@ -45,6 +61,9 @@ class _MyReportsPageState extends State<MyReportsPage> {
   void initState() {
     super.initState();
     _service = widget.service ?? LockerOpsService();
+    TokenService.getUserId().then((id) {
+      if (mounted) setState(() => _myUserId = int.tryParse(id ?? ''));
+    }).catchError((Object _) {});
     _load();
     // KTV nhận/xử lý/từ chối phiếu (thông báo `locker.report.*`) ⇒ cập nhật
     // tiến trình ngay, không cần kéo làm mới.
@@ -67,7 +86,9 @@ class _MyReportsPageState extends State<MyReportsPage> {
   Future<void> _poll() async {
     if (!mounted || _loading || _polling) return;
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    if (!_reports.any((r) => !isReportClosed(r['status']))) return;
+    if (!_reports.any((r) => _isDrone(r) ? !droneIncidentClosed(r) : !isReportClosed(r['status']))) {
+      return;
+    }
     _polling = true;
     try {
       await _load(silent: true);
@@ -87,7 +108,7 @@ class _MyReportsPageState extends State<MyReportsPage> {
     final id = widget.initialReportId;
     if (id == null || _openedInitial || !mounted) return;
     _openedInitial = true;
-    final report = _reports
+    final report = _lockerReports
         .where((r) => '${r['id']}' == '$id')
         .firstOrNull;
     // Phiếu chưa có trong danh sách (vừa tạo / danh sách lỗi) vẫn mở được: sheet
@@ -104,9 +125,23 @@ class _MyReportsPageState extends State<MyReportsPage> {
   Future<void> _load({bool silent = false}) async {
     if (!silent) setState(() => _loading = true);
     try {
+      // Phiếu drone tải song song; lỗi phiếu drone không làm mất danh sách phiếu tủ.
+      final droneFuture = _service
+          .myDroneIncidents()
+          .then<List<Map<String, dynamic>>?>((v) => v)
+          .catchError((Object _) => null);
       final reports = await _service.myReports();
+      final drone = await droneFuture;
       if (!mounted) return;
-      setState(() => _reports = reports);
+      setState(() {
+        _lockerReports = reports;
+        if (drone != null) {
+          _droneIncidents = [
+            for (final i in drone) {...i, _droneKey: true},
+          ];
+        }
+        _reports = [..._lockerReports, ..._droneIncidents];
+      });
     } catch (e) {
       if (!mounted || silent) return;
       SmartDialog.showToast(LockerOpsService.errorMessage(e));
@@ -144,24 +179,47 @@ class _MyReportsPageState extends State<MyReportsPage> {
   int get _countRecent =>
       _reports.where((r) => _isRecent(_parseReportDate(r))).length;
 
-  int get _countOpen => _reports.where((r) {
-        final s = (r['status'] as String? ?? 'OPEN').toUpperCase();
-        return !isReportClosed(s) && s != 'IN_PROGRESS';
-      }).length;
+  /// Người gửi của đơn mới quyết định phương án (chưa biết user thì coi như người gửi).
+  bool _isSenderOf(Map<String, dynamic> incident) =>
+      _myUserId == null || '${incident['customerUserId']}' == '$_myUserId';
 
-  int get _countInProgress => _reports.where((r) {
-        final s = (r['status'] as String? ?? '').toUpperCase();
-        return s == 'IN_PROGRESS';
-      }).length;
+  /// Nhóm cho bộ lọc: OPEN / IN_PROGRESS / RESOLVED — phiếu drone "chờ bạn phản hồi" tính là
+  /// đang xử lý (Lock.R đã xử lý tới bước đề xuất).
+  String _bucketOf(Map<String, dynamic> r) {
+    if (_isDrone(r)) {
+      final bucket = droneIncidentCustomerSummary(r, isSender: _isSenderOf(r)).bucket;
+      return switch (bucket) {
+        DroneIncidentBucket.resolved => 'RESOLVED',
+        DroneIncidentBucket.open => 'OPEN',
+        _ => 'IN_PROGRESS',
+      };
+    }
+    final s = (r['status'] as String? ?? 'OPEN').toUpperCase();
+    if (isReportClosed(s)) return 'RESOLVED';
+    return s == 'IN_PROGRESS' ? 'IN_PROGRESS' : 'OPEN';
+  }
 
-  int get _countResolved => _reports.where((r) {
-        return isReportClosed(r['status']);
-      }).length;
+  static int _droneRecoveryPhotoCount(Map<String, dynamic> incident) =>
+      ((incident['evidence'] as List?) ?? const [])
+          .whereType<Map>()
+          .where((e) => '${e['stage']}'.toUpperCase() == 'RECOVERY')
+          .length;
 
-  int get _countWithPhotos => _reports.where((r) {
-        final atts = ReportAttachment.listFrom(r['attachments']);
-        return atts.isNotEmpty;
-      }).length;
+  bool _hasPhotos(Map<String, dynamic> r) => _isDrone(r)
+      ? _droneRecoveryPhotoCount(r) > 0
+      : ReportAttachment.listFrom(r['attachments']).isNotEmpty;
+
+  int get _countOpen => _reports.where((r) => _bucketOf(r) == 'OPEN').length;
+
+  int get _countInProgress =>
+      _reports.where((r) => _bucketOf(r) == 'IN_PROGRESS').length;
+
+  int get _countResolved =>
+      _reports.where((r) => _bucketOf(r) == 'RESOLVED').length;
+
+  int get _countWithPhotos => _reports.where(_hasPhotos).length;
+
+  int get _countDrone => _droneIncidents.length;
 
   void _setFilter(String key) {
     setState(() {
@@ -176,23 +234,18 @@ class _MyReportsPageState extends State<MyReportsPage> {
       'IN_PROGRESS' => context.l10n.stProcessing,
       'RESOLVED' => context.l10n.stDone,
       'PHOTOS' => context.l10n.rfHasPhoto,
+      'DRONE' => context.l10n.mrFilterDrone,
       _ => context.l10n.commonAll,
     };
   }
 
   List<Map<String, dynamic>> get _visibleReports {
     return _reports.where((r) {
-      final s = (r['status'] as String? ?? 'OPEN').toUpperCase();
-      final isResolved = isReportClosed(s);
-      final isInProgress = s == 'IN_PROGRESS';
-      final isOpen = !isResolved && !isInProgress;
-
       return switch (_filter) {
-        'OPEN' => isOpen,
-        'IN_PROGRESS' => isInProgress,
-        'RESOLVED' => isResolved,
+        'OPEN' || 'IN_PROGRESS' || 'RESOLVED' => _bucketOf(r) == _filter,
         'RECENT' => _isRecent(_parseReportDate(r)),
-        'PHOTOS' => ReportAttachment.listFrom(r['attachments']).isNotEmpty,
+        'PHOTOS' => _hasPhotos(r),
+        'DRONE' => _isDrone(r),
         'ALL' => true,
         _ => true,
       };
@@ -400,7 +453,19 @@ class _MyReportsPageState extends State<MyReportsPage> {
               ),
             );
           }
-          final card = _ReportCard(report: item.report!, onChanged: _load);
+          final report = item.report!;
+          final Widget card = _isDrone(report)
+              ? _DroneIncidentReportCard(
+                  incident: report,
+                  isSender: _isSenderOf(report),
+                  onTap: () => DroneIncidentDetailSheet.show(
+                    context,
+                    incident: report,
+                    service: _service,
+                    onChanged: () => _load(silent: true),
+                  ),
+                )
+              : _ReportCard(report: report, onChanged: _load);
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: i == firstReport
@@ -509,6 +574,16 @@ class _MyReportsPageState extends State<MyReportsPage> {
                     selected: _filter == 'RESOLVED',
                     onTap: () => _setFilter('RESOLVED'),
                   ),
+                  if (_countDrone > 0) ...[
+                    const SizedBox(width: 8),
+                    _ReportTypeChip(
+                      key: const ValueKey('my-reports-filter-drone'),
+                      label: context.l10n.mrFilterDrone,
+                      count: _countDrone,
+                      selected: _filter == 'DRONE',
+                      onTap: () => _setFilter('DRONE'),
+                    ),
+                  ],
                   if (_countWithPhotos > 0) ...[
                     const SizedBox(width: 8),
                     _ReportTypeChip(
@@ -557,6 +632,7 @@ class _ReportListItem {
 
 class _ReportTypeChip extends StatelessWidget {
   const _ReportTypeChip({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
@@ -957,6 +1033,226 @@ class _ReportCard extends StatelessWidget {
                       Icon(LucideIcons.chevronRight, size: 13, color: Color(0xFF0284C7)),
                     ],
                   ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Phiếu sự cố giao hàng drone (INC-…) trong "Báo cáo sự cố" — cùng khung thẻ phiếu ô tủ, thay
+/// "Điểm tủ / Ô" bằng đơn gặp sự cố và đơn giao lại; dòng mô tả là câu tình trạng cho khách
+/// ("Đơn của bạn đang được giao lại ORD-…").
+class _DroneIncidentReportCard extends StatelessWidget {
+  const _DroneIncidentReportCard({
+    required this.incident,
+    required this.isSender,
+    required this.onTap,
+  });
+
+  final Map<String, dynamic> incident;
+  final bool isSender;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final summary = droneIncidentCustomerSummary(incident, isSender: isSender);
+    final bucket = droneIncidentBucketColors(summary.bucket);
+    final tone = summary.colors;
+    final resolved = summary.bucket == DroneIncidentBucket.resolved;
+    final orderCode = '${incident['orderCode'] ?? ''}'.trim().isNotEmpty
+        ? '${incident['orderCode']}'.trim()
+        : '#${incident['orderId'] ?? ''}';
+    final redeliveryCode = droneIncidentRedeliveryCode(incident);
+    final photos = _MyReportsPageState._droneRecoveryPhotoCount(incident);
+
+    Widget infoRow(IconData icon, String label, String value, {Key? key}) => Padding(
+          key: key,
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 13, color: const Color(0xFF64748B)),
+                  const SizedBox(width: 6),
+                  Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                ],
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF0F172A),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
+          ),
+        );
+
+    Widget badge(IconData icon, String text, Color bg, Color fg) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(5)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 11, color: fg),
+              const SizedBox(width: 3.5),
+              Text(
+                text,
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: fg),
+              ),
+            ],
+          ),
+        );
+
+    return Material(
+      key: ValueKey('my-reports-drone-incident-${incident['id']}'),
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.025),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: bucket.bg,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(LucideIcons.drone, size: 14, color: bucket.fg),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      droneIncidentCode(incident),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: bucket.bg,
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Text(
+                      droneIncidentBucketLabel(summary.bucket),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: bucket.fg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                droneIncidentKindLabel(incident),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF0F172A),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                summary.title,
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: tone.fg),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              infoRow(LucideIcons.packageX, l.dicOriginalOrder, orderCode),
+              if (redeliveryCode != null)
+                infoRow(
+                  LucideIcons.repeat,
+                  l.dicRedeliveryOrder,
+                  redeliveryCode,
+                  key: const ValueKey('my-reports-drone-redelivery-row'),
+                ),
+              if (incident['createdAt'] != null)
+                infoRow(LucideIcons.clock, l.rfSentAt, fmtDateTime(incident['createdAt'])),
+              const SizedBox(height: 10),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        badge(
+                          LucideIcons.drone,
+                          l.mrFilterDrone,
+                          const Color(0xFFF1F5F9),
+                          const Color(0xFF334155),
+                        ),
+                        if (photos > 0)
+                          badge(
+                            LucideIcons.image,
+                            l.crPhotoCount(photos),
+                            const Color(0xFFE0F2FE),
+                            const Color(0xFF0284C7),
+                          ),
+                        if (resolved)
+                          badge(
+                            LucideIcons.circleCheck,
+                            l.enumCompleted,
+                            const Color(0xFFDCFCE7),
+                            const Color(0xFF15803D),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    l.rfViewDetail,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF0284C7),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(LucideIcons.chevronRight, size: 13, color: Color(0xFF0284C7)),
                 ],
               ),
             ],
