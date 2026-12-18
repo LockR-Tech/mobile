@@ -27,6 +27,7 @@ import 'package:smart_laundry_locker/shared/widgets/app_lottie.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/services/platform_info.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
+import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/customer_drone_incident_card.dart';
 
 /// Chu kỳ tải lại ngầm của chi tiết đơn nhận: drone đang bay ⇒ 5 giây; đơn còn mở ⇒ 15 giây;
 /// đơn đã kết thúc (lấy xong, huỷ, hết hạn) ⇒ null (không tải lại).
@@ -575,6 +576,16 @@ class _ReceiverOrderDetailPageState extends State<ReceiverOrderDetailPage>
               child: _Header(detail: _detail, delegate: delegate),
             ),
             const SizedBox(height: 18),
+            // F1-G31 — người nhận cũng thấy phiếu sự cố drone (INC-…) của đơn: đơn gặp sự cố hiện thẻ phiếu
+            // (tình trạng, phương án chờ người gửi, "Xem phiếu sự cố đầy đủ"); đơn giao lại hiện dải nối về phiếu.
+            if (_detail.isDrone)
+              CustomerDroneIncidentCard(
+                key: ValueKey('recv-drone-incident-${_detail.order.id}'),
+                orderId: _detail.order.id,
+                service: _service,
+                refreshKey: '${_detail.order.status}/${_detail.order.deliveryStage}',
+                expectIncident: (_detail.order.deliveryStage ?? '').toUpperCase() == 'DROP_REPORTED',
+              ),
             ..._sections(delegate),
           ],
         ),

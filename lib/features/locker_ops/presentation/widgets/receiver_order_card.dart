@@ -99,10 +99,14 @@ class ReceiverOrderCard extends StatelessWidget {
     required this.onDirections,
     this.onTap,
     this.tourFirst = false,
+    this.incidentBanner,
   });
 
   /// Thẻ đầu danh sách "Hàng chờ nhận": gắn neo hướng dẫn trên màn hình (F3-G13).
   final bool tourFirst;
+
+  /// Dải phiếu sự cố của đơn (F1-G31: phiếu drone INC-…), nằm cuối thẻ như trên thẻ "Đơn của tôi".
+  final Widget? incidentBanner;
 
   final ReceiverOrder order;
   final VoidCallback onUnlock;
@@ -611,6 +615,12 @@ class ReceiverOrderCard extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+
+            if (incidentBanner != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: incidentBanner,
               ),
           ],
         ),

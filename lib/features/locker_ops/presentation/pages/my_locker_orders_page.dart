@@ -192,12 +192,12 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
       var droneIncidents = const <Map<String, dynamic>>[];
       await Future.wait([
         _service.myReports().then((v) => reports = v).catchError((Object _) => reports),
-        // Chỉ đơn drone mới có phiếu INC — không có đơn drone thì khỏi gọi.
-        if (orders.any(_isDroneOrder))
-          _service
-              .myDroneIncidents()
-              .then((v) => droneIncidents = v)
-              .catchError((Object _) => droneIncidents),
+        // Chỉ đơn drone mới có phiếu INC — không có đơn drone (mình gửi hoặc mình nhận) thì khỏi gọi.
+        // Chờ "Hàng chờ nhận" tải xong để người chỉ nhận đơn drone cũng thấy phiếu (F1-G31).
+        incomingDone.then((_) async {
+          if (!orders.any(_isDroneOrder) && !_incoming.any(_isIncomingDrone)) return;
+          droneIncidents = await _service.myDroneIncidents();
+        }).catchError((Object _) {}),
       ]);
 
       final lockerIds = <int>{};
@@ -631,6 +631,9 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   static bool _isDroneOrder(Map<String, dynamic> order) =>
       '${order['type'] ?? ''}'.toUpperCase() == 'DRONE_DELIVERY';
 
+  static bool _isIncomingDrone(ReceiverOrder order) =>
+      (order.type ?? '').toUpperCase() == 'DRONE_DELIVERY';
+
   /// Phiếu sự cố drone (INC-…) của đơn: đơn gặp sự cố, hoặc đơn giao lại của phiếu.
   Map<String, dynamic>? _droneIncidentForOrder(Map<String, dynamic> order) {
     final id = _asInt(order['id']);
@@ -638,16 +641,31 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   }
 
   /// Hồ sơ phiếu INC từ thẻ đơn; "Xem đơn" trong phiếu mở chi tiết đơn ngay trong trang này.
-  Future<void> _openDroneIncident(Map<String, dynamic> order) async {
-    final incident = _droneIncidentForOrder(order);
+  Future<void> _openDroneIncident(Map<String, dynamic> order) =>
+      _openDroneIncidentForOrderId(_asInt(order['id']));
+
+  Future<void> _openDroneIncidentForOrderId(int? orderId) async {
+    final incident = orderId == null ? null : _droneIncidentByOrderId[orderId];
     if (incident == null) return;
     await DroneIncidentDetailSheet.show(
       context,
       incident: incident,
-      currentOrderId: _asInt(order['id']),
+      currentOrderId: orderId,
       service: _service,
       onChanged: () => _load(silent: true),
       onOpenOrder: _openOrderFromIncident,
+    );
+  }
+
+  /// Dải phiếu INC trên thẻ "Hàng chờ nhận" — người nhận chỉ xem, người gửi mới chọn phương án.
+  Widget? _incomingDroneIncidentBanner(ReceiverOrder order) {
+    final incident = _droneIncidentByOrderId[order.id];
+    if (incident == null) return null;
+    return DroneIncidentOrderBanner(
+      incident: incident,
+      orderId: order.id,
+      isSender: false,
+      onViewTicket: () => _openDroneIncidentForOrderId(order.id),
     );
   }
 
@@ -660,8 +678,13 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   void _openRelatedOrder(int orderId) {
     if (!mounted) return;
     final target = _orders.where((o) => _asInt(o['id']) == orderId).firstOrNull;
+    final incoming = _incoming.where((o) => o.id == orderId).firstOrNull;
     if (target != null) {
       _openDetail(target);
+    } else if (incoming != null) {
+      // Đơn mình là người nhận ⇒ mở mục "Hàng chờ nhận" và chi tiết đơn nhận.
+      setState(() => _showIncoming = true);
+      _openIncomingDetail(incoming);
     } else {
       // Đơn chưa có trong danh sách đã tải (vd. vừa tạo đơn giao lại) — đi qua deep link, trang tự tải lại.
       context.push(
@@ -2216,6 +2239,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
                     loading: _incomingLoading,
                     error: _incomingError,
                     onRefresh: _loadIncoming,
+                    incidentBannerFor: _incomingDroneIncidentBanner,
                     onUnlock: (o) async {
                       final opened = await openReceiverOrderBox(
                         context,
@@ -2378,7 +2402,11 @@ class _IncomingOrdersView extends StatelessWidget {
     required this.onUnlock,
     required this.onDirections,
     this.onOpen,
+    this.incidentBannerFor,
   });
+
+  /// Dải phiếu sự cố drone (INC-…) của từng đơn nhận, null nếu đơn không có phiếu.
+  final Widget? Function(ReceiverOrder order)? incidentBannerFor;
 
   final List<ReceiverOrder> orders;
   final List<MapEntry<String, List<ReceiverOrder>>>? groups;
@@ -2498,6 +2526,7 @@ class _IncomingOrdersView extends StatelessWidget {
                   onDirections: () => onDirections(o),
                   onTap: onOpen == null ? null : () => onOpen!(o),
                   tourFirst: i == items.indexWhere((x) => !x.isHeader),
+                  incidentBanner: incidentBannerFor?.call(o),
                 ),
               ),
             );
@@ -2528,6 +2557,7 @@ class _IncomingOrdersView extends StatelessWidget {
           onDirections: () => onDirections(sorted[i]),
           onTap: onOpen == null ? null : () => onOpen!(sorted[i]),
           tourFirst: i == 0,
+          incidentBanner: incidentBannerFor?.call(sorted[i]),
         ),
       ),
     );
