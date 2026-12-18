@@ -7781,6 +7781,29 @@
   "dtCamBattery": "Pin",
   "dtCamFlightMode": "Chế độ bay",
   "dtCamAltitude": "Độ cao",
+  "dtCamArucoHeight": "Độ cao tới mã ArUco",
+  "dtCamArucoReleaseAt": "nhả hàng khi ≤ {max} m",
+  "@dtCamArucoReleaseAt": {
+    "placeholders": {
+      "max": {}
+    }
+  },
+  "dtCamArucoOk": "Đủ thấp — drone được nhả hàng",
+  "dtCamArucoTooHigh": "Còn cao — hạ thêm {delta} m",
+  "@dtCamArucoTooHigh": {
+    "placeholders": {
+      "delta": {}
+    }
+  },
+  "dtCamArucoNotVisible": "Camera chưa thấy mã ArUco",
+  "dtCamArucoOtherMarker": "Không phải mã ô đích #{id}",
+  "@dtCamArucoOtherMarker": {
+    "placeholders": {
+      "id": {}
+    }
+  },
+  "dtCamArucoDisabled": "Đã tắt điều kiện độ cao nhả hàng",
+  "dtCamArucoNoData": "Pi drone chưa gửi độ cao tới mã ArUco",
   "dtCamSpeed": "Tốc độ",
   "dtCamHeading": "Hướng",
   "dtCamMeasuredAt": "Số đo lúc",

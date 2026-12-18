@@ -14309,6 +14309,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dtCamAltitude => 'Altitude';
 
   @override
+  String get dtCamArucoHeight => 'Height to ArUco marker';
+
+  @override
+  String dtCamArucoReleaseAt(Object max) {
+    return 'release at ≤ $max m';
+  }
+
+  @override
+  String get dtCamArucoOk => 'Low enough — the drone may release';
+
+  @override
+  String dtCamArucoTooHigh(Object delta) {
+    return 'Too high — descend $delta m more';
+  }
+
+  @override
+  String get dtCamArucoNotVisible => 'Camera does not see an ArUco marker';
+
+  @override
+  String dtCamArucoOtherMarker(Object id) {
+    return 'Not the target box marker #$id';
+  }
+
+  @override
+  String get dtCamArucoDisabled => 'Release height check is off';
+
+  @override
+  String get dtCamArucoNoData => 'Drone Pi is not sending the marker height';
+
+  @override
   String get dtCamSpeed => 'Speed';
 
   @override

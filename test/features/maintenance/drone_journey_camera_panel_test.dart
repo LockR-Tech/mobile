@@ -41,6 +41,8 @@ class _UnavailableCameraService extends LockerOpsService {
 }
 
 void main() {
+  _arucoHeightTests();
+
   testWidgets(
     'camera unavailable is explicit and manual report remains available',
     (tester) async {
@@ -142,6 +144,8 @@ void main() {
             loadCamera: load,
             allowReport: false,
             mjpegClientFactory: () => mjpegClient(opened, streams),
+            // Test này đếm lần xin link: tắt nhịp làm mới số đo 2 giây.
+            metricsInterval: const Duration(hours: 1),
           ),
         ),
       ),
@@ -234,5 +238,85 @@ void main() {
     for (final s in streams) {
       if (!s.isClosed) unawaited(s.close());
     }
+  });
+}
+
+/// Camera trả độ cao tới mã ArUco; mỗi lần hỏi lấy số kế tiếp (drone đang hạ dần).
+class _DescendingCameraService extends LockerOpsService {
+  _DescendingCameraService(this.heights) : super(dio: Dio());
+  final List<double> heights;
+  int calls = 0;
+
+  @override
+  Future<Map<String, dynamic>> droneOrderCamera(int orderId) async {
+    final h = heights[calls < heights.length ? calls : heights.length - 1];
+    calls++;
+    return {
+      'status': 'UNAVAILABLE',
+      'integrationAvailable': false,
+      'droneCode': 'DRONE-09',
+      'journeyStatus': 'ARRIVED',
+      'telemetryLive': true,
+      'arucoAvailable': true,
+      'arucoVisible': true,
+      'arucoMarkerId': 23,
+      'arucoTargetMarkerId': 23,
+      'arucoIsTarget': true,
+      'arucoHeightM': h,
+      'arucoHeightOk': h <= 0.5,
+      'releaseMaxHeightM': 0.5,
+    };
+  }
+}
+
+
+void _arucoHeightTests() {
+  testWidgets('hiện độ cao tới mã ArUco và tự cập nhật khi drone hạ xuống dưới ngưỡng', (tester) async {
+    final service = _DescendingCameraService([1.2, 0.43]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DroneJourneyCameraPanel(
+              orderId: 21,
+              service: service,
+              onIncidentReported: () async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('Độ cao tới mã ArUco: 1,20 m'), findsOneWidget);
+    expect(find.textContaining('nhả hàng khi ≤ 0,50 m'), findsOneWidget);
+    expect(find.textContaining('Còn cao — hạ thêm 0,70 m'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+
+    expect(find.textContaining('Độ cao tới mã ArUco: 0,43 m'), findsOneWidget);
+    expect(find.text('Đủ thấp — drone được nhả hàng'), findsOneWidget);
+  });
+
+  testWidgets('Pi chưa gửi độ cao thì nói rõ, không hiện số giả', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: DroneJourneyCameraPanel(
+              orderId: 21,
+              service: _UnavailableCameraService(),
+              onIncidentReported: () async {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('Độ cao tới mã ArUco: —'), findsOneWidget);
+    expect(find.text('Pi drone chưa gửi độ cao tới mã ArUco'), findsOneWidget);
   });
 }

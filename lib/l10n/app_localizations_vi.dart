@@ -13963,6 +13963,36 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dtCamAltitude => 'Độ cao';
 
   @override
+  String get dtCamArucoHeight => 'Độ cao tới mã ArUco';
+
+  @override
+  String dtCamArucoReleaseAt(Object max) {
+    return 'nhả hàng khi ≤ $max m';
+  }
+
+  @override
+  String get dtCamArucoOk => 'Đủ thấp — drone được nhả hàng';
+
+  @override
+  String dtCamArucoTooHigh(Object delta) {
+    return 'Còn cao — hạ thêm $delta m';
+  }
+
+  @override
+  String get dtCamArucoNotVisible => 'Camera chưa thấy mã ArUco';
+
+  @override
+  String dtCamArucoOtherMarker(Object id) {
+    return 'Không phải mã ô đích #$id';
+  }
+
+  @override
+  String get dtCamArucoDisabled => 'Đã tắt điều kiện độ cao nhả hàng';
+
+  @override
+  String get dtCamArucoNoData => 'Pi drone chưa gửi độ cao tới mã ArUco';
+
+  @override
   String get dtCamSpeed => 'Tốc độ';
 
   @override

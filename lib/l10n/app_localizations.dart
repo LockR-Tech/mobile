@@ -23695,6 +23695,54 @@ abstract class AppLocalizations {
   /// **'Độ cao'**
   String get dtCamAltitude;
 
+  /// No description provided for @dtCamArucoHeight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ cao tới mã ArUco'**
+  String get dtCamArucoHeight;
+
+  /// No description provided for @dtCamArucoReleaseAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'nhả hàng khi ≤ {max} m'**
+  String dtCamArucoReleaseAt(Object max);
+
+  /// No description provided for @dtCamArucoOk.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đủ thấp — drone được nhả hàng'**
+  String get dtCamArucoOk;
+
+  /// No description provided for @dtCamArucoTooHigh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Còn cao — hạ thêm {delta} m'**
+  String dtCamArucoTooHigh(Object delta);
+
+  /// No description provided for @dtCamArucoNotVisible.
+  ///
+  /// In vi, this message translates to:
+  /// **'Camera chưa thấy mã ArUco'**
+  String get dtCamArucoNotVisible;
+
+  /// No description provided for @dtCamArucoOtherMarker.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phải mã ô đích #{id}'**
+  String dtCamArucoOtherMarker(Object id);
+
+  /// No description provided for @dtCamArucoDisabled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tắt điều kiện độ cao nhả hàng'**
+  String get dtCamArucoDisabled;
+
+  /// No description provided for @dtCamArucoNoData.
+  ///
+  /// In vi, this message translates to:
+  /// **'Pi drone chưa gửi độ cao tới mã ArUco'**
+  String get dtCamArucoNoData;
+
   /// No description provided for @dtCamSpeed.
   ///
   /// In vi, this message translates to:

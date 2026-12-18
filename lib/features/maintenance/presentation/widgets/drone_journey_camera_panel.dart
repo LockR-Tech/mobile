@@ -23,8 +23,12 @@ class DroneJourneyCameraPanel extends StatefulWidget {
     this.allowReport = true,
     this.hideWhenUnavailable = false,
     this.refreshBefore = const Duration(seconds: 60),
+    this.metricsInterval = const Duration(seconds: 2),
     this.mjpegClientFactory,
   });
+
+  /// Nhịp làm mới số đo bay + độ cao tới mã ArUco (không nối lại luồng video).
+  final Duration metricsInterval;
 
   /// Thay client HTTP đọc luồng MJPEG (widget test).
   final http.Client Function()? mjpegClientFactory;
@@ -66,14 +70,30 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
   // lại sau lỗi mạng không tạo thêm sự cố/phiếu trùng.
   String? _dropIdempotencyKey;
 
+  /// Làm mới số đo (độ cao tới mã ArUco, pin…) mỗi 2 giây mà không đụng tới luồng video đang phát.
+  Timer? _metrics;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _metrics = Timer.periodic(widget.metricsInterval, (_) => _refreshMetrics());
+  }
+
+  /// Chỉ cập nhật `_camera` (số đo); link xem giữ nguyên để MjpegView không nối lại.
+  Future<void> _refreshMetrics() async {
+    if (!mounted || _state == 'CONNECTING') return;
+    try {
+      final camera = await _fetch();
+      if (mounted) setState(() => _camera = camera);
+    } catch (_) {
+      // Mạng chập: giữ số đo cũ, lần sau thử lại.
+    }
   }
 
   @override
   void dispose() {
+    _metrics?.cancel();
     _renew?.cancel();
     unawaited(_player?.dispose());
     super.dispose();
@@ -298,6 +318,16 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
                               );
                             },
                           ),
+                          if (camera != null && _hasFrame)
+                            Positioned(
+                              left: 8,
+                              bottom: 8,
+                              right: 8,
+                              child: Align(
+                                alignment: Alignment.bottomLeft,
+                                child: _ArucoHeightBadge(camera: camera),
+                              ),
+                            ),
                           if (!_hasFrame)
                             ColoredBox(
                               color: const Color(0x88020617),
@@ -377,6 +407,8 @@ class _DroneJourneyCameraPanelState extends State<DroneJourneyCameraPanel> {
             ),
             if (camera != null) ...[
               const SizedBox(height: 10),
+              _ArucoHeightMetric(camera: camera),
+              const SizedBox(height: 7),
               Wrap(
                 spacing: 7,
                 runSpacing: 7,
@@ -856,6 +888,131 @@ class _SnapshotRow extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Độ cao tới mã ArUco camera Pi đang đo (backend trả kèm API camera: `arucoHeightM`, `releaseMaxHeightM`…).
+/// Nắp ô đã mở nhưng drone chỉ nhả hàng khi độ cao tới mã ô đích ≤ ngưỡng (admin cấu hình, mặc định 0,5 m).
+class _ArucoHeightView {
+  _ArucoHeightView(BuildContext context, Map<String, dynamic> camera) {
+    final l10n = context.l10n;
+    num? asNum(Object? v) => v is num ? v : null;
+    final visible = camera['arucoVisible'] == true;
+    final h = visible ? asNum(camera['arucoHeightM']) : null;
+    final max = asNum(camera['releaseMaxHeightM']) ?? 0;
+    final targetId = camera['arucoTargetMarkerId'];
+    final counts = h != null && (camera['arucoIsTarget'] == true || targetId == null);
+    height = h;
+    value = h == null ? '—' : '${_fmt(h)} m';
+    marker = h != null && camera['arucoMarkerId'] != null ? '#${camera['arucoMarkerId']}' : null;
+    threshold = max > 0 ? l10n.dtCamArucoReleaseAt(_fmt(max)) : null;
+    if (camera['arucoAvailable'] != true) {
+      tone = 0;
+      hint = l10n.dtCamArucoNoData;
+    } else if (h == null) {
+      tone = 0;
+      hint = l10n.dtCamArucoNotVisible;
+    } else if (max <= 0) {
+      tone = 0;
+      hint = l10n.dtCamArucoDisabled;
+    } else if (!counts) {
+      tone = 0;
+      hint = l10n.dtCamArucoOtherMarker('$targetId');
+    } else if (camera['arucoHeightOk'] == true) {
+      tone = 1;
+      hint = l10n.dtCamArucoOk;
+    } else {
+      tone = 2;
+      hint = l10n.dtCamArucoTooHigh(_fmt(h - max < 0 ? 0 : h - max));
+    }
+  }
+
+  static String _fmt(num v) => v.toStringAsFixed(2).replaceAll('.', ',');
+
+  late final num? height;
+  late final String value;
+  late final String? marker;
+  late final String? threshold;
+  late final String hint;
+
+  /// 0 = chưa đo / không áp dụng, 1 = đủ thấp, 2 = còn cao.
+  late final int tone;
+}
+
+class _ArucoHeightBadge extends StatelessWidget {
+  const _ArucoHeightBadge({required this.camera});
+  final Map<String, dynamic> camera;
+
+  @override
+  Widget build(BuildContext context) {
+    final view = _ArucoHeightView(context, camera);
+    final bg = switch (view.tone) {
+      1 => const Color(0xE6059669),
+      2 => const Color(0xE6F59E0B),
+      _ => const Color(0xB3000000),
+    };
+    final fg = view.tone == 2 ? Colors.black : Colors.white;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(9)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${context.l10n.dtCamArucoHeight}: ${view.value}${view.marker != null ? ' · ${view.marker}' : ''}',
+            style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            [if (view.threshold != null) view.threshold!, view.hint].join(' · '),
+            style: TextStyle(color: fg, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArucoHeightMetric extends StatelessWidget {
+  const _ArucoHeightMetric({required this.camera});
+  final Map<String, dynamic> camera;
+
+  @override
+  Widget build(BuildContext context) {
+    final view = _ArucoHeightView(context, camera);
+    final (bg, border) = switch (view.tone) {
+      1 => (const Color(0xFFECFDF5), const Color(0xFF6EE7B7)),
+      2 => (const Color(0xFFFFFBEB), const Color(0xFFFCD34D)),
+      _ => (const Color(0xFFF8FAFC), const Color(0xFFE2E8F0)),
+    };
+    return Container(
+      key: const ValueKey('drone-camera-aruco-height'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border.all(color: border),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.height, size: 18, color: Color(0xFF0369A1)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${context.l10n.dtCamArucoHeight}: ${view.value}'
+                  '${view.threshold != null ? ' (${view.threshold})' : ''}',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+                Text(view.hint, style: const TextStyle(fontSize: 11, color: Color(0xFF475569))),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Metric extends StatelessWidget {
