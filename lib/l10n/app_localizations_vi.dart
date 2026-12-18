@@ -17176,6 +17176,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Sự cố đã khép lại sau khi giao lại thành công.';
 
   @override
+  String get dicSubRedeliveredOpen =>
+      'Người nhận đã lấy hàng của đơn giao lại.';
+
+  @override
   String dicSubRedeliveredWithMoney(Object amount) {
     return 'Sự cố đã khép lại sau khi giao lại thành công, kèm bồi thường $amount.';
   }

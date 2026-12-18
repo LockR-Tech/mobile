@@ -127,20 +127,15 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
                   (item) => '${item?['redeliveryOrderId']}' == '${widget.orderId}',
                   orElse: () => null,
                 ));
-      bool hasBank = true;
-      try {
-        final bankAcc = await PaymentService().getSavedBankAccount();
-        hasBank = bankAcc != null && bankAcc.accountNumber.trim().isNotEmpty;
-      } catch (_) {
-        hasBank = true;
-      }
+      // Hiện phiếu ngay; tài khoản nhận bồi thường kiểm sau (mạng chậm không giữ thẻ ở trạng thái tải).
       if (mounted) {
         setState(() {
           _incident = incident;
-          _hasBankAccount = hasBank;
+          _loading = false;
           _error = null;
         });
       }
+      if (incident != null) unawaited(_checkBankAccount());
     } catch (error) {
       if (mounted) {
         setState(() => _error = droneCustomerErrorMessage(error));
@@ -151,6 +146,17 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
         _schedulePoll();
       }
     }
+  }
+
+  Future<void> _checkBankAccount() async {
+    bool hasBank;
+    try {
+      final bankAcc = await PaymentService().getSavedBankAccount();
+      hasBank = bankAcc != null && bankAcc.accountNumber.trim().isNotEmpty;
+    } catch (_) {
+      hasBank = true;
+    }
+    if (mounted && hasBank != _hasBankAccount) setState(() => _hasBankAccount = hasBank);
   }
 
   /// Phương án mới nhất theo `version` (server cũ: `proposalVersion`).

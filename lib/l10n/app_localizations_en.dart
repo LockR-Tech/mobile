@@ -17562,6 +17562,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The incident is closed after a successful redelivery.';
 
   @override
+  String get dicSubRedeliveredOpen =>
+      'The recipient has collected the redelivery order.';
+
+  @override
   String dicSubRedeliveredWithMoney(Object amount) {
     return 'The incident is closed after a successful redelivery, with $amount compensation.';
   }

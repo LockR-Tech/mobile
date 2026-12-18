@@ -29017,6 +29017,12 @@ abstract class AppLocalizations {
   /// **'Sự cố đã khép lại sau khi giao lại thành công.'**
   String get dicSubRedelivered;
 
+  /// No description provided for @dicSubRedeliveredOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Người nhận đã lấy hàng của đơn giao lại.'**
+  String get dicSubRedeliveredOpen;
+
   /// No description provided for @dicSubRedeliveredWithMoney.
   ///
   /// In vi, this message translates to:

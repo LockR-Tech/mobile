@@ -9236,6 +9236,7 @@
   "dicTitleRedelivered": "Đơn của bạn đã được giao lại xong {code}",
   "@dicTitleRedelivered": {"placeholders": {"code": {}}},
   "dicSubRedelivered": "Sự cố đã khép lại sau khi giao lại thành công.",
+  "dicSubRedeliveredOpen": "Người nhận đã lấy hàng của đơn giao lại.",
   "dicSubRedeliveredWithMoney": "Sự cố đã khép lại sau khi giao lại thành công, kèm bồi thường {amount}.",
   "@dicSubRedeliveredWithMoney": {"placeholders": {"amount": {}}},
   "dicTitleCompensating": "Đang chi trả bồi thường",

@@ -6067,6 +6067,7 @@
   "dicSubRedeliveryArrived": "The receiver can collect it at the locker with the redelivery order's code.",
   "dicTitleRedelivered": "Your order has been redelivered {code}",
   "dicSubRedelivered": "The incident is closed after a successful redelivery.",
+  "dicSubRedeliveredOpen": "The recipient has collected the redelivery order.",
   "dicSubRedeliveredWithMoney": "The incident is closed after a successful redelivery, with {amount} compensation.",
   "dicTitleCompensating": "Paying compensation",
   "dicSubCompensating": "Lock.R is transferring {amount} to the sender's bank account.",

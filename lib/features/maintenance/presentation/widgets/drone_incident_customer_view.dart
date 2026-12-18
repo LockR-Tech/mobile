@@ -177,6 +177,9 @@ bool? droneIncidentParcelFound(Map incident) {
   return null;
 }
 
+/// Khoản bồi thường đã được đồng ý và đang trên đường chuyển (chưa PAID, chưa lỗi).
+const _compensationOpen = {'AWAITING_APPROVAL', 'PAYMENT_PENDING', 'PROCESSING'};
+
 bool _redeliveryDone(Map incident) =>
     _up(incident['redeliveryStatus']) == 'COMPLETED' ||
     _up(incident['redeliveryOrderStatus']) == 'COMPLETED' ||
@@ -247,10 +250,23 @@ DroneIncidentCustomerSummary _baseSummary(Map incident, {required bool isSender}
 
   // 1. Đơn giao lại: tạo rồi ⇒ "đang được giao lại", tới tủ ⇒ mời lấy, lấy xong ⇒ đã giao lại xong.
   if (redeliveryCode != null && _redeliveryDone(incident)) {
+    // Giao xong mà khoản bồi thường kèm theo còn đang chuyển ⇒ phiếu chưa khép, không nói "đã khép lại".
+    final String sub;
+    if (comp == 'PAYMENT_FAILED') {
+      sub = l.dicSubCompensationFailed;
+    } else if (_compensationOpen.contains(comp)) {
+      sub = amountText == null ? l.dicSubCompensatingNoAmount : l.dicSubCompensating(amountText);
+    } else if (!closed) {
+      sub = l.dicSubRedeliveredOpen;
+    } else if (comp == 'PAID' && amountText != null) {
+      sub = l.dicSubRedeliveredWithMoney(amountText);
+    } else {
+      sub = l.dicSubRedelivered;
+    }
     return s(
       l.dicTitleRedelivered(redeliveryCode),
-      amountText == null ? l.dicSubRedelivered : l.dicSubRedeliveredWithMoney(amountText),
-      DroneIncidentTone.success,
+      sub,
+      comp == 'PAYMENT_FAILED' ? DroneIncidentTone.warning : DroneIncidentTone.success,
       LucideIcons.circleCheck,
     );
   }
@@ -282,7 +298,7 @@ DroneIncidentCustomerSummary _baseSummary(Map incident, {required bool isSender}
   if (closed) {
     return s(l.dicTitleResolved, l.dicSubResolved, DroneIncidentTone.success, LucideIcons.circleCheck);
   }
-  if (const {'AWAITING_APPROVAL', 'PAYMENT_PENDING', 'PROCESSING'}.contains(comp)) {
+  if (_compensationOpen.contains(comp)) {
     return s(
       l.dicTitleCompensating,
       amountText == null ? l.dicSubCompensatingNoAmount : l.dicSubCompensating(amountText),
@@ -1202,11 +1218,14 @@ class _ProgressSteps extends StatelessWidget {
 
     // 5. Hoàn tất
     final String doneSub;
+    final comp = _up(i['compensationStatus']);
     if (redeliveryCode != null && _redeliveryDone(i)) {
-      doneSub = l.dicTitleRedelivered(redeliveryCode);
+      doneSub = _compensationOpen.contains(comp) || comp == 'PAYMENT_FAILED'
+          ? '${l.dicTitleRedelivered(redeliveryCode)} · ${l.dicTitleCompensating}'
+          : l.dicTitleRedelivered(redeliveryCode);
     } else if (redeliveryCode != null) {
       doneSub = l.dicTitleRedelivering(redeliveryCode);
-    } else if (_up(i['compensationStatus']) == 'PAID') {
+    } else if (comp == 'PAID') {
       doneSub = amount == null
           ? l.dicTitleCompensatedNoAmount
           : l.dicTitleCompensated(formatDroneIncidentMoney(amount));
