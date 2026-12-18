@@ -17424,4 +17424,298 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recvStorageCounterBring =>
       'Bring your phone; staff will ask for the last 4 digits of the receiver\'s phone number on the order. Any remaining fee can be paid in the app or at the counter.';
+
+  @override
+  String get dicKindDrop => 'Parcel drop incident';
+
+  @override
+  String get dicKindStall => 'Drone stopped unexpectedly';
+
+  @override
+  String get dicViewTicket => 'View ticket';
+
+  @override
+  String get dicSheetSubtitle => 'Drone delivery incident ticket';
+
+  @override
+  String dicReportedAt(Object time) {
+    return 'Recorded at $time';
+  }
+
+  @override
+  String dicTech(Object name) {
+    return 'Technician: $name';
+  }
+
+  @override
+  String get dicStYourTurn => 'Your reply needed';
+
+  @override
+  String get dicDetailsTitle => 'Recovery details & resolution';
+
+  @override
+  String get dicOpenFull => 'View full incident ticket';
+
+  @override
+  String get mrFilterDrone => 'Drone';
+
+  @override
+  String get dicTitleReported =>
+      'Your parcel was dropped during drone delivery';
+
+  @override
+  String get dicTitleStalled =>
+      'The drone carrying your order stopped unexpectedly';
+
+  @override
+  String get dicSubDispatching =>
+      'Lock.R has recorded it and is sending the nearest technician to the site.';
+
+  @override
+  String get dicTitleSearching => 'A technician is searching for your parcel';
+
+  @override
+  String get dicSubSearching =>
+      'A technician has taken the job and is heading to where the parcel fell.';
+
+  @override
+  String dicSubSearchingNamed(Object name) {
+    return 'Technician $name has taken the job and is heading to where the parcel fell.';
+  }
+
+  @override
+  String get dicTitleVerifying => 'Verifying the search result';
+
+  @override
+  String get dicSubVerifying =>
+      'The technician has sent the result; Lock.R is checking the photos and parcel condition.';
+
+  @override
+  String get dicTitleFound => 'Your parcel has been found';
+
+  @override
+  String get dicSubFound =>
+      'The parcel was recovered safely. Lock.R will send you a redelivery plan.';
+
+  @override
+  String dicSubFoundAt(Object station) {
+    return 'The parcel was recovered and stored at $station. Lock.R will send you a redelivery plan.';
+  }
+
+  @override
+  String get dicTitleNotFound => 'Your parcel could not be found';
+
+  @override
+  String get dicSubNotFound =>
+      'The technician could not find the parcel on site. Lock.R will send you a compensation plan.';
+
+  @override
+  String get dicTitleProposal => 'Lock.R has sent a resolution plan';
+
+  @override
+  String get dicSubProposalSender =>
+      'Review the plan below, then choose Accept or Request review.';
+
+  @override
+  String get dicSubProposalReceiver =>
+      'Waiting for the sender to accept the plan.';
+
+  @override
+  String get dicTitleReview => 'The plan is being reviewed';
+
+  @override
+  String get dicSubReview =>
+      'Lock.R received your review request and will send a new plan.';
+
+  @override
+  String get dicTitleResolving => 'Carrying out the plan';
+
+  @override
+  String get dicSubResolving =>
+      'The plan was accepted and Lock.R is carrying it out.';
+
+  @override
+  String dicTitleRedelivering(Object code) {
+    return 'Your order is being redelivered $code';
+  }
+
+  @override
+  String get dicSubRedelivering =>
+      'The parcel was recovered and is being redelivered on a new order at no extra cost.';
+
+  @override
+  String dicTitleRedeliveryArrived(Object code) {
+    return 'Redelivery order $code has reached the locker';
+  }
+
+  @override
+  String get dicSubRedeliveryArrived =>
+      'The receiver can collect it at the locker with the redelivery order\'s code.';
+
+  @override
+  String dicTitleRedelivered(Object code) {
+    return 'Your order has been redelivered $code';
+  }
+
+  @override
+  String get dicSubRedelivered =>
+      'The incident is closed after a successful redelivery.';
+
+  @override
+  String dicSubRedeliveredWithMoney(Object amount) {
+    return 'The incident is closed after a successful redelivery, with $amount compensation.';
+  }
+
+  @override
+  String get dicTitleCompensating => 'Paying compensation';
+
+  @override
+  String dicSubCompensating(Object amount) {
+    return 'Lock.R is transferring $amount to the sender\'s bank account.';
+  }
+
+  @override
+  String get dicSubCompensatingNoAmount =>
+      'Lock.R is transferring the compensation to the sender\'s bank account.';
+
+  @override
+  String get dicSubCompensationFailed =>
+      'The transfer did not go through. Please check the receiving bank account; Lock.R will retry.';
+
+  @override
+  String dicTitleCompensated(Object amount) {
+    return 'Compensated $amount';
+  }
+
+  @override
+  String get dicTitleCompensatedNoAmount => 'Compensated';
+
+  @override
+  String get dicSubCompensated =>
+      'The compensation was sent to the sender\'s account. The incident is closed.';
+
+  @override
+  String get dicTitleResolved => 'The incident has been resolved';
+
+  @override
+  String get dicSubResolved => 'Lock.R has closed this incident ticket.';
+
+  @override
+  String dicTitleRedeliveryOf(Object code) {
+    return 'Redelivery for incident $code';
+  }
+
+  @override
+  String dicSubRedeliveryOf(Object oldCode) {
+    return 'Replaces order $oldCode, which had an incident; free of charge.';
+  }
+
+  @override
+  String dicSubRedeliveryOfDone(Object oldCode) {
+    return 'Delivered in place of order $oldCode.';
+  }
+
+  @override
+  String get dicRelatedOrders => 'Related orders';
+
+  @override
+  String get dicOriginalOrder => 'Order with the incident';
+
+  @override
+  String get dicRedeliveryOrder => 'Redelivery order';
+
+  @override
+  String dicOriginalReplaced(Object code) {
+    return 'Replaced by redelivery order $code';
+  }
+
+  @override
+  String get dicOriginalClosed => 'This order\'s incident is closed';
+
+  @override
+  String get dicOriginalInIncident => 'Incident being handled';
+
+  @override
+  String get dicRedeliveryDone => 'Delivered';
+
+  @override
+  String get dicRedeliveryCanceled => 'Redelivery canceled';
+
+  @override
+  String get dicRedeliveryArrivedShort => 'At the locker, awaiting pickup';
+
+  @override
+  String get dicRedeliveryOnTheWay => 'On the way';
+
+  @override
+  String get dicThisOrder => 'This order';
+
+  @override
+  String get dicViewOrder => 'View order';
+
+  @override
+  String get dicTrack => 'Track';
+
+  @override
+  String dicLogTitle(Object count) {
+    return 'Handling log ($count)';
+  }
+
+  @override
+  String get dicStepReported => 'Drop recorded';
+
+  @override
+  String get dicStepDetected => 'Unexpected stop detected';
+
+  @override
+  String get dicStepTech => 'Technician searches for the parcel';
+
+  @override
+  String dicStepTechNamed(Object name) {
+    return 'Technician $name took the job';
+  }
+
+  @override
+  String dicStepTechSearching(Object name) {
+    return 'Technician $name is searching';
+  }
+
+  @override
+  String get dicStepTechOffered => 'Job sent to the nearest technicians';
+
+  @override
+  String get dicStepTechAssigned => 'A technician has taken the job';
+
+  @override
+  String get dicStepTechWaiting => 'Looking for the nearest technician';
+
+  @override
+  String get dicStepResult => 'Search result';
+
+  @override
+  String dicStepFound(Object state) {
+    return 'Found · $state';
+  }
+
+  @override
+  String get dicStepNotFound => 'Parcel not found';
+
+  @override
+  String get dicStepResultWaiting => 'Waiting for the technician\'s result';
+
+  @override
+  String get dicStepProposal => 'Resolution plan';
+
+  @override
+  String get dicStepProposalNone => 'No plan needed';
+
+  @override
+  String get dicStepProposalWaiting =>
+      'Lock.R will send a plan once there is a result';
+
+  @override
+  String get dicStepDone => 'Done';
+
+  @override
+  String get dicStepDoneWaiting => 'Waiting for the plan to be carried out';
 }

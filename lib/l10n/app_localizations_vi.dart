@@ -17040,4 +17040,296 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get recvStorageCounterBring =>
       'Mang theo điện thoại; nhân viên hỏi 4 số cuối số điện thoại người nhận trên đơn. Phí còn thiếu (nếu có) trả trên app hoặc tại quầy.';
+
+  @override
+  String get dicKindDrop => 'Sự cố rơi kiện';
+
+  @override
+  String get dicKindStall => 'Drone dừng bất thường';
+
+  @override
+  String get dicViewTicket => 'Xem phiếu';
+
+  @override
+  String get dicSheetSubtitle => 'Phiếu sự cố giao hàng drone';
+
+  @override
+  String dicReportedAt(Object time) {
+    return 'Ghi nhận lúc $time';
+  }
+
+  @override
+  String dicTech(Object name) {
+    return 'KTV: $name';
+  }
+
+  @override
+  String get dicStYourTurn => 'Chờ bạn phản hồi';
+
+  @override
+  String get dicDetailsTitle => 'Chi tiết thu hồi & phương án';
+
+  @override
+  String get dicOpenFull => 'Xem phiếu sự cố đầy đủ';
+
+  @override
+  String get mrFilterDrone => 'Drone';
+
+  @override
+  String get dicTitleReported => 'Kiện của bạn bị rơi khi giao bằng drone';
+
+  @override
+  String get dicTitleStalled => 'Drone giao đơn của bạn dừng bất thường';
+
+  @override
+  String get dicSubDispatching =>
+      'Lock.R đã ghi nhận và đang điều kỹ thuật viên gần nhất tới hiện trường.';
+
+  @override
+  String get dicTitleSearching => 'Kỹ thuật viên đang đi tìm kiện';
+
+  @override
+  String get dicSubSearching =>
+      'Kỹ thuật viên đã nhận việc và đang tới vị trí kiện rơi.';
+
+  @override
+  String dicSubSearchingNamed(Object name) {
+    return 'Kỹ thuật viên $name đã nhận việc và đang tới vị trí kiện rơi.';
+  }
+
+  @override
+  String get dicTitleVerifying => 'Đang xác minh kết quả tìm kiện';
+
+  @override
+  String get dicSubVerifying =>
+      'Kỹ thuật viên đã gửi kết quả, Lock.R đang kiểm tra ảnh và tình trạng kiện.';
+
+  @override
+  String get dicTitleFound => 'Đã tìm thấy kiện của bạn';
+
+  @override
+  String get dicSubFound =>
+      'Kiện đã được thu hồi an toàn. Lock.R sẽ gửi phương án giao lại cho bạn.';
+
+  @override
+  String dicSubFoundAt(Object station) {
+    return 'Kiện đã được thu hồi và gửi tại $station. Lock.R sẽ gửi phương án giao lại cho bạn.';
+  }
+
+  @override
+  String get dicTitleNotFound => 'Chưa tìm thấy kiện của bạn';
+
+  @override
+  String get dicSubNotFound =>
+      'Kỹ thuật viên không tìm thấy kiện tại hiện trường. Lock.R sẽ gửi phương án bồi thường cho bạn.';
+
+  @override
+  String get dicTitleProposal => 'Lock.R đã gửi phương án xử lý';
+
+  @override
+  String get dicSubProposalSender =>
+      'Xem phương án bên dưới rồi chọn Đồng ý hoặc Yêu cầu xem xét.';
+
+  @override
+  String get dicSubProposalReceiver =>
+      'Đang chờ người gửi đơn đồng ý phương án.';
+
+  @override
+  String get dicTitleReview => 'Đang xem xét lại phương án';
+
+  @override
+  String get dicSubReview =>
+      'Lock.R đã nhận yêu cầu xem xét và sẽ gửi phương án mới.';
+
+  @override
+  String get dicTitleResolving => 'Đang thực hiện phương án';
+
+  @override
+  String get dicSubResolving =>
+      'Phương án đã được đồng ý, Lock.R đang thực hiện.';
+
+  @override
+  String dicTitleRedelivering(Object code) {
+    return 'Đơn của bạn đang được giao lại $code';
+  }
+
+  @override
+  String get dicSubRedelivering =>
+      'Kiện đã được thu hồi và đang giao lại bằng đơn mới, bạn không mất thêm phí.';
+
+  @override
+  String dicTitleRedeliveryArrived(Object code) {
+    return 'Đơn giao lại $code đã tới tủ';
+  }
+
+  @override
+  String get dicSubRedeliveryArrived =>
+      'Người nhận có thể tới tủ lấy hàng bằng mã của đơn giao lại.';
+
+  @override
+  String dicTitleRedelivered(Object code) {
+    return 'Đơn của bạn đã được giao lại xong $code';
+  }
+
+  @override
+  String get dicSubRedelivered =>
+      'Sự cố đã khép lại sau khi giao lại thành công.';
+
+  @override
+  String dicSubRedeliveredWithMoney(Object amount) {
+    return 'Sự cố đã khép lại sau khi giao lại thành công, kèm bồi thường $amount.';
+  }
+
+  @override
+  String get dicTitleCompensating => 'Đang chi trả bồi thường';
+
+  @override
+  String dicSubCompensating(Object amount) {
+    return 'Lock.R đang chuyển $amount về tài khoản ngân hàng của người gửi.';
+  }
+
+  @override
+  String get dicSubCompensatingNoAmount =>
+      'Lock.R đang chuyển tiền bồi thường về tài khoản ngân hàng của người gửi.';
+
+  @override
+  String get dicSubCompensationFailed =>
+      'Chuyển khoản chưa thành công. Hãy kiểm tra tài khoản ngân hàng nhận tiền, Lock.R sẽ chuyển lại.';
+
+  @override
+  String dicTitleCompensated(Object amount) {
+    return 'Đã bồi thường $amount';
+  }
+
+  @override
+  String get dicTitleCompensatedNoAmount => 'Đã bồi thường';
+
+  @override
+  String get dicSubCompensated =>
+      'Tiền bồi thường đã chuyển về tài khoản của người gửi. Sự cố đã khép lại.';
+
+  @override
+  String get dicTitleResolved => 'Sự cố đã được xử lý';
+
+  @override
+  String get dicSubResolved => 'Lock.R đã khép phiếu sự cố này.';
+
+  @override
+  String dicTitleRedeliveryOf(Object code) {
+    return 'Đơn giao lại cho sự cố $code';
+  }
+
+  @override
+  String dicSubRedeliveryOf(Object oldCode) {
+    return 'Thay thế đơn $oldCode bị sự cố, miễn phí cho bạn.';
+  }
+
+  @override
+  String dicSubRedeliveryOfDone(Object oldCode) {
+    return 'Đã giao xong thay cho đơn $oldCode.';
+  }
+
+  @override
+  String get dicRelatedOrders => 'Đơn hàng liên quan';
+
+  @override
+  String get dicOriginalOrder => 'Đơn gặp sự cố';
+
+  @override
+  String get dicRedeliveryOrder => 'Đơn giao lại';
+
+  @override
+  String dicOriginalReplaced(Object code) {
+    return 'Đã được thay bằng đơn giao lại $code';
+  }
+
+  @override
+  String get dicOriginalClosed => 'Sự cố của đơn đã khép lại';
+
+  @override
+  String get dicOriginalInIncident => 'Đang xử lý sự cố';
+
+  @override
+  String get dicRedeliveryDone => 'Đã giao xong';
+
+  @override
+  String get dicRedeliveryCanceled => 'Đơn giao lại đã huỷ';
+
+  @override
+  String get dicRedeliveryArrivedShort => 'Đã tới tủ, chờ lấy hàng';
+
+  @override
+  String get dicRedeliveryOnTheWay => 'Đang giao';
+
+  @override
+  String get dicThisOrder => 'Đơn này';
+
+  @override
+  String get dicViewOrder => 'Xem đơn';
+
+  @override
+  String get dicTrack => 'Theo dõi';
+
+  @override
+  String dicLogTitle(Object count) {
+    return 'Nhật ký xử lý ($count)';
+  }
+
+  @override
+  String get dicStepReported => 'Ghi nhận rơi kiện';
+
+  @override
+  String get dicStepDetected => 'Phát hiện drone dừng bất thường';
+
+  @override
+  String get dicStepTech => 'Kỹ thuật viên đi tìm kiện';
+
+  @override
+  String dicStepTechNamed(Object name) {
+    return 'KTV $name nhận việc';
+  }
+
+  @override
+  String dicStepTechSearching(Object name) {
+    return 'KTV $name đang tìm kiện';
+  }
+
+  @override
+  String get dicStepTechOffered => 'Đã gửi việc tới các KTV gần nhất';
+
+  @override
+  String get dicStepTechAssigned => 'Đã có kỹ thuật viên nhận việc';
+
+  @override
+  String get dicStepTechWaiting => 'Đang tìm kỹ thuật viên gần nhất';
+
+  @override
+  String get dicStepResult => 'Kết quả tìm kiện';
+
+  @override
+  String dicStepFound(Object state) {
+    return 'Đã tìm thấy · $state';
+  }
+
+  @override
+  String get dicStepNotFound => 'Không tìm thấy kiện';
+
+  @override
+  String get dicStepResultWaiting => 'Chờ kỹ thuật viên báo kết quả';
+
+  @override
+  String get dicStepProposal => 'Phương án xử lý';
+
+  @override
+  String get dicStepProposalNone => 'Không cần phương án';
+
+  @override
+  String get dicStepProposalWaiting =>
+      'Lock.R sẽ gửi phương án sau khi có kết quả';
+
+  @override
+  String get dicStepDone => 'Hoàn tất';
+
+  @override
+  String get dicStepDoneWaiting => 'Chờ thực hiện phương án';
 }
