@@ -337,6 +337,26 @@ class _FakeFaultyOrderLockerOpsService extends LockerOpsService {
   }
 }
 
+/// F3-G33: phiếu của ô (không gắn đơn) có thời điểm báo `reportedAt`.
+class _FakeBoxTicketAtLockerOpsService extends _FakeFaultyOrderLockerOpsService {
+  _FakeBoxTicketAtLockerOpsService(this.reportedAt);
+
+  final String reportedAt;
+
+  @override
+  Future<List<Map<String, dynamic>>> myReports() async => [
+    {
+      'id': 902,
+      'boxId': 7003,
+      'boxNumber': 3,
+      'lockerId': 7,
+      'status': 'OPEN',
+      'description': 'Ô đóng không ăn khoá',
+      'createdAt': reportedAt,
+    },
+  ];
+}
+
 /// Đơn thuê đã có đồ trong ô, quá giờ, nhưng ô đang chờ KTV xử lý sự cố.
 class _FakeStuckRentalLockerOpsService extends _FakeFaultyOrderLockerOpsService {
   @override
@@ -849,6 +869,48 @@ void main() {
         find.text('Hãy hủy đơn này và đặt ô khác (hoặc liên hệ KTV).'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'F3-G33: phiếu của ô báo TRƯỚC khi đơn được tạo không gắn vào đơn mới trong ô',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(390, 844)),
+            child: MyLockerOrdersPage(
+              service: _FakeBoxTicketAtLockerOpsService('2026-07-14T08:00:00'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ô số 3 đã được báo sự cố'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'F3-G33: phiếu của ô báo SAU khi đơn được tạo vẫn cảnh báo đơn trong ô',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+        builder: smartDialogBuilder(),
+        navigatorObservers: smartDialogObservers,
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(390, 844)),
+            child: MyLockerOrdersPage(
+              service: _FakeBoxTicketAtLockerOpsService('2026-07-15T10:00:00'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ô số 3 đã được báo sự cố'), findsOneWidget);
     },
   );
 
