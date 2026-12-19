@@ -543,6 +543,7 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
     await DroneIncidentDetailSheet.show(
       context,
       incident: incident,
+      currentOrderId: widget.orderId,
       service: widget.service,
       onChanged: () => _load(quiet: true),
       onTrackOrder: (id) {
