@@ -420,6 +420,10 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         // Đơn đổi chặng thì drone cũng đổi trạng thái (giữ chỗ → đang bay → sẵn sàng);
         // không tải lại thì tab Đội bay còn "Đang bay" khi kiện đã vào tủ (test 2026-11-02).
         unawaited(_loadDrones());
+        if (_incidents.isNotEmpty ||
+            deliveries.any((d) => '${d['deliveryStage']}'.toUpperCase() == _dropReportedStage)) {
+          unawaited(_loadIncidents());
+        }
       }
     } catch (_) {
       // Giữ dữ liệu cuối cùng khi mất mạng; lần poll sau sẽ thử lại.
@@ -2256,6 +2260,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         stage == 'PICKUP_ASSIGNED' ||
         stage == 'PICKED_UP' ||
         stage == 'READY_FOR_PICKUP' ||
+        stage == _dropReportedStage ||
         _flightFailureStages.contains(stage);
   }
 
@@ -4166,6 +4171,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     );
     final boxNumber = _asInt(order['reservedBoxNumber']);
     final updatedAt = parseServerDateTime(order['updatedAt']);
+    final parcelIncident = _incidentForOrderId(orderId);
+    final failureTicketId = _asInt((order['failure'] as Map?)?['ticketId']);
     return _tourIf(tour, (c) => TourAnchor('drone-dispatch-order', child: c), Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GestureDetector(
@@ -4529,18 +4536,54 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
               ],
               if (order['block'] is Map) ...[
                 const SizedBox(height: 8),
+                Builder(
+                  builder: (_) {
+                    final block = order['block'] as Map;
+                    final ticketId = _asInt(block['ticketId']);
+                    return _MiniPill(
+                      key: ticketId == null
+                          ? null
+                          : ValueKey('drone-block-ticket-$orderId-$ticketId'),
+                      icon: Icons.warning_amber_rounded,
+                      text:
+                          context.l10n.dtBlockedBy(
+                            '${block['reasonLabel'] ?? droneFailureReasonLabel('${block['reason']}')}',
+                          ) +
+                          (ticketId == null
+                              ? ''
+                              : context.l10n.dtBlockedTicket('$ticketId')),
+                      color: const Color(0xFFB45309),
+                      onTap: ticketId == null
+                          ? null
+                          : () => _openDroneReportById(ticketId),
+                    );
+                  },
+                ),
+              ],
+              if (parcelIncident != null) ...[
+                const SizedBox(height: 8),
                 _MiniPill(
-                  icon: Icons.warning_amber_rounded,
+                  key: ValueKey('drone-order-incident-$orderId'),
+                  icon: Icons.report_gmailerrorred_outlined,
                   text:
-                      context.l10n.dtBlockedBy(
-                        '${(order['block'] as Map)['reasonLabel'] ?? droneFailureReasonLabel('${(order['block'] as Map)['reason']}')}',
-                      ) +
-                      ((order['block'] as Map)['ticketId'] == null
-                          ? ''
-                          : context.l10n.dtBlockedTicket(
-                              '${(order['block'] as Map)['ticketId']}',
-                            )),
-                  color: const Color(0xFFB45309),
+                      '${parcelIncident['incidentCode'] ?? context.l10n.dtIncidentNumber('${parcelIncident['id']}')}'
+                      ' · ${droneIncidentStatusLabel(parcelIncident['status'])}',
+                  color: const Color(0xFFDC2626),
+                  onTap: () => DroneParcelIncidentSheet.show(
+                    context,
+                    incident: parcelIncident,
+                    service: _service,
+                  ),
+                ),
+              ],
+              if (failureTicketId != null) ...[
+                const SizedBox(height: 8),
+                _MiniPill(
+                  key: ValueKey('drone-failure-ticket-$orderId-$failureTicketId'),
+                  icon: Icons.receipt_long_outlined,
+                  text: context.l10n.dtOpenReportTile('$failureTicketId'),
+                  color: const Color(0xFFDC2626),
+                  onTap: () => _openDroneReportById(failureTicketId),
                 ),
               ],
               if (_canChangeDrone(order)) ...[
@@ -4723,6 +4766,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     return fallbackId == null ? fallback : '$fallback #$fallbackId';
   }
 
+  Map<String, dynamic>? _incidentForOrderId(int? orderId) =>
+      _findIncidentForOrderId(_incidents, orderId);
+
   /// Chi tiết nhiệm vụ + nhật ký hành trình, tự làm mới khi sheet đang mở.
   Future<void> _showDeliveryDetail(int orderId) async {
     await showModalBottomSheet<void>(
@@ -4740,6 +4786,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           service: _service,
           scrollController: controller,
           onChanged: _load,
+          initialIncident: _incidentForOrderId(orderId),
+          onOpenReport: _openDroneReportById,
         ),
       ),
     );
@@ -5202,6 +5250,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       order['customerName'],
       order['customerPhone'],
     ].where((v) => v != null && '$v'.trim().isNotEmpty).join(' · ');
+    final parcelIncident = _incidentForOrderId(orderId);
+    final failureTicketId = _asInt((order['failure'] as Map?)?['ticketId']);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GestureDetector(
@@ -5247,6 +5297,32 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 Text(
                   context.l10n.dtSender(sender),
                   style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ],
+              if (parcelIncident != null) ...[
+                const SizedBox(height: 8),
+                _MiniPill(
+                  key: ValueKey('drone-return-incident-$orderId'),
+                  icon: Icons.report_gmailerrorred_outlined,
+                  text:
+                      '${parcelIncident['incidentCode'] ?? context.l10n.dtIncidentNumber('${parcelIncident['id']}')}'
+                      ' · ${droneIncidentStatusLabel(parcelIncident['status'])}',
+                  color: const Color(0xFFDC2626),
+                  onTap: () => DroneParcelIncidentSheet.show(
+                    context,
+                    incident: parcelIncident,
+                    service: _service,
+                  ),
+                ),
+              ],
+              if (failureTicketId != null) ...[
+                const SizedBox(height: 8),
+                _MiniPill(
+                  key: ValueKey('drone-return-ticket-$orderId-$failureTicketId'),
+                  icon: Icons.receipt_long_outlined,
+                  text: context.l10n.dtOpenReportTile('$failureTicketId'),
+                  color: const Color(0xFFDC2626),
+                  onTap: () => _openDroneReportById(failureTicketId),
                 ),
               ],
               const SizedBox(height: 10),
@@ -7269,17 +7345,35 @@ enum _DeliveryAction { accept, load, launch, launching, track }
 
 /// Nội dung sheet chi tiết nhiệm vụ. Hỏi lại server mỗi 3 giây và mỗi khi có
 /// sự kiện đơn hàng, để điều phối viên thấy chặng mới mà không cần đóng/mở lại.
+Map<String, dynamic>? _findIncidentForOrderId(
+  List<Map<String, dynamic>> incidents,
+  int? orderId,
+) {
+  if (orderId == null) return null;
+  for (final inc in incidents) {
+    if (_asInt(inc['orderId']) == orderId) return inc;
+  }
+  for (final inc in incidents) {
+    if (_asInt(inc['redeliveryOrderId']) == orderId) return inc;
+  }
+  return null;
+}
+
 class _DroneOrderDetailSheet extends StatefulWidget {
   const _DroneOrderDetailSheet({
     required this.orderId,
     required this.service,
     required this.scrollController,
     required this.onChanged,
+    this.initialIncident,
+    this.onOpenReport,
   });
 
   final int orderId;
   final LockerOpsService service;
   final ScrollController scrollController;
+  final Map<String, dynamic>? initialIncident;
+  final void Function(int reportId)? onOpenReport;
 
   /// Tải lại trang chủ sau thao tác trong sheet (vd. báo rơi kiện).
   final Future<void> Function() onChanged;
@@ -7290,6 +7384,7 @@ class _DroneOrderDetailSheet extends StatefulWidget {
 
 class _DroneOrderDetailSheetState extends State<_DroneOrderDetailSheet> {
   DroneDeliveryStatus? _status;
+  late Map<String, dynamic>? _incident = widget.initialIncident;
   String? _error;
   Timer? _timer;
   StreamSubscription<AppEvent>? _events;
@@ -7309,6 +7404,9 @@ class _DroneOrderDetailSheetState extends State<_DroneOrderDetailSheet> {
           event.id == '${widget.orderId}') {
         _refresh();
       }
+      if (event is MaintenanceChangedEvent && event.isDroneIncident) {
+        _refresh();
+      }
     });
   }
 
@@ -7324,9 +7422,15 @@ class _DroneOrderDetailSheetState extends State<_DroneOrderDetailSheet> {
     _fetching = true;
     try {
       final detail = await widget.service.droneOrderDetail(widget.orderId);
+      Map<String, dynamic>? matchedIncident = _incident;
+      try {
+        final incidents = await widget.service.droneIncidents();
+        matchedIncident = _findIncidentForOrderId(incidents, widget.orderId);
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _status = DroneDeliveryResponse.fromJson(detail).toEntity();
+        _incident = matchedIncident;
         _error = null;
       });
     } catch (error) {
@@ -7342,6 +7446,7 @@ class _DroneOrderDetailSheetState extends State<_DroneOrderDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final status = _status;
+    final incident = _incident;
     return ListView(
       controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
@@ -7357,7 +7462,99 @@ class _DroneOrderDetailSheetState extends State<_DroneOrderDetailSheet> {
         ),
         const SizedBox(height: 14),
         if (status != null) ...[
-          if (status.status.toUpperCase() == _dropReportedStage) ...[
+          if (incident != null) ...[
+            Material(
+              key: const ValueKey('drone-order-detail-incident'),
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => DroneParcelIncidentSheet.show(
+                  context,
+                  incident: incident,
+                  service: widget.service,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFFDC2626).withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.report_gmailerrorred_outlined,
+                        color: Color(0xFFDC2626),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${incident['incidentCode'] ?? context.l10n.dtIncidentNumber('${incident['id']}')}'
+                              ' · ${droneIncidentStatusLabel(incident['status'])}',
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF991B1B),
+                              ),
+                            ),
+                            if ('${incident['reason'] ?? ''}'.trim().isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                '${incident['reason']}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF7F1D1D),
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDC2626).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              context.l10n.dicViewTicket,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFFDC2626),
+                              ),
+                            ),
+                            const SizedBox(width: 3),
+                            const Icon(
+                              Icons.chevron_right,
+                              size: 14,
+                              color: Color(0xFFDC2626),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ] else if (status.status.toUpperCase() == _dropReportedStage) ...[
             OpsBanner(
               tone: OpsBannerTone.danger,
               icon: Icons.report_gmailerrorred_outlined,
@@ -7386,7 +7583,11 @@ class _DroneOrderDetailSheetState extends State<_DroneOrderDetailSheet> {
             )),
             const SizedBox(height: 14),
           ],
-          DroneDeliveryDetail(status: status, forOperator: true),
+          DroneDeliveryDetail(
+            status: status,
+            forOperator: true,
+            onOpenTicket: widget.onOpenReport,
+          ),
           const SizedBox(height: 14),
           TourAnchor('drone-order-detail-comm-logs', child: DroneCommLogSection(
             orderId: widget.orderId,

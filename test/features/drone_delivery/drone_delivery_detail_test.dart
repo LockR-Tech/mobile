@@ -55,6 +55,7 @@ void main() {
     bool isSender = true,
     bool forOperator = false,
     bool viewerPicksUp = true,
+    void Function(int ticketId)? onOpenTicket,
   }) async {
     tester.view.physicalSize = const Size(1000, 6000);
     tester.view.devicePixelRatio = 1;
@@ -68,6 +69,7 @@ void main() {
               isSender: isSender,
               forOperator: forOperator,
               viewerPicksUp: viewerPicksUp,
+              onOpenTicket: onOpenTicket,
               onPay: () {},
               onCancel: () {},
               onConfirmDrop: () {},
@@ -419,5 +421,27 @@ void main() {
       expect(find.textContaining('Vị trí kỹ thuật viên lúc đó'), findsNWidgets(2));
       expect(find.textContaining('Điểm lấy hàng người gửi ghim'), findsNWidgets(2));
     }
+  });
+
+  testWidgets('KTV bấm được vào phiếu RPT trên banner chặn đơn', (tester) async {
+    int? openedTicketId;
+    await pump(
+      tester,
+      _status({
+        'deliveryStage': 'ACCEPTED',
+        'block': {
+          'reason': 'DRONE_FAULT',
+          'reasonLabel': 'Drone gặp sự cố',
+          'ticketId': 77,
+        },
+      }),
+      forOperator: true,
+      onOpenTicket: (id) => openedTicketId = id,
+    );
+
+    final btn = find.byKey(const ValueKey('drone-detail-ticket-77'));
+    expect(btn, findsOneWidget);
+    await tester.tap(btn);
+    expect(openedTicketId, 77);
   });
 }

@@ -2150,4 +2150,108 @@ void main() {
       expect(find.text(L10n.current.dtRdSystemReporter), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'thẻ đơn drone ở tab Điều phối hiện link sự cố rơi kiện (INC) và phiếu chặn (RPT)',
+    (tester) async {
+      _setPhoneViewport(tester);
+      final service = _FakeMaintenanceService()
+        ..extraQueue = [
+          {
+            'orderId': 11,
+            'orderCode': 'ORD-11',
+            'status': 'CANCELED',
+            'deliveryStage': 'DROP_REPORTED',
+            'missionStatus': 'DROP_REPORTED',
+            'paymentStatus': 'PAID',
+            'assignedByUserId': 99,
+            'sourceLockerId': 1,
+            'destinationLockerId': 2,
+            'droneCode': 'DRONE-01',
+          },
+          {
+            'orderId': 12,
+            'orderCode': 'ORD-12',
+            'status': 'AWAITING_DISPATCH',
+            'deliveryStage': 'ACCEPTED',
+            'missionStatus': 'AWAITING_LOADING',
+            'paymentStatus': 'PAID',
+            'assignedByUserId': 99,
+            'sourceLockerId': 1,
+            'destinationLockerId': 2,
+            'droneCode': 'DRONE-02',
+            'block': {
+              'reason': 'DRONE_FAULT',
+              'reasonLabel': 'Drone gặp sự cố',
+              'ticketId': 77,
+            },
+          },
+        ]
+        ..incidents = [
+          {
+            'id': 501,
+            'incidentCode': 'INC-501',
+            'orderId': 11,
+            'orderCode': 'ORD-11',
+            'droneCode': 'DRONE-01',
+            'status': 'REPORTED',
+            'recoveryStatus': 'AWAITING_ASSIGNMENT',
+            'parcelStatus': 'DROP_REPORTED',
+            'reason': 'Mất kiện giữa tuyến',
+          },
+        ]
+        ..customReports = [
+          {
+            'id': 77,
+            'title': 'Lỗi cảm biến drone',
+            'description': 'Cần kiểm tra cảm biến',
+            'status': 'OPEN',
+            'category': 'DRONE',
+            'droneUnitId': 2,
+            'droneCode': 'DRONE-02',
+            'assignedToUserId': 99,
+            'createdAt': '2026-10-10T08:00:00Z',
+          },
+        ];
+
+      final router = GoRouter(
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MaintenanceHomePage(service: service),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          builder: smartDialogBuilder(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dispatchList = find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .first;
+      final rptPill = find.byKey(const ValueKey('drone-block-ticket-12-77'));
+      await tester.scrollUntilVisible(rptPill, 200, scrollable: dispatchList);
+      await tester.pumpAndSettle();
+      expect(rptPill, findsOneWidget);
+
+      final incPill = find.byKey(const ValueKey('drone-order-incident-11'));
+      await tester.scrollUntilVisible(incPill, 200, scrollable: dispatchList);
+      await tester.pumpAndSettle();
+      expect(incPill, findsOneWidget);
+
+      await tester.tap(incPill);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('INC-501'), findsWidgets);
+    },
+  );
 }

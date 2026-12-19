@@ -183,7 +183,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
   /// lỗi thoáng qua giữ danh sách cũ, không báo lỗi.
   Future<void> _load({bool refreshLockers = false, bool silent = false}) async {
     if (!silent) setState(() => _loading = true);
-    final incomingDone = _loadIncoming(silent: silent);
+    final incomingDone = _loadIncoming(silent: silent, refreshIncidents: false);
     try {
       final orders = await _service.myOrders();
       // Phiếu sự cố chỉ để gắn cảnh báo lên đơn — lỗi tải phiếu không được làm
@@ -280,14 +280,26 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
 
   /// "Hàng chờ nhận": lỗi chỉ hiện trong mục này, không ảnh hưởng đơn của mình.
   /// [silent]: làm mới ngầm (F1-G21) — không hiện vòng tải, lỗi thoáng qua giữ danh sách cũ.
-  Future<void> _loadIncoming({bool silent = false}) async {
+  /// [refreshIncidents]: khi kéo làm mới hoặc quay lại từ chi tiết đơn nhận, cập nhật luôn dải
+  /// sự cố drone trên thẻ "Hàng chờ nhận".
+  Future<void> _loadIncoming({bool silent = false, bool refreshIncidents = true}) async {
     if (silent && _incomingLoading) return;
     if (mounted && !silent) setState(() => _incomingLoading = true);
     try {
       final raw = await _service.incomingOrders();
+      final incoming = ReceiverOrder.listFrom(raw);
+      Map<int, Map<String, dynamic>>? nextIncidents;
+      if (refreshIncidents &&
+          (incoming.any(_isIncomingDrone) || _orders.any(_isDroneOrder))) {
+        try {
+          final droneIncidents = await _service.myDroneIncidents();
+          nextIncidents = droneIncidentsByOrderId(droneIncidents);
+        } catch (_) {}
+      }
       if (!mounted) return;
       setState(() {
-        _incoming = ReceiverOrder.listFrom(raw);
+        _incoming = incoming;
+        if (nextIncidents != null) _droneIncidentByOrderId = nextIncidents;
         _incomingError = null;
       });
     } catch (e) {

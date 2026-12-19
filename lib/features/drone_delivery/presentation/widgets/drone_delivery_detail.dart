@@ -138,6 +138,7 @@ class DroneDeliveryDetail extends StatelessWidget {
     this.onDeclineSurcharge,
     this.isSender = true,
     this.viewerPicksUp = true,
+    this.onOpenTicket,
   });
 
   final DroneDeliveryStatus status;
@@ -173,6 +174,9 @@ class DroneDeliveryDetail extends StatelessWidget {
   /// Widget chèn ngay dưới thẻ tiêu đề (vd nút mở live map của khách).
   final List<Widget> beforeRoute;
 
+  /// Điều phối viên bấm vào phiếu sự cố kỹ thuật (`RPT-…`) trên banner chặn/thất bại.
+  final void Function(int ticketId)? onOpenTicket;
+
   @override
   Widget build(BuildContext context) {
     final stage = status.stage;
@@ -185,13 +189,20 @@ class DroneDeliveryDetail extends StatelessWidget {
         ),
         if (stage.isDelayed || stage.isFailure) ...[
           const SizedBox(height: 16),
-          TourAnchor('drone-track-status', child: _StatusBanner(status: status)),
+          TourAnchor(
+            'drone-track-status',
+            child: _StatusBanner(status: status, onOpenTicket: onOpenTicket),
+          ),
         ],
         if (status.block != null && !stage.isFailure) ...[
           const SizedBox(height: 16),
           TourAnchor(
             'drone-track-block',
-            child: _BlockBanner(status: status, forOperator: forOperator),
+            child: _BlockBanner(
+              status: status,
+              forOperator: forOperator,
+              onOpenTicket: onOpenTicket,
+            ),
           ),
         ],
         if (status.needsPaymentBeforeDispatch ||
@@ -553,15 +564,17 @@ class _StorageDeadlineCard extends StatelessWidget {
 }
 
 class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.status});
+  const _StatusBanner({required this.status, this.onOpenTicket});
 
   final DroneDeliveryStatus status;
+  final void Function(int ticketId)? onOpenTicket;
 
   @override
   Widget build(BuildContext context) {
     final stage = status.stage;
     final color = stage.color; // amber cho delayed, đỏ cho failed/huỷ/quá hạn
     final failure = status.failure;
+    final ticketId = failure?.ticketId;
     final reason = failure == null
         ? droneCancelReasonLabel(status.cancelReason)
         : failure.reasonLabel ?? droneFailureReasonLabel(failure.reason);
@@ -589,7 +602,7 @@ class _StatusBanner extends StatelessWidget {
       if (endedAt != null) context.l10n.ddAt(formatDateTimeVn(endedAt)),
       if (stopped && reason != null) context.l10n.ddReason(reason),
       if (stopped && status.cancelNote != null) context.l10n.ddNoteValue('${status.cancelNote}'),
-      if (failure?.ticketId != null) context.l10n.ddTicket('${failure!.ticketId}'),
+      if (ticketId != null && onOpenTicket == null) context.l10n.ddTicket('$ticketId'),
       if (stage == DroneDeliveryStage.failed && !parcelCollected)
         context.l10n.ddParcelWithSender,
       if (stopped &&
@@ -615,14 +628,27 @@ class _StatusBanner extends StatelessWidget {
           Icon(stage.icon, color: color, size: 22),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              lines.join('\n'),
-              style: TextStyle(
-                color: color,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  lines.join('\n'),
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+                if (ticketId != null && onOpenTicket != null) ...[
+                  const SizedBox(height: 8),
+                  _TicketLinkButton(
+                    ticketId: ticketId,
+                    color: color,
+                    onTap: () => onOpenTicket!(ticketId),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
@@ -754,20 +780,26 @@ class _UnpaidBanner extends StatelessWidget {
 /// Đơn đã thanh toán nhưng đang không phục vụ được (tạm dừng bay, phiếu sự cố trên
 /// drone/tủ/bãi đáp…): lý do, phiếu liên quan, và bao giờ đơn tự kết thúc + hoàn tiền.
 class _BlockBanner extends StatelessWidget {
-  const _BlockBanner({required this.status, required this.forOperator});
+  const _BlockBanner({
+    required this.status,
+    required this.forOperator,
+    this.onOpenTicket,
+  });
 
   final DroneDeliveryStatus status;
   final bool forOperator;
+  final void Function(int ticketId)? onOpenTicket;
 
   @override
   Widget build(BuildContext context) {
     const color = Color(0xFFB45309);
     final block = status.block!;
+    final ticketId = block.ticketId;
     final label = block.reasonLabel ?? droneFailureReasonLabel(block.reason);
     final lines = <String>[
       context.l10n.ddIncidentLabel(label),
       if (block.note != null) block.note!,
-      if (block.ticketId != null) context.l10n.ddTicket('${block.ticketId}'),
+      if (ticketId != null && onOpenTicket == null) context.l10n.ddTicket('$ticketId'),
       if (block.at != null) context.l10n.ddFromTime(formatDateTimeVn(block.at)),
       if (block.autoCloseAt != null)
         forOperator
@@ -792,17 +824,79 @@ class _BlockBanner extends StatelessWidget {
           const Icon(LucideIcons.triangleAlert, color: color, size: 20),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              lines.join('\n'),
-              style: const TextStyle(
-                color: color,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  lines.join('\n'),
+                  style: const TextStyle(
+                    color: color,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                  ),
+                ),
+                if (ticketId != null && onOpenTicket != null) ...[
+                  const SizedBox(height: 8),
+                  _TicketLinkButton(
+                    ticketId: ticketId,
+                    color: color,
+                    onTap: () => onOpenTicket!(ticketId),
+                  ),
+                ],
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TicketLinkButton extends StatelessWidget {
+  const _TicketLinkButton({
+    required this.ticketId,
+    required this.color,
+    required this.onTap,
+  });
+
+  final int ticketId;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white.withValues(alpha: 0.7),
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        key: ValueKey('drone-detail-ticket-$ticketId'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: color.withValues(alpha: 0.45)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.receipt_long_outlined, size: 15, color: color),
+              const SizedBox(width: 6),
+              Text(
+                context.l10n.dtOpenReportTile('$ticketId'),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.open_in_new, size: 13, color: color),
+            ],
+          ),
+        ),
       ),
     );
   }
