@@ -823,7 +823,11 @@ class _LockerCardState extends State<_LockerCard> {
             setState(() => _layout = null);
           }
         }
-      } else if (event is OrderChangedEvent || event is RealtimeResyncEvent) {
+      } else if (
+        event is OrderChangedEvent ||
+        event is ReportUpdatedEvent ||
+        event is RealtimeResyncEvent
+      ) {
         if (_expanded) {
           _loadLayout(force: true, silent: true);
         } else {
@@ -2186,6 +2190,8 @@ class _CellTile extends StatelessWidget {
   bool get _isAvailable => _status == 'AVAILABLE';
   bool get _isFault => _status == 'FAULT';
   bool get _isPendingCheck => _status == 'PENDING_CHECK';
+  bool get _hasOpenReportWhileAvailable =>
+      _isAvailable && cell['hasOpenReport'] == true;
 
   bool get _isDoorOpen => LockerLayoutHelper.isDoorOpen(cell);
 
@@ -2264,6 +2270,23 @@ class _CellTile extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.8,
                   ),
+                ),
+              ),
+            )
+          else if (_hasOpenReportWhileAvailable)
+            Positioned(
+              left: 6,
+              top: 6,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7).withValues(alpha: 0.95),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  size: 11,
+                  color: Color(0xFFB45309),
                 ),
               ),
             ),

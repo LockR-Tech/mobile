@@ -17336,4 +17336,64 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dicStepDoneWaiting => 'Chờ thực hiện phương án';
+
+  @override
+  String get techRecDroneDirectNote =>
+      'Bạn là KTV Drone — giữ kiện trực tiếp tại trạm gần nhất, không cần mở ô tủ. Khi Admin chọn giao lại và khách xác nhận, đơn giao lại sẽ tự động chuyển cho bạn tại trạm này.';
+
+  @override
+  String techRecDroneConfirmStation(Object station) {
+    return 'Xác nhận đã mang kiện tới trạm $station';
+  }
+
+  @override
+  String get techRecDroneConfirmNearest =>
+      'Xác nhận đã mang kiện tới trạm gần nhất';
+
+  @override
+  String techRecDroneArrivedTitle(Object station) {
+    return 'Xác nhận đã mang kiện tới trạm $station?';
+  }
+
+  @override
+  String get techRecDroneArrivedNearestTitle =>
+      'Xác nhận đã mang kiện tới trạm gần nhất?';
+
+  @override
+  String techRecDroneArrivedBody(Object station) {
+    return 'Bạn giữ kiện trực tiếp tại trạm $station (không cần gửi vào ô tủ). Khi Admin chọn phương án giao lại và khách đồng ý, đơn giao lại sẽ tự động chuyển cho bạn để nạp lên drone và bay giao.';
+  }
+
+  @override
+  String get techRecDroneArrivedNearestBody =>
+      'Bạn giữ kiện trực tiếp tại trạm gần nhất (không cần gửi vào ô tủ). Khi Admin chọn phương án giao lại và khách đồng ý, đơn giao lại sẽ tự động chuyển cho bạn để nạp lên drone và bay giao.';
+
+  @override
+  String get techRecDroneArrivedConfirm => 'Đã tới trạm';
+
+  @override
+  String techRecDroneArrivedDone(Object station) {
+    return 'Đã xác nhận mang kiện tới trạm $station. Chờ Admin & khách xác nhận phương án giao lại.';
+  }
+
+  @override
+  String get techRecDroneArrivedNearestDone =>
+      'Đã xác nhận mang kiện tới trạm gần nhất. Chờ Admin & khách xác nhận phương án giao lại.';
+
+  @override
+  String get techRecDroneClosedTitle => 'Đã tới trạm — sẵn sàng giao lại';
+
+  @override
+  String techRecDroneClosedBody(Object station) {
+    return 'Bạn đã mang kiện tới trạm $station (không cần giữ ô tủ). Khi Admin chọn hình thức giao lại kiện và khách đồng ý, đơn giao lại sẽ tự động giao cho bạn tại trạm này.';
+  }
+
+  @override
+  String get techRecDroneClosedNearestBody =>
+      'Bạn đã mang kiện tới trạm gần nhất (không cần giữ ô tủ). Khi Admin chọn hình thức giao lại kiện và khách đồng ý, đơn giao lại sẽ tự động giao cho bạn.';
+
+  @override
+  String techRecDroneClosedRedeliveryReady(Object orderId, Object station) {
+    return 'Đơn giao lại #$orderId đã được tạo và giao cho bạn tại trạm $station. Mở danh sách đơn drone để chọn drone, nạp hàng và phóng.';
+  }
 }

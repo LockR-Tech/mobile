@@ -124,6 +124,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
       if (event is LockerLayoutUpdatedEvent) {
         _load(refreshLockers: true);
       } else if (event is OrderChangedEvent ||
+          event is DroneIncidentChangedEvent ||
           event is PaymentCompletedEvent ||
           event is PaymentFailedEvent) {
         _scheduleEventReload();
@@ -4622,6 +4623,8 @@ class _MyLockerOrderDetailPage extends StatefulWidget {
 class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
     with LiveOrderRefresh {
   late Map<String, dynamic> _currentOrder = widget.order;
+  Map<String, dynamic>? _liveDroneIncident;
+  StreamSubscription<AppEvent>? _incidentEventSub;
   bool _refreshing = false;
   final Map<int, Map<int, int>> _fetchedBoxes = {};
   final Set<int> _fetchingLockers = {};
@@ -4631,14 +4634,41 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
   @override
   void initState() {
     super.initState();
+    _liveDroneIncident = widget.droneIncidentForOrder?.call(_currentOrder);
     _ensureBoxNumbersLoaded();
     startLiveOrder();
+    _incidentEventSub = AppEventBus.instance.events.listen((event) {
+      if (!mounted) return;
+      if (event is DroneIncidentChangedEvent ||
+          event is OrderChangedEvent ||
+          event is RealtimeResyncEvent) {
+        unawaited(_reloadDroneIncident());
+      }
+    });
   }
 
   @override
   void dispose() {
+    _incidentEventSub?.cancel();
     stopLiveOrder();
     super.dispose();
+  }
+
+  Future<void> _reloadDroneIncident() async {
+    final orderId = _asInt(_currentOrder['id']);
+    if (orderId == null) return;
+    try {
+      final all = await widget.service.myDroneIncidents();
+      final fresh = all.cast<Map<String, dynamic>?>().firstWhere(
+        (i) =>
+            '${i?['orderId']}' == '$orderId' ||
+            '${i?['redeliveryOrderId']}' == '$orderId',
+        orElse: () => null,
+      );
+      if (mounted && fresh != null) {
+        setState(() => _liveDroneIncident = fresh);
+      }
+    } catch (_) {}
   }
 
   @override
@@ -4706,6 +4736,7 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
     setState(() => _currentOrder = merged);
     widget.onOrderUpdated?.call(merged);
     _ensureBoxNumbersLoaded();
+    unawaited(_reloadDroneIncident());
   }
 
   Future<void> _refresh() async {
@@ -4718,6 +4749,7 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
         widget.onOrderUpdated?.call(updated);
         _ensureBoxNumbersLoaded();
       }
+      await _reloadDroneIncident();
     } catch (_) {
     } finally {
       if (mounted) {
@@ -4746,7 +4778,8 @@ class _MyLockerOrderDetailPageState extends State<_MyLockerOrderDetailPage>
   @override
   Widget build(BuildContext context) {
     final faultReport = widget.incidentReportForOrder(_currentOrder);
-    final droneIncident = widget.droneIncidentForOrder?.call(_currentOrder);
+    final droneIncident =
+        _liveDroneIncident ?? widget.droneIncidentForOrder?.call(_currentOrder);
     final sendLockerId = _asInt(_currentOrder['lockerId']);
     final sendBoxId = _asInt(_currentOrder['sendBoxId']);
     final receiveLockerId = _asInt(

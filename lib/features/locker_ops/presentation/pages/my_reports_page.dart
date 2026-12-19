@@ -70,7 +70,9 @@ class _MyReportsPageState extends State<MyReportsPage> {
     // Socket nối lại / app mở lại từ nền ⇒ tin lúc đó đã mất, tải lại ngầm.
     _eventSub = AppEventBus.instance.events.listen((event) {
       if (!mounted) return;
-      if (event is ReportUpdatedEvent || event is RealtimeResyncEvent) {
+      if (event is ReportUpdatedEvent ||
+          event is DroneIncidentChangedEvent ||
+          event is RealtimeResyncEvent) {
         _load(silent: true);
       }
     });

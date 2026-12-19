@@ -30,6 +30,14 @@ class ReportUpdatedEvent extends AppEvent {
   final String? reportId;
 }
 
+/// Sự cố rơi kiện drone phía khách vừa cập nhật (KTV nhận việc, tìm thấy, bàn giao,
+/// Admin gửi phương án, hoàn tất bồi thường / giao lại…).
+class DroneIncidentChangedEvent extends AppEvent {
+  const DroneIncidentChangedEvent({this.incidentId, this.orderId});
+  final String? incidentId;
+  final String? orderId;
+}
+
 /// Locker layout or box status changed (fault, lock, relocate, repair).
 class LockerLayoutUpdatedEvent extends AppEvent {
   const LockerLayoutUpdatedEvent({this.lockerId, this.boxId});

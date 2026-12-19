@@ -8,12 +8,15 @@
 ///   liên kết sang đơn gốc / đơn giao lại / theo dõi drone.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_incident_labels.dart';
@@ -594,6 +597,12 @@ class _DroneIncidentDetailSheetState extends State<DroneIncidentDetailSheet> {
   late Map<String, dynamic> _incident = widget.incident;
   late final LockerOpsService _service = widget.service ?? LockerOpsService();
   int? _myUserId;
+  StreamSubscription<AppEvent>? _eventSub;
+  Timer? _eventDebounce;
+  Timer? _pollTimer;
+  bool _reloading = false;
+
+  static const Duration _pollInterval = Duration(seconds: 10);
 
   @override
   void initState() {
@@ -601,16 +610,84 @@ class _DroneIncidentDetailSheetState extends State<DroneIncidentDetailSheet> {
     TokenService.getUserId().then((id) {
       if (mounted) setState(() => _myUserId = int.tryParse(id ?? ''));
     }).catchError((Object _) {});
+    _eventSub = AppEventBus.instance.events.listen(_handleAppEvent);
+    // Làm mới ngay khi mở sheet phòng dữ liệu truyền vào đã cũ, và bật vòng dự phòng khi sự cố còn mở.
+    unawaited(_reload(notifyParent: false));
+    _syncPollTimer();
   }
 
-  /// Thẻ phương án bên trong vừa ghi nhận phản hồi ⇒ đọc lại phiếu cho tiến trình / tiêu đề.
-  Future<void> _reload() async {
+  @override
+  void dispose() {
+    _eventSub?.cancel();
+    _eventDebounce?.cancel();
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncPollTimer() {
+    if (droneIncidentClosed(_incident)) {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+      return;
+    }
+    _pollTimer ??= Timer.periodic(_pollInterval, (_) {
+      if (mounted) unawaited(_reload(notifyParent: false));
+    });
+  }
+
+  void _handleAppEvent(AppEvent event) {
+    if (!mounted) return;
+    final incidentIdStr = _incident['id']?.toString();
+    final orderIdStr = _incident['orderId']?.toString();
+    final redeliveryIdStr = _incident['redeliveryOrderId']?.toString();
+    final matches = switch (event) {
+      DroneIncidentChangedEvent e =>
+        (e.incidentId == null && e.orderId == null) ||
+            (incidentIdStr != null && e.incidentId == incidentIdStr) ||
+            (orderIdStr != null && e.orderId == orderIdStr) ||
+            (redeliveryIdStr != null && e.orderId == redeliveryIdStr),
+      OrderChangedEvent e =>
+        e.orderId == null ||
+            (orderIdStr != null && e.orderId == orderIdStr) ||
+            (redeliveryIdStr != null && e.orderId == redeliveryIdStr),
+      RealtimeResyncEvent _ => true,
+      _ => false,
+    };
+    if (!matches) return;
+    _eventDebounce?.cancel();
+    _eventDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) unawaited(_reload(notifyParent: true));
+    });
+  }
+
+  /// Đọc lại chi tiết phiếu để tiêu đề, thẻ tóm tắt, 5 bước tiến trình và nhật ký cập nhật realtime.
+  Future<void> _reload({bool notifyParent = true}) async {
+    if (_reloading) return;
+    _reloading = true;
     try {
-      final all = await _service.myDroneIncidents();
-      final fresh = all.where((i) => '${i['id']}' == '${_incident['id']}').firstOrNull;
-      if (fresh != null && mounted) setState(() => _incident = fresh);
-    } catch (_) {}
-    await widget.onChanged?.call();
+      Map<String, dynamic>? fresh;
+      final id = int.tryParse('${_incident['id'] ?? ''}');
+      if (id != null) {
+        try {
+          final single = await _service.myDroneIncident(id);
+          if (single.isNotEmpty) fresh = single;
+        } catch (_) {}
+      }
+      if (fresh == null) {
+        final all = await _service.myDroneIncidents();
+        fresh = all.where((i) => '${i['id']}' == '${_incident['id']}').firstOrNull;
+      }
+      if (fresh != null && mounted) {
+        setState(() => _incident = fresh!);
+        _syncPollTimer();
+      }
+    } catch (_) {
+    } finally {
+      _reloading = false;
+    }
+    if (notifyParent) {
+      await widget.onChanged?.call();
+    }
   }
 
   void _openOrder(int orderId) {
@@ -821,6 +898,13 @@ class _DroneIncidentDetailSheetState extends State<DroneIncidentDetailSheet> {
                       service: widget.service,
                       embedded: true,
                       onChanged: _reload,
+                      onIncidentLoaded: (fresh) {
+                        if (!mounted) return;
+                        if ('${fresh['id']}' == '${_incident['id']}') {
+                          setState(() => _incident = fresh);
+                          _syncPollTimer();
+                        }
+                      },
                     ),
                   if (timeline.isNotEmpty) ...[
                     _SectionTitle(l.dicLogTitle(timeline.length)),

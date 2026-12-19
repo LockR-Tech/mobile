@@ -267,9 +267,11 @@ class DroneRecoveryDetail extends StatefulWidget {
     super.key,
     required this.incidentId,
     required this.service,
+    this.isDroneTechnician = false,
   });
   final int incidentId;
   final LockerOpsService service;
+  final bool isDroneTechnician;
   @override
   State<DroneRecoveryDetail> createState() => _DroneRecoveryDetailState();
 }
@@ -492,7 +494,9 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
             label: Text(context.l10n.techRecRecordResult),
           ))),
         if (status == 'VERIFIED' && item['recoveryOutcome'] == 'FOUND') ...[
-          if (item['recoveryBoxId'] != null || item['recoveryBoxNumber'] != null) ...[
+          if (!_isDroneTech(item) &&
+              (item['recoveryBoxId'] != null ||
+                  item['recoveryBoxNumber'] != null)) ...[
             OutlinedButton.icon(
               key: const ValueKey('drone-recovery-open-box'),
               onPressed: _busy ? null : _openRecoveryBox,
@@ -506,11 +510,17 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
           TourAnchor('tech-recovery-action', child: FilledButton(
             onPressed: _busy ? null : _handover,
             child: Text(
-              _stationName(item) == null
-                  ? context.l10n.techRecConfirmHubHandover
-                  : context.l10n.techRecConfirmStationHandover(
-                      '${_stationName(item)}',
-                    ),
+              _isDroneTech(item)
+                  ? (_stationName(item) == null
+                        ? context.l10n.techRecDroneConfirmNearest
+                        : context.l10n.techRecDroneConfirmStation(
+                            '${_stationName(item)}',
+                          ))
+                  : (_stationName(item) == null
+                        ? context.l10n.techRecConfirmHubHandover
+                        : context.l10n.techRecConfirmStationHandover(
+                            '${_stationName(item)}',
+                          )),
             ),
           )),
         ],
@@ -521,12 +531,25 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
           )),
         if (status == 'CLOSED')
           TourAnchor('tech-recovery-action', child: _Info(
-            title: context.l10n.techRecClosedTitle,
-            value: _stationName(item) == null
-                ? context.l10n.techRecClosedHubBody
-                : context.l10n.techRecClosedStationBody(
-                    '${_stationName(item)}',
-                  ),
+            title: _isDroneTech(item)
+                ? context.l10n.techRecDroneClosedTitle
+                : context.l10n.techRecClosedTitle,
+            value: _isDroneTech(item)
+                ? (item['redeliveryOrderId'] != null
+                      ? context.l10n.techRecDroneClosedRedeliveryReady(
+                          '${item['redeliveryOrderId']}',
+                          _stationName(item) ?? '',
+                        )
+                      : (_stationName(item) == null
+                            ? context.l10n.techRecDroneClosedNearestBody
+                            : context.l10n.techRecDroneClosedBody(
+                                '${_stationName(item)}',
+                              )))
+                : (_stationName(item) == null
+                      ? context.l10n.techRecClosedHubBody
+                      : context.l10n.techRecClosedStationBody(
+                          '${_stationName(item)}',
+                        )),
           )),
         const SizedBox(height: 12),
         TourAnchor('tech-recovery-detail-info', child: _Info(title: context.l10n.techRecSituation, value: '${item['reason']}')),
@@ -618,10 +641,12 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
           const SizedBox(height: 14),
           TourAnchor('tech-recovery-station', child: _RecoveryStationCard(
             incident: item,
+            isDroneTechnician: _isDroneTech(item),
             onDirections: _hasStationCoordinates(item)
                 ? () => _openStationDirections(item)
                 : null,
-            onOpenBox: status == 'VERIFIED' &&
+            onOpenBox: !_isDroneTech(item) &&
+                    status == 'VERIFIED' &&
                     item['recoveryOutcome'] == 'FOUND' &&
                     item['recoveryBoxId'] != null
                 ? _openRecoveryBox
@@ -683,6 +708,12 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
     return ok == true;
   }
 
+  bool _isDroneTech(Map<String, dynamic> item) {
+    if (widget.isDroneTechnician) return true;
+    return '${item['recoveryTechnicianRole'] ?? ''}'.toUpperCase() ==
+        'DRONE_TECHNICIAN';
+  }
+
   static String? _stationName(Map<String, dynamic> item) {
     final name = '${item['recoveryStationName'] ?? ''}'.trim();
     return name.isEmpty || name == 'null' ? null : name;
@@ -723,18 +754,27 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
   Future<void> _handover() async {
     // Bàn giao là mốc trách nhiệm (kiện rời tay KTV) và không hoàn tác được ⇒ hỏi lại trước khi gửi.
     final station = _item == null ? null : _stationName(_item!);
+    final droneTech = _item != null && _isDroneTech(_item!);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(
-          station == null
-              ? dialogContext.l10n.techRecHandoverHubTitle
-              : dialogContext.l10n.techRecHandoverStationTitle(station),
+          droneTech
+              ? (station == null
+                    ? dialogContext.l10n.techRecDroneArrivedNearestTitle
+                    : dialogContext.l10n.techRecDroneArrivedTitle(station))
+              : (station == null
+                    ? dialogContext.l10n.techRecHandoverHubTitle
+                    : dialogContext.l10n.techRecHandoverStationTitle(station)),
         ),
         content: Text(
-          station == null
-              ? dialogContext.l10n.techRecHandoverHubBody
-              : dialogContext.l10n.techRecHandoverStationBody(station),
+          droneTech
+              ? (station == null
+                    ? dialogContext.l10n.techRecDroneArrivedNearestBody
+                    : dialogContext.l10n.techRecDroneArrivedBody(station))
+              : (station == null
+                    ? dialogContext.l10n.techRecHandoverHubBody
+                    : dialogContext.l10n.techRecHandoverStationBody(station)),
         ),
         actions: [
           TextButton(
@@ -743,7 +783,11 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(dialogContext.l10n.techRecHandedOver),
+            child: Text(
+              droneTech
+                  ? dialogContext.l10n.techRecDroneArrivedConfirm
+                  : dialogContext.l10n.techRecHandedOver,
+            ),
           ),
         ],
       ),
@@ -754,9 +798,13 @@ class _DroneRecoveryDetailState extends State<DroneRecoveryDetail> {
       await widget.service.confirmDroneRecoveryHubHandover(widget.incidentId);
       await _load();
       _message(
-        station == null
-            ? L10n.current.techRecHubHandoverDone
-            : L10n.current.techRecStationHandoverDone(station),
+        droneTech
+            ? (station == null
+                  ? L10n.current.techRecDroneArrivedNearestDone
+                  : L10n.current.techRecDroneArrivedDone(station))
+            : (station == null
+                  ? L10n.current.techRecHubHandoverDone
+                  : L10n.current.techRecStationHandoverDone(station)),
       );
     } catch (error) {
       _message(LockerOpsService.errorMessage(error));
@@ -1318,11 +1366,13 @@ List<Map<String, dynamic>> buildRecoveryEvidence(
 class _RecoveryStationCard extends StatelessWidget {
   const _RecoveryStationCard({
     required this.incident,
+    this.isDroneTechnician = false,
     this.onDirections,
     this.onOpenBox,
     this.openBoxBusy = false,
   });
   final Map<String, dynamic> incident;
+  final bool isDroneTechnician;
   final VoidCallback? onDirections;
   final VoidCallback? onOpenBox;
   final bool openBoxBusy;
@@ -1376,7 +1426,26 @@ class _RecoveryStationCard extends StatelessWidget {
             ].join(' · '),
             style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
           ),
-          if (boxNumber != null || (boxPin.isNotEmpty && boxPin != 'null')) ...[
+          if (isDroneTechnician) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: tone.withValues(alpha: 0.28)),
+              ),
+              child: Text(
+                context.l10n.techRecDroneDirectNote,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: tone,
+                ),
+              ),
+            ),
+          ] else if (boxNumber != null ||
+              (boxPin.isNotEmpty && boxPin != 'null')) ...[
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1398,7 +1467,7 @@ class _RecoveryStationCard extends StatelessWidget {
               ),
             ),
           ],
-          if (onOpenBox != null) ...[
+          if (!isDroneTechnician && onOpenBox != null) ...[
             const SizedBox(height: 8),
             FilledButton.icon(
               key: const ValueKey('drone-recovery-station-open-box'),

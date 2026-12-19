@@ -29286,6 +29286,90 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chờ thực hiện phương án'**
   String get dicStepDoneWaiting;
+
+  /// No description provided for @techRecDroneDirectNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn là KTV Drone — giữ kiện trực tiếp tại trạm gần nhất, không cần mở ô tủ. Khi Admin chọn giao lại và khách xác nhận, đơn giao lại sẽ tự động chuyển cho bạn tại trạm này.'**
+  String get techRecDroneDirectNote;
+
+  /// No description provided for @techRecDroneConfirmStation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận đã mang kiện tới trạm {station}'**
+  String techRecDroneConfirmStation(Object station);
+
+  /// No description provided for @techRecDroneConfirmNearest.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận đã mang kiện tới trạm gần nhất'**
+  String get techRecDroneConfirmNearest;
+
+  /// No description provided for @techRecDroneArrivedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận đã mang kiện tới trạm {station}?'**
+  String techRecDroneArrivedTitle(Object station);
+
+  /// No description provided for @techRecDroneArrivedNearestTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận đã mang kiện tới trạm gần nhất?'**
+  String get techRecDroneArrivedNearestTitle;
+
+  /// No description provided for @techRecDroneArrivedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn giữ kiện trực tiếp tại trạm {station} (không cần gửi vào ô tủ). Khi Admin chọn phương án giao lại và khách đồng ý, đơn giao lại sẽ tự động chuyển cho bạn để nạp lên drone và bay giao.'**
+  String techRecDroneArrivedBody(Object station);
+
+  /// No description provided for @techRecDroneArrivedNearestBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn giữ kiện trực tiếp tại trạm gần nhất (không cần gửi vào ô tủ). Khi Admin chọn phương án giao lại và khách đồng ý, đơn giao lại sẽ tự động chuyển cho bạn để nạp lên drone và bay giao.'**
+  String get techRecDroneArrivedNearestBody;
+
+  /// No description provided for @techRecDroneArrivedConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tới trạm'**
+  String get techRecDroneArrivedConfirm;
+
+  /// No description provided for @techRecDroneArrivedDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xác nhận mang kiện tới trạm {station}. Chờ Admin & khách xác nhận phương án giao lại.'**
+  String techRecDroneArrivedDone(Object station);
+
+  /// No description provided for @techRecDroneArrivedNearestDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xác nhận mang kiện tới trạm gần nhất. Chờ Admin & khách xác nhận phương án giao lại.'**
+  String get techRecDroneArrivedNearestDone;
+
+  /// No description provided for @techRecDroneClosedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tới trạm — sẵn sàng giao lại'**
+  String get techRecDroneClosedTitle;
+
+  /// No description provided for @techRecDroneClosedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã mang kiện tới trạm {station} (không cần giữ ô tủ). Khi Admin chọn hình thức giao lại kiện và khách đồng ý, đơn giao lại sẽ tự động giao cho bạn tại trạm này.'**
+  String techRecDroneClosedBody(Object station);
+
+  /// No description provided for @techRecDroneClosedNearestBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã mang kiện tới trạm gần nhất (không cần giữ ô tủ). Khi Admin chọn hình thức giao lại kiện và khách đồng ý, đơn giao lại sẽ tự động giao cho bạn.'**
+  String get techRecDroneClosedNearestBody;
+
+  /// No description provided for @techRecDroneClosedRedeliveryReady.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn giao lại #{orderId} đã được tạo và giao cho bạn tại trạm {station}. Mở danh sách đơn drone để chọn drone, nạp hàng và phóng.'**
+  String techRecDroneClosedRedeliveryReady(Object orderId, Object station);
 }
 
 class _AppLocalizationsDelegate

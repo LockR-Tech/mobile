@@ -460,6 +460,7 @@ class _DroneParcelIncidentSheetState extends State<DroneParcelIncidentSheet> {
                         child: DroneRecoveryDetail(
                           incidentId: id,
                           service: widget.service,
+                          isDroneTechnician: true,
                         ),
                       ),
                     ),

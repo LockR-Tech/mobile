@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:smart_laundry_locker/core/routing/app_router.dart';
+import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
 import 'package:smart_laundry_locker/core/utils/app_date_time.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_incident_labels.dart';
@@ -26,6 +27,7 @@ class CustomerDroneIncidentCard extends StatefulWidget {
     this.service,
     this.embedded = false,
     this.onChanged,
+    this.onIncidentLoaded,
   });
 
   /// Đơn gặp sự cố; là đơn giao lại của một sự cố thì thẻ thu gọn thành dải "Đơn giao lại cho sự cố …".
@@ -37,6 +39,9 @@ class CustomerDroneIncidentCard extends StatefulWidget {
 
   /// Khách vừa phản hồi phương án ⇒ nơi chứa tải lại.
   final Future<void> Function()? onChanged;
+
+  /// Gọi mỗi khi thẻ tải được dữ liệu phiếu mới hơn (realtime / polling) để sheet cha đồng bộ ngay.
+  final ValueChanged<Map<String, dynamic>>? onIncidentLoaded;
 
   /// Đổi giá trị (vd. chặng giao của đơn) ⇒ tải lại thẻ.
   final Object? refreshKey;
@@ -60,9 +65,11 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
   String? _error;
   int? _myUserId;
   Timer? _poll;
+  Timer? _eventDebounce;
+  StreamSubscription<AppEvent>? _eventSub;
 
   /// Chặng đơn đứng yên ở DROP_REPORTED suốt lúc xử lý sự cố nên [refreshKey] không đổi khi KTV báo kết quả,
-  /// admin gửi phương án… ⇒ tự tải lại định kỳ khi sự cố còn mở.
+  /// admin gửi phương án… ⇒ vừa nghe sự kiện realtime vừa có vòng tải lại dự phòng khi sự cố còn mở.
   static const _pollInterval = Duration(seconds: 10);
 
   @override
@@ -72,10 +79,38 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
       if (mounted) setState(() => _myUserId = int.tryParse(id ?? ''));
     });
     _load();
+    _eventSub = AppEventBus.instance.events.listen(_handleAppEvent);
+  }
+
+  void _handleAppEvent(AppEvent event) {
+    if (!mounted || _responding) return;
+    final orderStr = '${widget.orderId}';
+    final incidentIdStr = _incident?['id']?.toString();
+    final redeliveryStr = _incident?['redeliveryOrderId']?.toString();
+    final matches = switch (event) {
+      DroneIncidentChangedEvent e =>
+        (e.orderId == null && e.incidentId == null) ||
+            e.orderId == orderStr ||
+            (redeliveryStr != null && e.orderId == redeliveryStr) ||
+            (incidentIdStr != null && e.incidentId == incidentIdStr),
+      OrderChangedEvent e =>
+        e.orderId == null ||
+            e.orderId == orderStr ||
+            (redeliveryStr != null && e.orderId == redeliveryStr),
+      RealtimeResyncEvent _ => true,
+      _ => false,
+    };
+    if (!matches) return;
+    _eventDebounce?.cancel();
+    _eventDebounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted && !_responding) _load(quiet: true);
+    });
   }
 
   @override
   void dispose() {
+    _eventSub?.cancel();
+    _eventDebounce?.cancel();
     _poll?.cancel();
     super.dispose();
   }
@@ -134,6 +169,9 @@ class _CustomerDroneIncidentCardState extends State<CustomerDroneIncidentCard> {
           _loading = false;
           _error = null;
         });
+        if (incident != null) {
+          widget.onIncidentLoaded?.call(incident);
+        }
       }
       if (incident != null) unawaited(_checkBankAccount());
     } catch (error) {

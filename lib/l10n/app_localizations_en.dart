@@ -17722,4 +17722,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dicStepDoneWaiting => 'Waiting for the plan to be carried out';
+
+  @override
+  String get techRecDroneDirectNote =>
+      'You are a Drone Technician — keep the parcel directly at the nearest station, no locker cell needed. Once Admin chooses redelivery and the customer confirms, the redelivery order will be assigned directly to you at this station.';
+
+  @override
+  String techRecDroneConfirmStation(Object station) {
+    return 'Confirm parcel arrived at $station';
+  }
+
+  @override
+  String get techRecDroneConfirmNearest =>
+      'Confirm parcel arrived at nearest station';
+
+  @override
+  String techRecDroneArrivedTitle(Object station) {
+    return 'Confirm parcel arrived at $station?';
+  }
+
+  @override
+  String get techRecDroneArrivedNearestTitle =>
+      'Confirm parcel arrived at the nearest station?';
+
+  @override
+  String techRecDroneArrivedBody(Object station) {
+    return 'Keep the parcel directly at $station (no locker cell deposit). Once Admin selects a redelivery plan and the customer agrees, the redelivery order will be assigned to you to load and launch.';
+  }
+
+  @override
+  String get techRecDroneArrivedNearestBody =>
+      'Keep the parcel directly at the nearest station (no locker cell deposit). Once Admin selects a redelivery plan and the customer agrees, the redelivery order will be assigned to you to load and launch.';
+
+  @override
+  String get techRecDroneArrivedConfirm => 'Arrived at station';
+
+  @override
+  String techRecDroneArrivedDone(Object station) {
+    return 'Confirmed arrival at $station. Waiting for Admin & customer to finalize the redelivery plan.';
+  }
+
+  @override
+  String get techRecDroneArrivedNearestDone =>
+      'Confirmed arrival at the nearest station. Waiting for Admin & customer to finalize the redelivery plan.';
+
+  @override
+  String get techRecDroneClosedTitle => 'At station — ready for redelivery';
+
+  @override
+  String techRecDroneClosedBody(Object station) {
+    return 'You have brought the parcel to $station (no locker cell required). Once Admin selects a redelivery option and the customer agrees, the redelivery order will be assigned to you here.';
+  }
+
+  @override
+  String get techRecDroneClosedNearestBody =>
+      'You have brought the parcel to the nearest station (no locker cell required). Once Admin selects a redelivery option and the customer agrees, the redelivery order will be assigned to you.';
+
+  @override
+  String techRecDroneClosedRedeliveryReady(Object orderId, Object station) {
+    return 'Redelivery order #$orderId has been created and assigned to you at $station. Open your drone orders list to select a drone, load, and launch.';
+  }
 }

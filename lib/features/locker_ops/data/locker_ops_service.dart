@@ -1464,6 +1464,9 @@ class LockerOpsService {
   Future<List<Map<String, dynamic>>> myDroneIncidents() =>
       _list('/api/orders/drone-incidents');
 
+  Future<Map<String, dynamic>> myDroneIncident(int incidentId) =>
+      _map('GET', '/api/orders/drone-incidents/$incidentId');
+
   Future<Map<String, dynamic>> respondDroneIncident(
     int incidentId, {
     required String decision,

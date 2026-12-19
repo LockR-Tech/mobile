@@ -6111,5 +6111,19 @@
   "dicStepProposalNone": "No plan needed",
   "dicStepProposalWaiting": "Lock.R will send a plan once there is a result",
   "dicStepDone": "Done",
-  "dicStepDoneWaiting": "Waiting for the plan to be carried out"
+  "dicStepDoneWaiting": "Waiting for the plan to be carried out",
+  "techRecDroneDirectNote": "You are a Drone Technician — keep the parcel directly at the nearest station, no locker cell needed. Once Admin chooses redelivery and the customer confirms, the redelivery order will be assigned directly to you at this station.",
+  "techRecDroneConfirmStation": "Confirm parcel arrived at {station}",
+  "techRecDroneConfirmNearest": "Confirm parcel arrived at nearest station",
+  "techRecDroneArrivedTitle": "Confirm parcel arrived at {station}?",
+  "techRecDroneArrivedNearestTitle": "Confirm parcel arrived at the nearest station?",
+  "techRecDroneArrivedBody": "Keep the parcel directly at {station} (no locker cell deposit). Once Admin selects a redelivery plan and the customer agrees, the redelivery order will be assigned to you to load and launch.",
+  "techRecDroneArrivedNearestBody": "Keep the parcel directly at the nearest station (no locker cell deposit). Once Admin selects a redelivery plan and the customer agrees, the redelivery order will be assigned to you to load and launch.",
+  "techRecDroneArrivedConfirm": "Arrived at station",
+  "techRecDroneArrivedDone": "Confirmed arrival at {station}. Waiting for Admin & customer to finalize the redelivery plan.",
+  "techRecDroneArrivedNearestDone": "Confirmed arrival at the nearest station. Waiting for Admin & customer to finalize the redelivery plan.",
+  "techRecDroneClosedTitle": "At station — ready for redelivery",
+  "techRecDroneClosedBody": "You have brought the parcel to {station} (no locker cell required). Once Admin selects a redelivery option and the customer agrees, the redelivery order will be assigned to you here.",
+  "techRecDroneClosedNearestBody": "You have brought the parcel to the nearest station (no locker cell required). Once Admin selects a redelivery option and the customer agrees, the redelivery order will be assigned to you.",
+  "techRecDroneClosedRedeliveryReady": "Redelivery order #{orderId} has been created and assigned to you at {station}. Open your drone orders list to select a drone, load, and launch."
 }

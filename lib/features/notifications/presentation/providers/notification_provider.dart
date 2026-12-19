@@ -142,14 +142,29 @@ class NotificationProvider extends ChangeNotifier {
     final refType = (referenceType ?? '').toUpperCase();
 
     // Gắn với đơn theo tên loại (ORDER_*, DELIVERY…) hoặc theo tham chiếu:
-    // hoàn tiền, trả lời phản hồi… có `referenceType = ORDER` dù tên loại
-    // không chứa chữ ORDER.
+    // hoàn tiền, trả lời phản hồi, sự cố rơi kiện drone…
     if (action.contains('ORDER') ||
         action.contains('DELIVERY') ||
         refType == 'ORDER' ||
-        refType == 'DELIVERY') {
+        refType == 'DELIVERY' ||
+        refType == 'DRONE_ORDER') {
       bus.emit(OrderChangedEvent(orderId: referenceId));
       bus.emit(const LockerLayoutUpdatedEvent());
+    }
+
+    // Sự cố rơi kiện / giao lại / bồi thường drone (cả thông báo lẫn đồng bộ ngầm).
+    if (action.contains('DRONE_INCIDENT') ||
+        action.contains('DRONE_PARCEL') ||
+        refType == 'DRONE_ORDER' ||
+        refType == 'DRONE_INCIDENT') {
+      bus.emit(
+        DroneIncidentChangedEvent(
+          incidentId: refType == 'DRONE_INCIDENT' ? referenceId : null,
+          orderId: refType == 'DRONE_INCIDENT' ? null : referenceId,
+        ),
+      );
+      bus.emit(OrderChangedEvent(orderId: refType == 'DRONE_INCIDENT' ? null : referenceId));
+      bus.emit(ReportUpdatedEvent(reportId: referenceId));
     }
 
     // Admin duyệt/từ chối hoàn tiền, nhắc cập nhật STK nhận hoàn tiền.
