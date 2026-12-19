@@ -45,6 +45,7 @@ import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/te
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_report_detail_sheet.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_journey_camera_panel.dart';
 import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_parcel_incident_card.dart';
+import 'package:smart_laundry_locker/features/maintenance/presentation/widgets/drone_recovery_queue.dart';
 import 'package:smart_laundry_locker/features/profile/presentation/providers/profile_provider.dart';
 import 'package:smart_laundry_locker/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:provider/provider.dart';
@@ -112,9 +113,9 @@ class MaintenanceHomePage extends StatefulWidget {
 class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(
-    length: 6,
+    length: 7,
     vsync: this,
-    initialIndex: widget.initialTab.clamp(0, 5),
+    initialIndex: widget.initialTab.clamp(0, 6),
   );
   int _orderHistoryRevision = 0;
   late final LockerOpsService _service = widget.service ?? LockerOpsService();
@@ -140,6 +141,10 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
   List<Map<String, dynamic>> _incidents = [];
   List<Map<String, dynamic>> _dropReportedOrders = [];
   String? _incidentsLoadError;
+  // Tab "Thu hồi kiện" — như màn KTV tủ: nhiệm vụ thu hồi được giao / được mời
+  // (`/api/locker-technician/drone-recoveries`, gateway cho cả KTV drone).
+  List<Map<String, dynamic>> _droneRecoveries = [];
+  String? _recoveriesLoadError;
   String _droneReportStatusFilter = 'ALL';
   String _droneReportAssignmentFilter = 'ALL';
   String _droneReportDroneFilter = 'ALL';
@@ -295,6 +300,9 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
       case 5:
         setState(() => _orderHistoryRevision += 1);
         break;
+      case 6:
+        unawaited(_loadRecoveries());
+        break;
     }
   }
 
@@ -345,7 +353,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
         oldWidget.scheduleId != widget.scheduleId ||
         oldWidget.orderId != widget.orderId;
     if (!changed) return;
-    _tabs.animateTo(widget.initialTab.clamp(0, 5));
+    _tabs.animateTo(widget.initialTab.clamp(0, 6));
     _deepLinkHandled = false;
     unawaited(_load());
   }
@@ -538,7 +546,48 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     }
   }
 
+  /// Nhiệm vụ thu hồi kiện của KTV drone (được giao hoặc đang được mời nhận).
+  Future<void> _loadRecoveries() async {
+    try {
+      final items = await _service.droneRecoveries();
+      if (!mounted) return;
+      setState(() {
+        _droneRecoveries = items;
+        _recoveriesLoadError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(
+        () => _recoveriesLoadError =
+            context.l10n.dtLoadIncidentsFailed(droneTechnicianErrorMessage(e)),
+      );
+    }
+  }
+
+  /// Nhiệm vụ thu hồi còn việc phải làm (cùng cách đếm với màn KTV tủ).
+  int get _pendingRecoveryCount => _droneRecoveries.where((item) {
+    final status = '${item['recoveryStatus'] ?? item['status'] ?? ''}'
+        .toUpperCase();
+    if (['SUBMITTED', 'CLOSED', 'CANCELED', 'CANCELLED'].contains(status)) {
+      return false;
+    }
+    if (status == 'VERIFIED') {
+      return '${item['recoveryOutcome'] ?? ''}'.toUpperCase() == 'FOUND';
+    }
+    return true;
+  }).length;
+
+  Future<void> _confirmIncidentReturn(Map<String, dynamic> incident) async {
+    final updated = await confirmDroneIncidentReturned(
+      context,
+      incident: incident,
+      service: _service,
+    );
+    if (updated != null) await _loadIncidents();
+  }
+
   Future<void> _loadIncidents() async {
+    unawaited(_loadRecoveries());
     Object failure;
     try {
       final incidents = await _service.droneIncidents();
@@ -658,13 +707,16 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
     final currentUserId = _myUserId;
     if (currentUserId == null || currentUserId.isEmpty) return false;
 
-    // Đã có người nhận
+    // KTV phụ trách chuyến giao bị rơi kiện: theo dõi sự cố và xác nhận drone đã về trạm.
+    if (droneIncidentIsMyDelivery(incident, currentUserId)) return true;
+
+    // Đã có người nhận thu hồi ⇒ việc thu hồi nằm ở tab "Thu hồi kiện", không lặp ở đây.
     final assignedTo = (incident['recoveryAssignedToUserId'] ??
             incident['assignedToUserId'])
         ?.toString()
         .trim();
     if (assignedTo != null && assignedTo.isNotEmpty && assignedTo != 'null') {
-      return assignedTo == currentUserId;
+      return false;
     }
 
     // Sự cố mới: chỉ hiện cho KTV phụ trách drone, hoặc mọi KTV nếu drone chưa có phụ trách
@@ -1894,6 +1946,7 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                 TourAnchor('drone-tab-my-work', child: Tab(text: context.l10n.dtTabMyWork(_activeMyWorkCount))),
                 Tab(text: context.l10n.dtTabRoutine(_schedules.length)),
                 TourAnchor('drone-tab-order-history', child: Tab(text: context.l10n.dtOrderHistory)),
+                Tab(text: context.l10n.techHomeTabParcelRecovery(_pendingRecoveryCount)),
               ],
             ),
           )),
@@ -1922,6 +1975,13 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
                         activeOrders: _deliveries,
                         myUserId: _myUserId,
                         refreshRevision: _orderHistoryRevision,
+                      ),
+                      DroneRecoveryQueue(
+                        items: _droneRecoveries,
+                        service: _service,
+                        onRefresh: _loadRecoveries,
+                        error: _recoveriesLoadError,
+                        isDroneTechnician: true,
                       ),
                     ],
                   ),
@@ -2676,10 +2736,6 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
           const SizedBox(height: 8),
           TourAnchor('drone-incidents-filters', child: _buildReportAdvancedFilters()),
           const SizedBox(height: 12),
-          if (visibleIncidents.any(droneIncidentNeedsManualReturn)) ...[
-            const DroneManualReturnBanner(),
-            const SizedBox(height: 8),
-          ],
           if (visibleIncidents.isNotEmpty) ...[
             OpsSectionLabel(
               context.l10n.dtSecParcelDrop(visibleIncidents.length),
@@ -2689,6 +2745,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage>
             for (final (i, incident) in visibleIncidents.indexed)
               _tourIf(i == 0, (c) => TourAnchor('drone-incidents-drop', child: c), DroneParcelIncidentCard(
                 incident: incident,
+                myUserId: _myUserId,
+                onConfirmReturn: () => _confirmIncidentReturn(incident),
                 onTap: () => DroneParcelIncidentSheet.show(
                   context,
                   incident: incident,

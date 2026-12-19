@@ -1382,6 +1382,17 @@ class LockerOpsService {
   Future<Map<String, dynamic>> droneIncident(int incidentId) =>
       _map('GET', '/api/drone-technician/drone-incidents/$incidentId');
 
+  /// KTV phụ trách chuyến giao xác nhận drone đã về trạm sau sự cố rơi kiện; server mở phiếu
+  /// "Kiểm tra an toàn sau sự cố" cho drone sau bước này.
+  Future<Map<String, dynamic>> confirmDroneIncidentReturned(
+    int incidentId, {
+    String? note,
+  }) => _map(
+    'POST',
+    '/api/drone-technician/drone-incidents/$incidentId/return-flight/confirm',
+    body: {if (note != null && note.trim().isNotEmpty) 'note': note.trim()},
+  );
+
   // ---- Thu hồi kiện rơi (LOCKER_TECHNICIAN) ----
   // Không còn dữ liệu mẫu: trước đây API lỗi hoặc rỗng thì app hiện nhiệm vụ giả INC-2026-DROP-001 và các nút
   // thao tác sửa nó trong bộ nhớ — API hỏng trông như chạy (test 2026-10-29). Lỗi phải hiện lỗi, rỗng là rỗng.

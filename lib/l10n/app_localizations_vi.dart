@@ -13867,14 +13867,30 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dtRtlCompleted => 'Drone đã về trạm';
 
   @override
-  String get dtRtlFailed => 'RTL thất bại';
+  String get dtRtlFailed => 'Chờ KTV đưa drone về trạm';
 
   @override
-  String get dtRtlManual => 'Cần can thiệp tay / RTL thủ công';
+  String get dtRtlManual => 'Chờ KTV đưa drone về trạm';
 
   @override
-  String get dtManualReturnBanner =>
-      'Cần can thiệp tay / RTL thủ công: hệ thống không đưa drone về được. Điều khiển drone về trạm bằng kênh điều khiển riêng của đội bay rồi báo quản trị.';
+  String get dtConfirmReturnAction => 'Xác nhận drone đã về trạm';
+
+  @override
+  String get dtConfirmReturnHint =>
+      'Đưa drone về trạm rồi bấm xác nhận. Sau đó hệ thống mới tạo phiếu kiểm tra an toàn drone sau sự cố rơi kiện.';
+
+  @override
+  String dtConfirmReturnTitle(Object drone) {
+    return 'Drone $drone đã về trạm?';
+  }
+
+  @override
+  String get dtConfirmReturnBody =>
+      'Chỉ xác nhận khi drone đã đáp an toàn tại trạm. Sau khi xác nhận, phiếu kiểm tra an toàn drone sau sự cố rơi kiện sẽ được tạo.';
+
+  @override
+  String get dtConfirmReturnDone =>
+      'Đã xác nhận drone về trạm — đã tạo phiếu kiểm tra an toàn drone.';
 
   @override
   String dtIncidentNumber(Object id) {

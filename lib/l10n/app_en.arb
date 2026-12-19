@@ -5111,9 +5111,18 @@
   "dtRtlAccepted": "Drone accepted the RTL command",
   "dtRtlReturning": "Drone is flying back to the station",
   "dtRtlCompleted": "Drone is back at the station",
-  "dtRtlFailed": "RTL failed",
-  "dtRtlManual": "Manual intervention / manual RTL needed",
-  "dtManualReturnBanner": "Manual intervention / manual RTL needed: the system couldn't bring the drone back. Fly the drone back to the station over the flight team's dedicated control link, then notify an admin.",
+  "dtRtlFailed": "Waiting for the technician to bring the drone back",
+  "dtRtlManual": "Waiting for the technician to bring the drone back",
+  "dtConfirmReturnAction": "Confirm drone is back at the station",
+  "dtConfirmReturnHint": "Bring the drone back to the station, then confirm. Only then does the system open the post-drop drone safety inspection ticket.",
+  "dtConfirmReturnTitle": "Is drone {drone} back at the station?",
+  "@dtConfirmReturnTitle": {
+    "placeholders": {
+      "drone": {}
+    }
+  },
+  "dtConfirmReturnBody": "Only confirm once the drone has landed safely at the station. After you confirm, the post-drop drone safety inspection ticket is created.",
+  "dtConfirmReturnDone": "Drone return confirmed — safety inspection ticket created.",
   "dtIncidentNumber": "Incident #{id}",
   "dtIncDroneStatus": "Drone {drone} · {status}",
   "dtIncReturn": "Return: {status}",

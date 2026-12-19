@@ -23536,20 +23536,44 @@ abstract class AppLocalizations {
   /// No description provided for @dtRtlFailed.
   ///
   /// In vi, this message translates to:
-  /// **'RTL thất bại'**
+  /// **'Chờ KTV đưa drone về trạm'**
   String get dtRtlFailed;
 
   /// No description provided for @dtRtlManual.
   ///
   /// In vi, this message translates to:
-  /// **'Cần can thiệp tay / RTL thủ công'**
+  /// **'Chờ KTV đưa drone về trạm'**
   String get dtRtlManual;
 
-  /// No description provided for @dtManualReturnBanner.
+  /// No description provided for @dtConfirmReturnAction.
   ///
   /// In vi, this message translates to:
-  /// **'Cần can thiệp tay / RTL thủ công: hệ thống không đưa drone về được. Điều khiển drone về trạm bằng kênh điều khiển riêng của đội bay rồi báo quản trị.'**
-  String get dtManualReturnBanner;
+  /// **'Xác nhận drone đã về trạm'**
+  String get dtConfirmReturnAction;
+
+  /// No description provided for @dtConfirmReturnHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đưa drone về trạm rồi bấm xác nhận. Sau đó hệ thống mới tạo phiếu kiểm tra an toàn drone sau sự cố rơi kiện.'**
+  String get dtConfirmReturnHint;
+
+  /// No description provided for @dtConfirmReturnTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Drone {drone} đã về trạm?'**
+  String dtConfirmReturnTitle(Object drone);
+
+  /// No description provided for @dtConfirmReturnBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ xác nhận khi drone đã đáp an toàn tại trạm. Sau khi xác nhận, phiếu kiểm tra an toàn drone sau sự cố rơi kiện sẽ được tạo.'**
+  String get dtConfirmReturnBody;
+
+  /// No description provided for @dtConfirmReturnDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xác nhận drone về trạm — đã tạo phiếu kiểm tra an toàn drone.'**
+  String get dtConfirmReturnDone;
 
   /// No description provided for @dtIncidentNumber.
   ///

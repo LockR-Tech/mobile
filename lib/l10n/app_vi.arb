@@ -7723,9 +7723,18 @@
   "dtRtlAccepted": "Drone đã nhận lệnh RTL",
   "dtRtlReturning": "Drone đang bay về trạm",
   "dtRtlCompleted": "Drone đã về trạm",
-  "dtRtlFailed": "RTL thất bại",
-  "dtRtlManual": "Cần can thiệp tay / RTL thủ công",
-  "dtManualReturnBanner": "Cần can thiệp tay / RTL thủ công: hệ thống không đưa drone về được. Điều khiển drone về trạm bằng kênh điều khiển riêng của đội bay rồi báo quản trị.",
+  "dtRtlFailed": "Chờ KTV đưa drone về trạm",
+  "dtRtlManual": "Chờ KTV đưa drone về trạm",
+  "dtConfirmReturnAction": "Xác nhận drone đã về trạm",
+  "dtConfirmReturnHint": "Đưa drone về trạm rồi bấm xác nhận. Sau đó hệ thống mới tạo phiếu kiểm tra an toàn drone sau sự cố rơi kiện.",
+  "dtConfirmReturnTitle": "Drone {drone} đã về trạm?",
+  "@dtConfirmReturnTitle": {
+    "placeholders": {
+      "drone": {}
+    }
+  },
+  "dtConfirmReturnBody": "Chỉ xác nhận khi drone đã đáp an toàn tại trạm. Sau khi xác nhận, phiếu kiểm tra an toàn drone sau sự cố rơi kiện sẽ được tạo.",
+  "dtConfirmReturnDone": "Đã xác nhận drone về trạm — đã tạo phiếu kiểm tra an toàn drone.",
   "dtIncidentNumber": "Sự cố #{id}",
   "@dtIncidentNumber": {
     "placeholders": {

@@ -90,38 +90,119 @@ bool droneIncidentActive(Map<String, dynamic> incident) {
   return status != 'RESOLVED' && status != 'CLOSED';
 }
 
-/// Drone không tự quay về được: KTV phải đưa drone về bằng tay.
-bool droneIncidentNeedsManualReturn(Map<String, dynamic> incident) =>
-    '${incident['returnFlightStatus']}'.toUpperCase() ==
-        'MANUAL_INTERVENTION_REQUIRED' ||
-    '${incident['status']}'.toUpperCase() == 'MANUAL_INTERVENTION_REQUIRED';
+/// Drone chưa được xác nhận đã về trạm sau sự cố rơi kiện.
+bool droneIncidentAwaitingReturn(Map<String, dynamic> incident) {
+  final status = '${incident['returnFlightStatus'] ?? ''}'.trim().toUpperCase();
+  return status.isNotEmpty && status != 'NULL' && status != 'COMPLETED';
+}
 
-class DroneManualReturnBanner extends StatelessWidget {
-  const DroneManualReturnBanner({super.key});
+/// KTV đang đăng nhập là người phụ trách chuyến giao bị rơi kiện (người tiếp nhận nhiệm vụ, hoặc người báo
+/// rơi) — người xác nhận drone đã về trạm.
+bool droneIncidentIsMyDelivery(Map<String, dynamic> incident, Object? myUserId) {
+  final me = '${myUserId ?? ''}'.trim();
+  if (me.isEmpty || me == 'null') return false;
+  return '${incident['deliveryTechnicianId']}' == me ||
+      '${incident['reportedByUserId']}' == me;
+}
+
+/// Hỏi lại rồi gửi "drone đã về trạm"; server mở phiếu kiểm tra an toàn drone sau bước này.
+/// Trả về sự cố mới (null nếu KTV huỷ hoặc lỗi — lỗi đã báo bằng SnackBar).
+Future<Map<String, dynamic>?> confirmDroneIncidentReturned(
+  BuildContext context, {
+  required Map<String, dynamic> incident,
+  required LockerOpsService service,
+}) async {
+  final id = int.tryParse('${incident['id']}');
+  if (id == null) return null;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(
+        dialogContext.l10n.dtConfirmReturnTitle('${incident['droneCode'] ?? '—'}'),
+      ),
+      content: Text(dialogContext.l10n.dtConfirmReturnBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(dialogContext.l10n.commonCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(dialogContext.l10n.dtConfirmReturnAction),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return null;
+  try {
+    final updated = await service.confirmDroneIncidentReturned(id);
+    messenger?.showSnackBar(
+      SnackBar(content: Text(L10n.current.dtConfirmReturnDone)),
+    );
+    AppEventBus.instance.emit(
+      MaintenanceChangedEvent(
+        entity: MaintenanceChangedEvent.droneIncident,
+        id: '$id',
+      ),
+    );
+    return updated;
+  } catch (error) {
+    messenger?.showSnackBar(
+      SnackBar(content: Text(LockerOpsService.errorMessage(error))),
+    );
+    return null;
+  }
+}
+
+/// Nút "Xác nhận drone đã về trạm" kèm dòng nhắc cho KTV phụ trách chuyến giao.
+class DroneReturnConfirmPanel extends StatelessWidget {
+  const DroneReturnConfirmPanel({
+    super.key,
+    required this.onConfirm,
+    this.busy = false,
+  });
+
+  final VoidCallback onConfirm;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => Container(
-    key: const ValueKey('drone-incident-manual-return'),
+    key: const ValueKey('drone-incident-return-confirm'),
     width: double.infinity,
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
-      color: _danger.withValues(alpha: 0.08),
+      color: const Color(0xFFEFF6FF),
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: _danger.withValues(alpha: 0.4)),
+      border: Border.all(color: const Color(0xFF93C5FD)),
     ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.pan_tool_alt_outlined, color: _danger, size: 18),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            context.l10n.dtManualReturnBanner,
-            style: const TextStyle(
-              fontSize: 12,
-              color: _danger,
-              fontWeight: FontWeight.w700,
-            ),
+        Text(
+          context.l10n.dtConfirmReturnHint,
+          style: const TextStyle(fontSize: 12, color: Color(0xFF1E3A8A)),
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const ValueKey('drone-incident-return-confirm-button'),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF0284C7),
+          ),
+          onPressed: busy ? null : onConfirm,
+          icon: busy
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.flight_land_rounded, size: 18),
+          label: Text(
+            context.l10n.dtConfirmReturnAction,
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -134,10 +215,18 @@ class DroneParcelIncidentCard extends StatelessWidget {
     super.key,
     required this.incident,
     required this.onTap,
+    this.myUserId,
+    this.onConfirmReturn,
   });
 
   final Map<String, dynamic> incident;
   final VoidCallback onTap;
+
+  /// Người đang đăng nhập — để biết mình có phải KTV phụ trách chuyến giao không.
+  final Object? myUserId;
+
+  /// Bấm "Xác nhận drone đã về trạm" (chỉ hiện cho KTV phụ trách chuyến khi drone chưa được xác nhận về).
+  final VoidCallback? onConfirmReturn;
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +234,9 @@ class DroneParcelIncidentCard extends StatelessWidget {
     final orderCode = incident['orderCode'] ?? context.l10n.dtOrderNumber('${incident['orderId']}');
     final drone = incident['droneCode'] ?? '—';
     final createdAt = parseServerDateTime(incident['createdAt']);
-    final manual = droneIncidentNeedsManualReturn(incident);
+    final awaitingMyConfirm = onConfirmReturn != null &&
+        droneIncidentAwaitingReturn(incident) &&
+        droneIncidentIsMyDelivery(incident, myUserId);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -159,7 +250,7 @@ class DroneParcelIncidentCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: _danger.withValues(alpha: manual ? 0.6 : 0.3),
+                color: _danger.withValues(alpha: 0.3),
               ),
             ),
             child: Column(
@@ -218,9 +309,9 @@ class DroneParcelIncidentCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 11, color: _muted),
                   ),
                 ],
-                if (manual) ...[
+                if (awaitingMyConfirm) ...[
                   const SizedBox(height: 8),
-                  const DroneManualReturnBanner(),
+                  DroneReturnConfirmPanel(onConfirm: onConfirmReturn!),
                 ],
               ],
             ),
@@ -267,6 +358,21 @@ class _DroneParcelIncidentSheetState extends State<DroneParcelIncidentSheet> {
   int? _myUserId;
   StreamSubscription<AppEvent>? _eventSub;
   Timer? _eventDebounce;
+  bool _confirmingReturn = false;
+
+  Future<void> _confirmReturn() async {
+    setState(() => _confirmingReturn = true);
+    final updated = await confirmDroneIncidentReturned(
+      context,
+      incident: _incident,
+      service: widget.service,
+    );
+    if (!mounted) return;
+    setState(() {
+      _confirmingReturn = false;
+      if (updated != null && updated.isNotEmpty) _incident = updated;
+    });
+  }
 
   @override
   void initState() {
@@ -376,9 +482,13 @@ class _DroneParcelIncidentSheetState extends State<DroneParcelIncidentSheet> {
               ),
             ),
           ],
-          if (droneIncidentNeedsManualReturn(incident)) ...[
+          if (droneIncidentAwaitingReturn(incident) &&
+              droneIncidentIsMyDelivery(incident, _myUserId)) ...[
             const SizedBox(height: 12),
-            const DroneManualReturnBanner(),
+            DroneReturnConfirmPanel(
+              busy: _confirmingReturn,
+              onConfirm: _confirmReturn,
+            ),
           ],
           const SizedBox(height: 14),
           _row(context.l10n.dtIncStatusRow, droneIncidentStatusLabel(incident['status'])),

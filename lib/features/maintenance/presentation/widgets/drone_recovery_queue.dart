@@ -21,11 +21,15 @@ class DroneRecoveryQueue extends StatelessWidget {
     required this.service,
     required this.onRefresh,
     this.error,
+    this.isDroneTechnician = false,
   });
 
   final List<Map<String, dynamic>> items;
   final LockerOpsService service;
   final Future<void> Function() onRefresh;
+
+  /// Màn KTV Drone: KTV tự giữ kiện tại trạm gần nhất rồi bay giao lại — không mở / gửi ô tủ.
+  final bool isDroneTechnician;
 
   /// Lỗi tải danh sách (câu tiếng Việt) — hiện kèm "Thử lại", không coi là
   /// "chưa có nhiệm vụ".
@@ -112,6 +116,7 @@ class DroneRecoveryQueue extends StatelessWidget {
                     child: DroneRecoveryDetail(
                       incidentId: (item['id'] as num).toInt(),
                       service: service,
+                      isDroneTechnician: isDroneTechnician,
                     ),
                   ),
                 );

@@ -14213,14 +14213,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dtRtlCompleted => 'Drone is back at the station';
 
   @override
-  String get dtRtlFailed => 'RTL failed';
+  String get dtRtlFailed =>
+      'Waiting for the technician to bring the drone back';
 
   @override
-  String get dtRtlManual => 'Manual intervention / manual RTL needed';
+  String get dtRtlManual =>
+      'Waiting for the technician to bring the drone back';
 
   @override
-  String get dtManualReturnBanner =>
-      'Manual intervention / manual RTL needed: the system couldn\'t bring the drone back. Fly the drone back to the station over the flight team\'s dedicated control link, then notify an admin.';
+  String get dtConfirmReturnAction => 'Confirm drone is back at the station';
+
+  @override
+  String get dtConfirmReturnHint =>
+      'Bring the drone back to the station, then confirm. Only then does the system open the post-drop drone safety inspection ticket.';
+
+  @override
+  String dtConfirmReturnTitle(Object drone) {
+    return 'Is drone $drone back at the station?';
+  }
+
+  @override
+  String get dtConfirmReturnBody =>
+      'Only confirm once the drone has landed safely at the station. After you confirm, the post-drop drone safety inspection ticket is created.';
+
+  @override
+  String get dtConfirmReturnDone =>
+      'Drone return confirmed — safety inspection ticket created.';
 
   @override
   String dtIncidentNumber(Object id) {

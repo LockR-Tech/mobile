@@ -178,6 +178,12 @@ class _FakeMaintenanceService extends LockerOpsService {
   @override
   Future<List<Map<String, dynamic>>> droneIncidents() async => incidents;
 
+  /// Nhiệm vụ thu hồi kiện (tab "Thu hồi kiện" của KTV drone).
+  List<Map<String, dynamic>> recoveries = const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> droneRecoveries() async => recoveries;
+
   /// Chưa có tủ nào có bãi đáp ⇒ thẻ thời tiết các tủ không chiếm chỗ.
   List<Map<String, dynamic>> lockerWeather = const [];
 
@@ -1723,7 +1729,7 @@ void main() {
             'returnFlightStatus': 'COMMAND_ACCEPTED',
             'createdAt': '2026-10-12T08:00:00Z',
           },
-          // Case 5: Sự cố trên Drone 20 nhưng do KTV 99 đã nhận -> KTV 99 PHẢI thấy
+          // Case 5: KTV 99 nhận thu hồi -> việc nằm ở tab "Thu hồi kiện", KHÔNG lặp ở tab Sự cố
           {
             'id': 5,
             'incidentCode': 'INC-05',
@@ -1734,6 +1740,32 @@ void main() {
             'recoveryAssignedToUserId': 99,
             'status': 'INVESTIGATING',
             'returnFlightStatus': 'COMMAND_ACCEPTED',
+            'createdAt': '2026-10-12T08:00:00Z',
+          },
+          // Case 6: KTV 99 phụ trách chuyến giao bị rơi, KTV 88 thu hồi -> KTV 99 PHẢI thấy và có nút
+          // "Xác nhận drone đã về trạm"
+          {
+            'id': 6,
+            'incidentCode': 'INC-06',
+            'orderId': 106,
+            'orderCode': 'ORD-106',
+            'droneCode': 'DRONE-20',
+            'droneUnitId': 20,
+            'deliveryTechnicianId': 99,
+            'recoveryAssignedToUserId': 88,
+            'status': 'INVESTIGATING',
+            'returnFlightStatus': 'RETURN_REQUESTED',
+            'createdAt': '2026-10-12T08:00:00Z',
+          },
+        ]
+        ..recoveries = [
+          {
+            'id': 5,
+            'incidentCode': 'INC-05',
+            'orderId': 105,
+            'recoveryAssignedToUserId': 99,
+            'recoveryStatus': 'ASSIGNED',
+            'status': 'INVESTIGATING',
             'createdAt': '2026-10-12T08:00:00Z',
           },
         ]
@@ -1754,15 +1786,26 @@ void main() {
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
 
-      // Chỉ có 3 sự cố hiển thị với KTV 99 (INC-01, INC-03, INC-05)
-      expect(find.text('Sự cố (3)'), findsOneWidget);
+      // Tab Sự cố: INC-01, INC-03 và INC-06 (chuyến giao của KTV 99); INC-05 nằm ở tab Thu hồi kiện.
       expect(find.text('Sự cố rơi kiện (3)'), findsOneWidget);
 
       expect(find.textContaining('INC-01'), findsOneWidget);
       expect(find.textContaining('INC-02'), findsNothing);
       expect(find.textContaining('INC-03'), findsOneWidget);
       expect(find.textContaining('INC-04'), findsNothing);
-      expect(find.textContaining('INC-05'), findsOneWidget);
+      expect(find.textContaining('INC-05'), findsNothing);
+      expect(find.textContaining('INC-06'), findsOneWidget);
+      // Chỉ KTV phụ trách chuyến giao thấy nút xác nhận drone về trạm; không còn banner "can thiệp tay".
+      expect(
+        find.byKey(const ValueKey('drone-incident-return-confirm')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('drone-incident-manual-return')),
+        findsNothing,
+      );
+      // Tab "Thu hồi kiện" như màn KTV tủ.
+      expect(find.text('Thu hồi kiện (1)', skipOffstage: false), findsOneWidget);
     },
   );
 
