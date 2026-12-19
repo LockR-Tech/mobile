@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/presentation/pages/directions_map_page.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
 import 'package:smart_laundry_locker/core/services/token_service.dart';
@@ -199,7 +200,7 @@ class DroneReturnConfirmPanel extends StatelessWidget {
                     color: Colors.white,
                   ),
                 )
-              : const Icon(Icons.flight_land_rounded, size: 18),
+              : const Icon(LucideIcons.drone, size: 18),
           label: Text(
             context.l10n.dtConfirmReturnAction,
             style: const TextStyle(fontWeight: FontWeight.w700),
