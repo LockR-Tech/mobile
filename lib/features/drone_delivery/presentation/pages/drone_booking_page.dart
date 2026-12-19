@@ -16,6 +16,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/locker_availability_socket_service.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/pickup_location_picker_page.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/widgets/drone_order_payment.dart';
+import 'package:smart_laundry_locker/features/locker/domain/utils/locker_layout_helper.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/utils/business_rules_text.dart';
 import 'package:smart_laundry_locker/features/locker_ops/presentation/widgets/loyalty_redeem_toggle.dart';
@@ -461,12 +462,7 @@ class _DroneBookingPageState extends State<DroneBookingPage>
     return cells is List
         ? cells
               .whereType<Map>()
-              .where(
-                (cell) =>
-                    cell['active'] != false &&
-                    '${cell['cellType']}'.toUpperCase() == 'DRONE' &&
-                    '${cell['status']}'.toUpperCase() == 'AVAILABLE',
-              )
+              .where(LockerLayoutHelper.isBookableDroneCell)
               .map((cell) => Map<String, dynamic>.from(cell))
               .toList(growable: false)
         : <Map<String, dynamic>>[];

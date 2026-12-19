@@ -9,6 +9,7 @@ import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/dro
 import 'package:smart_laundry_locker/features/drone_delivery/domain/entities/drone_route_geometry.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/infrastructure/services/locker_availability_socket_service.dart';
 import 'package:smart_laundry_locker/features/drone_delivery/presentation/pages/pickup_location_picker_page.dart';
+import 'package:smart_laundry_locker/features/locker/domain/utils/locker_layout_helper.dart';
 import 'package:smart_laundry_locker/features/locker_ops/data/locker_ops_service.dart';
 import 'package:smart_laundry_locker/core/l10n/l10n.dart';
 import 'package:smart_laundry_locker/features/onboarding/presentation/tour_anchor.dart';
@@ -115,12 +116,7 @@ class _DroneLockerPickerSheetState extends State<_DroneLockerPickerSheet> {
       final count = cells is List
           ? cells
                 .whereType<Map>()
-                .where(
-                  (cell) =>
-                      cell['active'] != false &&
-                      '${cell['cellType']}'.toUpperCase() == 'DRONE' &&
-                      '${cell['status']}'.toUpperCase() == 'AVAILABLE',
-                )
+                .where(LockerLayoutHelper.isBookableDroneCell)
                 .length
           : 0;
       if (mounted) {
