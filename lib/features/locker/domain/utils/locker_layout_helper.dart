@@ -126,6 +126,14 @@ class LockerLayoutHelper {
         ((cell['hwState'] as String?)?.toUpperCase() == 'OPEN');
   }
 
+  /// Ô drone khách đặt được làm ô nhận: đang trống và cửa trước đã đóng. Cửa còn mở (khách trước lấy hàng xong
+  /// quên đóng) thì máy chủ từ chối giữ ô (`BOX_DOOR_OPEN`, F3-G34) nên không mời chọn.
+  static bool isBookableDroneCell(Map<dynamic, dynamic> cell) =>
+      cell['active'] != false &&
+      '${cell['cellType']}'.toUpperCase() == 'DRONE' &&
+      '${cell['status']}'.toUpperCase() == 'AVAILABLE' &&
+      cell['doorOpen'] != true;
+
   /// Trạng thái hoạt động của ô đã chuẩn hoá (xử lý ô inactive + đồng nhất alias).
   static String status(Map<String, dynamic> cell) {
     final raw = ((cell['status'] as String?) ?? 'AVAILABLE').trim().toUpperCase();

@@ -62,6 +62,23 @@ void main() {
       expect(LockerLayoutHelper.isXl(cells[2]), isTrue);
     });
 
+    test('ô drone đặt được: trống và cửa trước đã đóng (F3-G34)', () {
+      const cell = {'cellType': 'DRONE', 'status': 'AVAILABLE'};
+      expect(LockerLayoutHelper.isBookableDroneCell(cell), isTrue);
+      // Nắp trượt trên nóc mở lúc drone thả hàng: backend báo doorOpen = false, hwState = OPEN.
+      expect(
+        LockerLayoutHelper.isBookableDroneCell({...cell, 'doorOpen': false, 'hwState': 'OPEN'}),
+        isTrue,
+      );
+      expect(LockerLayoutHelper.isBookableDroneCell({...cell, 'doorOpen': true}), isFalse);
+      expect(LockerLayoutHelper.isBookableDroneCell({...cell, 'active': false}), isFalse);
+      expect(LockerLayoutHelper.isBookableDroneCell({...cell, 'status': 'PENDING_CHECK'}), isFalse);
+      expect(
+        LockerLayoutHelper.isBookableDroneCell({'cellType': 'STANDARD', 'status': 'AVAILABLE'}),
+        isFalse,
+      );
+    });
+
     test('đếm ô trống theo loại cho thẻ bản đồ', () {
       final groups = LockerLayoutHelper.summarizeCells([
         {'cellType': 'STANDARD', 'size': 'MEDIUM', 'status': 'AVAILABLE'},
