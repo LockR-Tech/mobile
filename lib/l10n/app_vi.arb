@@ -1713,9 +1713,9 @@
     }
   },
   "rentClosedCompletedTitle": "Lượt thuê đã kết thúc",
-  "rentClosedCompletedBody": "Ô đã trả lại cho tủ, mã mở ô không còn dùng được.",
+  "rentClosedCompletedBody": "Ô đã trả lại cho tủ, mã PIN mở ô không còn dùng được.",
   "rentClosedCanceledTitle": "Đơn thuê đã huỷ",
-  "rentClosedCanceledBody": "Mã mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.",
+  "rentClosedCanceledBody": "Mã PIN mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.",
   "rentClosedExpiredTitle": "Quá hạn thuê",
   "rentClosedExpiredBody": "Đồ được mang về quầy. Xem cách nhận lại trong Đơn của tôi.",
   "rentPaymentWaiting": "Đang chờ xác nhận thanh toán, vui lòng đợi giây lát",
@@ -1733,7 +1733,7 @@
   "rentSubtitle": "Chọn điểm tủ & thời gian sử dụng",
   "rentNow": "Thuê ngay",
   "rentLoadingInfo": "Đang tải thông tin điểm tủ...",
-  "rentIntro": "Thuê ô để giữ đồ cá nhân theo giờ hoặc theo ngày. PIN mở ô được dùng nhiều lần trong suốt kỳ thuê.",
+  "rentIntro": "Thuê ô để giữ đồ cá nhân theo giờ hoặc theo ngày. Mã PIN mở ô được dùng nhiều lần trong suốt kỳ thuê.",
   "rentDuration": "Thời gian thuê",
   "rentOptionalHint": "Tùy chọn...",
   "rentDiscountValue": "Giảm: -{amount}",
@@ -1760,13 +1760,13 @@
   },
   "rentPlusDay": "Thêm 1 ngày",
   "rentRunning": "Kỳ thuê đang chạy",
-  "rentPinUntil": "PIN mở ô nhiều lần tới {time}.",
+  "rentPinUntil": "Mã PIN mở ô dùng nhiều lần tới {time}.",
   "@rentPinUntil": {
     "placeholders": {
       "time": {}
     }
   },
-  "rentPinMultiUse": "PIN dùng nhiều lần trong kỳ thuê",
+  "rentPinMultiUse": "Mã PIN mở ô dùng nhiều lần trong kỳ thuê",
   "rentExpiresAt": "Hết hạn thuê: {deadline} ({remaining}). {policy}",
   "@rentExpiresAt": {
     "placeholders": {
@@ -1776,7 +1776,7 @@
     }
   },
   "rentHeldDropOff": "Đã giữ ô — bỏ đồ vào",
-  "rentEnterPinToOpen": "Nhập PIN để mở {box} hoặc mở bằng nút bên dưới để bắt đầu kỳ thuê.",
+  "rentEnterPinToOpen": "Nhập mã PIN mở ô để mở {box} hoặc mở bằng nút bên dưới để bắt đầu kỳ thuê.",
   "@rentEnterPinToOpen": {
     "placeholders": {
       "box": {}
@@ -8498,6 +8498,8 @@
   "bleOrderUseQrBody": "Quét tem QR dán trên tủ — ô mở qua Internet.",
   "bleOrderUseOtp": "Dùng mã OTP",
   "bleOrderUseOtpBody": "Nhập mã OTP trên màn hình kiosk hoặc đưa mã QR của đơn vào máy quét.",
+  "bleOrderUseRentalPin": "Dùng mã PIN mở ô",
+  "bleOrderUseRentalPinBody": "Nhập mã PIN mở ô trên màn hình kiosk (dùng được nhiều lần trong kỳ thuê) hoặc đưa mã QR của đơn vào máy quét.",
   "instListTitle": "Lắp đặt tủ",
   "instListEmpty": "Chưa có hồ sơ lắp đặt nào được giao cho bạn.",
   "instListHint": "Hồ sơ admin giao cho bạn. Tủ chỉ hoạt động sau khi admin duyệt nghiệm thu.",
@@ -9098,6 +9100,11 @@
   "storageTransferTitle": "Xin chuyển giao việc",
   "storageTransferReason": "Lý do (nghỉ, bận…)",
   "storageTransferSend": "Gửi yêu cầu",
+  "storageRecordTitle": "Hồ sơ phiếu mang đồ quá hạn về kho",
+  "storageTaskContent": "Nội dung công việc:",
+  "storageOpenFlow": "Lấy đồ & mang về kho",
+  "storageActionRetrieve": "Lấy đồ",
+  "storageActionDeliver": "Cho vào kho",
   "storageTransferPending": "Đã xin chuyển giao ({reason}). Chờ admin giao KTV khác — trong lúc chờ, việc vẫn tính hạn cho bạn.",
   "@storageTransferPending": {"placeholders": {"reason": {}}},
   "techDroneReturnsTitle": "Drone đang bay về trạm của bạn ({count})",

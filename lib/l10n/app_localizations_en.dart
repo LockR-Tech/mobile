@@ -3587,14 +3587,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rentClosedCompletedBody =>
-      'The compartment is free again and its code no longer works.';
+      'The compartment is free again and its Access PIN no longer works.';
 
   @override
   String get rentClosedCanceledTitle => 'Rental cancelled';
 
   @override
   String get rentClosedCanceledBody =>
-      'The compartment code no longer works. Create a new order to rent again.';
+      'The Access PIN no longer works. Create a new order to rent again.';
 
   @override
   String get rentClosedExpiredTitle => 'Rental overdue';
@@ -3640,7 +3640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rentIntro =>
-      'Rent a compartment to store your things by the hour or day. The PIN can be used as many times as you need during the rental.';
+      'Rent a compartment to store your things by the hour or day. The Access PIN can be used as many times as you need during the rental.';
 
   @override
   String get rentDuration => 'Rental duration';
@@ -3680,11 +3680,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rentPinUntil(Object time) {
-    return 'The PIN opens the compartment as many times as needed until $time.';
+    return 'The Access PIN opens the compartment as many times as needed until $time.';
   }
 
   @override
-  String get rentPinMultiUse => 'The PIN can be reused during the rental';
+  String get rentPinMultiUse =>
+      'The Access PIN can be reused during the rental';
 
   @override
   String rentExpiresAt(Object deadline, Object remaining, Object policy) {
@@ -3696,7 +3697,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rentEnterPinToOpen(Object box) {
-    return 'Enter the PIN to open $box or use the button below to start the rental.';
+    return 'Enter the Access PIN to open $box or use the button below to start the rental.';
   }
 
   @override
@@ -15508,6 +15509,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter the OTP on the kiosk screen or hold the order\'s QR code to its scanner.';
 
   @override
+  String get bleOrderUseRentalPin => 'Use Access PIN';
+
+  @override
+  String get bleOrderUseRentalPinBody =>
+      'Enter your Access PIN on the kiosk screen (reusable for the whole rental) or hold the order QR code to the scanner.';
+
+  @override
   String get instListTitle => 'Locker installation';
 
   @override
@@ -17205,6 +17213,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageTransferSend => 'Send request';
+
+  @override
+  String get storageRecordTitle => 'Overdue item return-to-storage ticket';
+
+  @override
+  String get storageTaskContent => 'Task:';
+
+  @override
+  String get storageOpenFlow => 'Retrieve & bring to storage';
+
+  @override
+  String get storageActionRetrieve => 'Retrieve';
+
+  @override
+  String get storageActionDeliver => 'Into storage';
 
   @override
   String storageTransferPending(Object reason) {

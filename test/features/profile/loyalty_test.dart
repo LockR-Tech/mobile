@@ -32,6 +32,21 @@ void main() {
     expect(s.tierPoints, 2400);
   });
 
+  test('lịch sử điểm hiện mã đơn đầy đủ khi máy chủ trả orderCode', () {
+    final earn = PointTransaction.fromJson({
+      'id': 1,
+      'orderId': 273,
+      'orderCode': 'ORD-20261209-45BKC7',
+      'points': 2100,
+      'type': 'ORDER_EARN',
+    });
+    expect(earn.orderCode, 'ORD-20261209-45BKC7');
+    expect(earn.typeLabel, 'Tích điểm đơn hàng ORD-20261209-45BKC7');
+    // Máy chủ cũ chưa trả mã ⇒ vẫn hiện số đơn.
+    expect(PointTransaction.fromJson({'id': 2, 'orderId': 273, 'points': 1, 'type': 'ORDER_EARN'}).typeLabel,
+        'Tích điểm đơn hàng #273');
+  });
+
   test('nhãn đủ 5 loại giao dịch điểm', () {
     expect(pointTransactionLabel('ORDER_EARN', orderId: 9), 'Tích điểm đơn hàng #9');
     expect(

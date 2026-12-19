@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:smart_laundry_locker/core/routing/app_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:smart_laundry_locker/core/config/business_config_provider.dart';
 import 'package:smart_laundry_locker/core/services/app_event_bus.dart';
@@ -89,10 +91,7 @@ class _LoyaltyPageState extends State<LoyaltyPage>
     } catch (e) {
       if (!mounted || quiet) return;
       setState(() {
-        _error = userErrorMessage(
-          e,
-          notFound: context.l10n.loyNotSupported,
-        );
+        _error = userErrorMessage(e, notFound: context.l10n.loyNotSupported);
         _loading = false;
       });
     }
@@ -109,12 +108,15 @@ class _LoyaltyPageState extends State<LoyaltyPage>
             title: context.l10n.commonRewardPoints,
             subtitle: context.l10n.loySubtitle,
             onBack: () => Navigator.of(context).pop(),
-            trailing: TourAnchor('my-loyalty-refresh', child: BrandCircleIconButton(
-              icon: LucideIcons.refreshCw,
-              onTap: () {
-                if (!_loading) _load();
-              },
-            )),
+            trailing: TourAnchor(
+              'my-loyalty-refresh',
+              child: BrandCircleIconButton(
+                icon: LucideIcons.refreshCw,
+                onTap: () {
+                  if (!_loading) _load();
+                },
+              ),
+            ),
           ),
           Expanded(child: _buildBody()),
         ],
@@ -165,14 +167,17 @@ class _LoyaltyPageState extends State<LoyaltyPage>
           const SizedBox(height: 12),
           TourAnchor('my-loyalty-rules', child: _buildRulesCard()),
           const SizedBox(height: 18),
-          TourAnchor('my-loyalty-history', child: Text(
-            context.l10n.loyHistory,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: context.textPrimary,
+          TourAnchor(
+            'my-loyalty-history',
+            child: Text(
+              context.l10n.loyHistory,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: context.textPrimary,
+              ),
             ),
-          )),
+          ),
           const SizedBox(height: 8),
           if (_historyError != null)
             Padding(
@@ -231,7 +236,10 @@ class _LoyaltyPageState extends State<LoyaltyPage>
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(20),
@@ -239,7 +247,11 @@ class _LoyaltyPageState extends State<LoyaltyPage>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(LucideIcons.crown, size: 13, color: Colors.white),
+                    const Icon(
+                      LucideIcons.crown,
+                      size: 13,
+                      color: Colors.white,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       context.l10n.loyTier(summary.tierLabel),
@@ -267,7 +279,7 @@ class _LoyaltyPageState extends State<LoyaltyPage>
           Text(
             next == null
                 ? context.l10n.loyTopTier
-                  : context.l10n.loyToNext(next.missing, next.name),
+                : context.l10n.loyToNext(next.missing, next.name),
             style: const TextStyle(color: Colors.white70, fontSize: 13),
           ),
           if (summary.lifetimePoints != null) ...[
@@ -331,58 +343,83 @@ class _LoyaltyPageState extends State<LoyaltyPage>
     _ => tx.isCredit ? LucideIcons.arrowDownLeft : LucideIcons.arrowUpRight,
   };
 
+  /// Mở chi tiết đơn gắn với giao dịch điểm (cùng đường với thông báo đơn hàng).
+  void _openOrder(int orderId) => context.push(
+    Uri(
+      path: AppRouter.myLockerOrders,
+      queryParameters: {'orderId': '$orderId'},
+    ).toString(),
+  );
+
   Widget _buildHistoryRow(PointTransaction tx) {
     final color = tx.isCredit
         ? const Color(0xFF16A34A)
         : const Color(0xFFDC2626);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: context.cardBg,
+    final orderId = tx.orderId;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey('loyalty-history-${tx.id}'),
         borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(_historyIcon(tx), size: 18, color: color),
+        onTap: orderId == null ? null : () => _openOrder(orderId),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: context.cardBg,
+            borderRadius: BorderRadius.circular(14),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tx.typeLabel,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: context.textPrimary,
-                  ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  formatDateTimeVn(tx.createdAt),
-                  style: TextStyle(fontSize: 12, color: context.textMuted),
+                child: Icon(_historyIcon(tx), size: 18, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tx.typeLabel,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: context.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      formatDateTimeVn(tx.createdAt),
+                      style: TextStyle(fontSize: 12, color: context.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '${tx.isCredit ? '+' : ''}${tx.points}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  color: color,
+                ),
+              ),
+              if (orderId != null) ...[
+                const SizedBox(width: 4),
+                Icon(
+                  LucideIcons.chevronRight,
+                  size: 16,
+                  color: context.textMuted,
                 ),
               ],
-            ),
+            ],
           ),
-          Text(
-            '${tx.isCredit ? '+' : ''}${tx.points}',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 15,
-              color: color,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

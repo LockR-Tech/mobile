@@ -49,12 +49,16 @@ class PointTransaction {
   final String type;
   final DateTime? createdAt;
 
+  /// Mã đơn đầy đủ (ORD-…) do loyalty-service tra sẵn; null khi không gắn đơn / máy chủ cũ.
+  final String? orderCode;
+
   const PointTransaction({
     required this.id,
     this.orderId,
     required this.points,
     required this.type,
     this.createdAt,
+    this.orderCode,
   });
 
   factory PointTransaction.fromJson(Map<String, dynamic> json) {
@@ -65,6 +69,9 @@ class PointTransaction {
       points: _asInt(json['points']),
       type: (json['type'] ?? '').toString().toUpperCase(),
       createdAt: parseServerDateTime(json['createdAt']),
+      orderCode: (json['orderCode'] as String?)?.trim().isNotEmpty == true
+          ? (json['orderCode'] as String).trim()
+          : null,
     );
   }
 
@@ -74,7 +81,8 @@ class PointTransaction {
   bool get isOrderRedemption =>
       type == 'ORDER_REDEEM' || type == 'ORDER_REDEEM_REFUND';
 
-  String get typeLabel => pointTransactionLabel(type, orderId: orderId);
+  String get typeLabel =>
+      pointTransactionLabel(type, orderId: orderId, orderCode: orderCode);
 }
 
 String loyaltyTierLabel(String tier) {
@@ -91,8 +99,13 @@ String loyaltyTierLabel(String tier) {
   }
 }
 
-String pointTransactionLabel(String type, {int? orderId}) {
-  final order = orderId != null ? ' #$orderId' : '';
+String pointTransactionLabel(String type, {int? orderId, String? orderCode}) {
+  // Mã đơn đầy đủ (ORD-…) như mọi màn khác; máy chủ cũ chưa trả mã thì lùi về số đơn.
+  final order = orderCode != null
+      ? ' $orderCode'
+      : orderId != null
+      ? ' #$orderId'
+      : '';
   switch (type.toUpperCase()) {
     case 'ORDER_EARN':
       return L10n.current.loyEarn(order);

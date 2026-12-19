@@ -103,6 +103,7 @@ class OrderOpenSheet extends StatefulWidget {
     this.pin,
     this.qrToken,
     this.isRentalReturning = false,
+    this.isRental = false,
     this.isOverdue = false,
     this.overdueNotice,
     this.service,
@@ -118,6 +119,9 @@ class OrderOpenSheet extends StatefulWidget {
   final String? pin;
   final String? qrToken;
   final bool isRentalReturning;
+
+  /// Đơn thuê ô: mã của khách là "Mã PIN mở ô" dùng nhiều lần trong kỳ thuê, không phải OTP một lần.
+  final bool isRental;
   final bool isOverdue;
   final String? overdueNotice;
 
@@ -136,6 +140,7 @@ class OrderOpenSheet extends StatefulWidget {
     String? pin,
     String? qrToken,
     bool isRentalReturning = false,
+    bool isRental = false,
     bool isOverdue = false,
     String? overdueNotice,
     LockerOpsService? service,
@@ -159,6 +164,7 @@ class OrderOpenSheet extends StatefulWidget {
         pin: pin,
         qrToken: qrToken,
         isRentalReturning: isRentalReturning,
+        isRental: isRental,
         isOverdue: isOverdue,
         overdueNotice: overdueNotice,
         service: service,
@@ -451,8 +457,12 @@ class _OrderOpenSheetState extends State<OrderOpenSheet> {
             _choice(
               key: const ValueKey('order-open-otp'),
               icon: LucideIcons.keyRound,
-              title: context.l10n.bleOrderUseOtp,
-              body: context.l10n.bleOrderUseOtpBody,
+              title: widget.isRental
+                  ? context.l10n.bleOrderUseRentalPin
+                  : context.l10n.bleOrderUseOtp,
+              body: widget.isRental
+                  ? context.l10n.bleOrderUseRentalPinBody
+                  : context.l10n.bleOrderUseOtpBody,
               selected: _showOtp,
               onTap: () => setState(() => _showOtp = !_showOtp),
             ),

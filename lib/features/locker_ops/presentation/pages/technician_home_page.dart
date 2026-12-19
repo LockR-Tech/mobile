@@ -6615,6 +6615,7 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                                 ),
                               ),
                             )),
+                          if (!isStorageRetrievalTicket(r))
                           _tourIf(tourMineFirst, (w) => TourAnchor('tech-mine-first-inspection', child: w), InkWell(
                             onTap: () => _inspectionFlow(r),
                             borderRadius: BorderRadius.circular(8),
@@ -6648,9 +6649,16 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                           )),
                           _tourIf(tourMineFirst, (w) => TourAnchor('tech-mine-first-done', child: w), ElevatedButton.icon(
                             onPressed: () => _confirmResolveReport(r),
-                            icon: const Icon(Icons.check, size: 13.5),
+                            icon: Icon(
+                              isStorageRetrievalTicket(r) ? Icons.inventory_2_outlined : Icons.check,
+                              size: 13.5,
+                            ),
                             label: Text(
-                              context.l10n.commonDone,
+                              !isStorageRetrievalTicket(r)
+                                  ? context.l10n.commonDone
+                                  : r['retrievedAt'] == null
+                                  ? context.l10n.storageActionRetrieve
+                                  : context.l10n.storageActionDeliver,
                               style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                             ),
                             style: ElevatedButton.styleFrom(
@@ -6825,7 +6833,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              context.l10n.urdRecordTitle,
+                              isStorageRetrievalTicket(r)
+                                  ? context.l10n.storageRecordTitle
+                                  : context.l10n.urdRecordTitle,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey.shade600,
@@ -7056,7 +7066,9 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                       // Description & Ảnh người báo gửi
                       if (cleanedDesc.isNotEmpty || userReportPhotos.isNotEmpty) ...[
                         TourAnchor('tech-report-sheet-complaint', child: Text(
-                          r['scheduleId'] != null
+                          isStorageRetrievalTicket(r)
+                              ? context.l10n.storageTaskContent
+                              : r['scheduleId'] != null
                               ? context.l10n.techHomeMaintenanceNote
                               : context.l10n.techHomeCustomerComplaint,
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: opsDark),
@@ -7180,8 +7192,37 @@ class _TechnicianHomePageState extends State<TechnicianHomePage>
                         )),
                         const SizedBox(height: 6),
                       ],
+                      // Phiếu "mang đồ quá hạn về kho": không khoá ô / nghiệm thu / từ chối / trả phiếu như sự cố
+                      // thường (server chặn) — một nút mở luồng lấy đồ → cho vào kho, xin chuyển giao nằm trong đó.
+                      if (status == 'IN_PROGRESS' && assignedToMe && isStorageRetrievalTicket(r)) ...[
+                        SizedBox(
+                          width: double.infinity,
+                          height: 42,
+                          child: ElevatedButton.icon(
+                            key: const ValueKey('tech-report-storage-flow'),
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _storageRetrievalFlow(r);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0284C7),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            icon: const Icon(Icons.inventory_2_outlined, size: 16),
+                            label: Text(
+                              context.l10n.storageOpenFlow,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
                       // Chỉ KTV đang được giao mới hoàn tất được (server trả 403 nếu không).
-                      if (status == 'IN_PROGRESS' && assignedToMe) ...[
+                      if (status == 'IN_PROGRESS' && assignedToMe && !isStorageRetrievalTicket(r)) ...[
                         TourAnchor('tech-report-box-incident', child: SizedBox(
                           width: double.infinity,
                           height: 42,

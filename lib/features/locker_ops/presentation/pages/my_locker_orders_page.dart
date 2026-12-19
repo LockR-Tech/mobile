@@ -1737,7 +1737,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
         rawStatus != 'COMPLETED' &&
         rawStatus != 'CANCELED';
 
-    // Thử Bluetooth ngay; không được mới cho chọn quét tem QR trên tủ / dùng mã OTP ở kiosk.
+    // Thử Bluetooth ngay; không được mới cho chọn quét tem QR trên tủ / dùng mã ở kiosk (thuê ô: mã PIN mở ô).
     final action = await OrderOpenSheet.show(
       context,
       orderId: orderId,
@@ -1749,6 +1749,7 @@ class _MyLockerOrdersPageState extends State<MyLockerOrdersPage>
       boxLabel: boxLabel,
       pin: pin,
       isRentalReturning: isRentalReturning && isRental && rawStatus == 'STORING',
+      isRental: isRental,
       isOverdue: overdue,
       overdueNotice: overdue
           ? context.l10n.ordOverdueRentalNotice

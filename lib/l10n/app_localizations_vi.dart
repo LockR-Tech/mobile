@@ -3531,14 +3531,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get rentClosedCompletedBody =>
-      'Ô đã trả lại cho tủ, mã mở ô không còn dùng được.';
+      'Ô đã trả lại cho tủ, mã PIN mở ô không còn dùng được.';
 
   @override
   String get rentClosedCanceledTitle => 'Đơn thuê đã huỷ';
 
   @override
   String get rentClosedCanceledBody =>
-      'Mã mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.';
+      'Mã PIN mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.';
 
   @override
   String get rentClosedExpiredTitle => 'Quá hạn thuê';
@@ -3583,7 +3583,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get rentIntro =>
-      'Thuê ô để giữ đồ cá nhân theo giờ hoặc theo ngày. PIN mở ô được dùng nhiều lần trong suốt kỳ thuê.';
+      'Thuê ô để giữ đồ cá nhân theo giờ hoặc theo ngày. Mã PIN mở ô được dùng nhiều lần trong suốt kỳ thuê.';
 
   @override
   String get rentDuration => 'Thời gian thuê';
@@ -3623,11 +3623,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String rentPinUntil(Object time) {
-    return 'PIN mở ô nhiều lần tới $time.';
+    return 'Mã PIN mở ô dùng nhiều lần tới $time.';
   }
 
   @override
-  String get rentPinMultiUse => 'PIN dùng nhiều lần trong kỳ thuê';
+  String get rentPinMultiUse => 'Mã PIN mở ô dùng nhiều lần trong kỳ thuê';
 
   @override
   String rentExpiresAt(Object deadline, Object remaining, Object policy) {
@@ -3639,7 +3639,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String rentEnterPinToOpen(Object box) {
-    return 'Nhập PIN để mở $box hoặc mở bằng nút bên dưới để bắt đầu kỳ thuê.';
+    return 'Nhập mã PIN mở ô để mở $box hoặc mở bằng nút bên dưới để bắt đầu kỳ thuê.';
   }
 
   @override
@@ -15141,6 +15141,13 @@ class AppLocalizationsVi extends AppLocalizations {
       'Nhập mã OTP trên màn hình kiosk hoặc đưa mã QR của đơn vào máy quét.';
 
   @override
+  String get bleOrderUseRentalPin => 'Dùng mã PIN mở ô';
+
+  @override
+  String get bleOrderUseRentalPinBody =>
+      'Nhập mã PIN mở ô trên màn hình kiosk (dùng được nhiều lần trong kỳ thuê) hoặc đưa mã QR của đơn vào máy quét.';
+
+  @override
   String get instListTitle => 'Lắp đặt tủ';
 
   @override
@@ -16826,6 +16833,21 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get storageTransferSend => 'Gửi yêu cầu';
+
+  @override
+  String get storageRecordTitle => 'Hồ sơ phiếu mang đồ quá hạn về kho';
+
+  @override
+  String get storageTaskContent => 'Nội dung công việc:';
+
+  @override
+  String get storageOpenFlow => 'Lấy đồ & mang về kho';
+
+  @override
+  String get storageActionRetrieve => 'Lấy đồ';
+
+  @override
+  String get storageActionDeliver => 'Cho vào kho';
 
   @override
   String storageTransferPending(Object reason) {

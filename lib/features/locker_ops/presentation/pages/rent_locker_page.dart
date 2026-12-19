@@ -498,6 +498,7 @@ class _RentLockerPageState extends State<RentLockerPage>
       lockerId: lockerId,
       boxLabel: _resultBoxLabel(order!),
       pin: pin,
+      isRental: true,
     );
     if (action == null || !mounted) return;
     final viaBle = action.method == OrderOpenMethod.bluetooth;

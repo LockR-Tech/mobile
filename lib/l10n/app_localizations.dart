@@ -6257,7 +6257,7 @@ abstract class AppLocalizations {
   /// No description provided for @rentClosedCompletedBody.
   ///
   /// In vi, this message translates to:
-  /// **'Ô đã trả lại cho tủ, mã mở ô không còn dùng được.'**
+  /// **'Ô đã trả lại cho tủ, mã PIN mở ô không còn dùng được.'**
   String get rentClosedCompletedBody;
 
   /// No description provided for @rentClosedCanceledTitle.
@@ -6269,7 +6269,7 @@ abstract class AppLocalizations {
   /// No description provided for @rentClosedCanceledBody.
   ///
   /// In vi, this message translates to:
-  /// **'Mã mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.'**
+  /// **'Mã PIN mở ô không còn dùng được. Muốn thuê lại thì tạo đơn mới.'**
   String get rentClosedCanceledBody;
 
   /// No description provided for @rentClosedExpiredTitle.
@@ -6347,7 +6347,7 @@ abstract class AppLocalizations {
   /// No description provided for @rentIntro.
   ///
   /// In vi, this message translates to:
-  /// **'Thuê ô để giữ đồ cá nhân theo giờ hoặc theo ngày. PIN mở ô được dùng nhiều lần trong suốt kỳ thuê.'**
+  /// **'Thuê ô để giữ đồ cá nhân theo giờ hoặc theo ngày. Mã PIN mở ô được dùng nhiều lần trong suốt kỳ thuê.'**
   String get rentIntro;
 
   /// No description provided for @rentDuration.
@@ -6413,13 +6413,13 @@ abstract class AppLocalizations {
   /// No description provided for @rentPinUntil.
   ///
   /// In vi, this message translates to:
-  /// **'PIN mở ô nhiều lần tới {time}.'**
+  /// **'Mã PIN mở ô dùng nhiều lần tới {time}.'**
   String rentPinUntil(Object time);
 
   /// No description provided for @rentPinMultiUse.
   ///
   /// In vi, this message translates to:
-  /// **'PIN dùng nhiều lần trong kỳ thuê'**
+  /// **'Mã PIN mở ô dùng nhiều lần trong kỳ thuê'**
   String get rentPinMultiUse;
 
   /// No description provided for @rentExpiresAt.
@@ -6437,7 +6437,7 @@ abstract class AppLocalizations {
   /// No description provided for @rentEnterPinToOpen.
   ///
   /// In vi, this message translates to:
-  /// **'Nhập PIN để mở {box} hoặc mở bằng nút bên dưới để bắt đầu kỳ thuê.'**
+  /// **'Nhập mã PIN mở ô để mở {box} hoặc mở bằng nút bên dưới để bắt đầu kỳ thuê.'**
   String rentEnterPinToOpen(Object box);
 
   /// No description provided for @rentOpenToDrop.
@@ -25699,6 +25699,18 @@ abstract class AppLocalizations {
   /// **'Nhập mã OTP trên màn hình kiosk hoặc đưa mã QR của đơn vào máy quét.'**
   String get bleOrderUseOtpBody;
 
+  /// No description provided for @bleOrderUseRentalPin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng mã PIN mở ô'**
+  String get bleOrderUseRentalPin;
+
+  /// No description provided for @bleOrderUseRentalPinBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mã PIN mở ô trên màn hình kiosk (dùng được nhiều lần trong kỳ thuê) hoặc đưa mã QR của đơn vào máy quét.'**
+  String get bleOrderUseRentalPinBody;
+
   /// No description provided for @instListTitle.
   ///
   /// In vi, this message translates to:
@@ -28470,6 +28482,36 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Gửi yêu cầu'**
   String get storageTransferSend;
+
+  /// No description provided for @storageRecordTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hồ sơ phiếu mang đồ quá hạn về kho'**
+  String get storageRecordTitle;
+
+  /// No description provided for @storageTaskContent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nội dung công việc:'**
+  String get storageTaskContent;
+
+  /// No description provided for @storageOpenFlow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy đồ & mang về kho'**
+  String get storageOpenFlow;
+
+  /// No description provided for @storageActionRetrieve.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lấy đồ'**
+  String get storageActionRetrieve;
+
+  /// No description provided for @storageActionDeliver.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cho vào kho'**
+  String get storageActionDeliver;
 
   /// No description provided for @storageTransferPending.
   ///
